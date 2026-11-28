@@ -806,6 +806,9 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 	check("başlığın yanında ?", mark and mark.Text == "?" and mark.Position.X.Offset > 0, mark and tostring(mark.Position.X.Offset))
 	mark.MouseEnter:Fire()
 	check("üstüne gelince açıklama baloncukta", W.tip.Visible and W.tipText.Text == "On screen and not behind a wall")
+	check("baloncuk kendi ?'inin yanında, aynı hizada", W.tip.AnchorPoint.Y == 0.5
+		and math.abs(W.tip.Position.Y.Offset - (Lib.Util.screenPos(mark).Y + mark.AbsoluteSize.Y / 2)) < 1, tostring(W.tip.Position))
+	check("üstüne gelinen ? diğerlerinden açık", mark.BackgroundTransparency < 0.82)
 	mark.MouseLeave:Fire()
 	W.descTips = false
 	local plain = card:Toggle({ Title = "Plain", Desc = "Shown under the title" })
