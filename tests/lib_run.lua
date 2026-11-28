@@ -774,13 +774,14 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	getcustomasset = function(path) return "rbxasset://custom/" .. path end
 	local function layers()
 		local list = {}
-		for _, child in ipairs(W.pages:GetChildren()) do if child.Name == "Texture" then list[#list + 1] = child end end
+		for _, child in ipairs(W.body:GetChildren()) do if child.Name == "Texture" then list[#list + 1] = child end end
 		return list
 	end
 	check("Dots: bir katman, döşenmiş", W:SetTexture("Dots") and #layers() == 1 and layers()[1].ScaleType == Enum.ScaleType.Tile)
 	check("dosya yazıldı (PNG)", written["QustahUI/textures/dots-v1.png"] and written["QustahUI/textures/dots-v1.png"]:sub(2, 4) == "PNG")
 	check("Grid: sadece ızgara (kararma yok)", W:SetTexture("Grid") and #layers() == 1)
 	check("kartların arkasında (ZIndex 0)", layers()[1].ZIndex == 0)
+	check("üst barın çizgisinin hemen altından başlıyor (body'de)", layers()[1].Parent == W.body and layers()[1].Position.Y.Offset == 0)
 	W:SetTexture("None")
 	check("None: doku yok", #layers() == 0 and W.texture == "None")
 	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)
