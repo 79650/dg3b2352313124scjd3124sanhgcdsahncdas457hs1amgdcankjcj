@@ -796,6 +796,22 @@ test("Kilitli satır: sebep düz bir kutuda, kontrolün yazısı arkadan görün
 	check("kontrol sütununu kaplıyor (sağdaki %45)", pill and pill.Size.X.Scale == 0.45)
 end)
 
+test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yanında ? var", function()
+	W.descTips = true
+	local card = Page:Card({ Title = "Tips" })
+	local toggle = card:Toggle({ Title = "Visible only", Desc = "On screen and not behind a wall" })
+	local row = toggle.Row or card.frame:FindFirstChild("Visible only")
+	check("açıklama satırı yok", row and row:FindFirstChild("Desc") == nil)
+	local mark = row and row:FindFirstChild("Help")
+	check("başlığın yanında ?", mark and mark.Text == "?" and mark.Position.X.Offset > 0, mark and tostring(mark.Position.X.Offset))
+	mark.MouseEnter:Fire()
+	check("üstüne gelince açıklama baloncukta", W.tip.Visible and W.tipText.Text == "On screen and not behind a wall")
+	mark.MouseLeave:Fire()
+	W.descTips = false
+	local plain = card:Toggle({ Title = "Plain", Desc = "Shown under the title" })
+	check("kapalıyken açıklama satırın altında", card.frame:FindFirstChild("Plain"):FindFirstChild("Desc") ~= nil)
+end)
+
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
 	W:SetBlur(true, 20)
 	mock.advance(0.5)
