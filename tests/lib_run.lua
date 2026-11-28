@@ -842,6 +842,18 @@ test("Descriptions seçimi hemen diske yazılıyor (hemen yeniden çalıştırı
 	W.memory.descriptions = nil
 end)
 
+test("Dropdown NoneText: hiçbir şey seçili değilken o yazı çıkıyor", function()
+	local card = Page:Card({ Title = "NoneText" })
+	local games = card:Dropdown({ Title = "Games", Items = { "Block Hunt", "Gear Battle" }, Multi = true, NoneText = "All" })
+	local shown = false
+	for _, d in ipairs(card.frame:GetDescendants()) do if d:IsA("TextLabel") and d.Text == "All" then shown = true end end
+	check("boşken \"All\" yazıyor", shown)
+	games:Set({ "Gear Battle" })
+	local picked = false
+	for _, d in ipairs(card.frame:GetDescendants()) do if d:IsA("TextLabel") and d.Text == "Gear Battle" then picked = true end end
+	check("seçince seçilen yazıyor", picked)
+end)
+
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
 	W:SetBlur(true, 20)
 	mock.advance(0.5)
