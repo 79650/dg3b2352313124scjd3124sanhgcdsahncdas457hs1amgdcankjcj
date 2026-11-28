@@ -824,6 +824,24 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 	check("kapalıyken açıklama satırın altında", card.frame:FindFirstChild("Plain"):FindFirstChild("Desc") ~= nil)
 end)
 
+test("Descriptions seçimi hemen diske yazılıyor (hemen yeniden çalıştırınca kaybolmasın)", function()
+	local written
+	local original = W.Config.WriteMemory
+	W.Config.WriteMemory = function(_, data) written = data and data.descriptions return true end
+	local segment
+	for _, d in ipairs(W.gui:GetDescendants()) do
+		if d.Name == "Descriptions" then segment = d end
+	end
+	check("Style'da Descriptions satırı var", segment ~= nil)
+	W.memory.descriptions = nil
+	for _, d in ipairs(segment and segment:GetDescendants() or {}) do
+		if d:IsA("TextButton") and d.Text == "On hover" then d.Activated:Fire() end
+	end
+	check("seçince beklemeden yazıldı: Hover", written == "Hover", tostring(written))
+	W.Config.WriteMemory = original
+	W.memory.descriptions = nil
+end)
+
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
 	W:SetBlur(true, 20)
 	mock.advance(0.5)
