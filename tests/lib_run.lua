@@ -229,7 +229,7 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	mock.advance(0.5)
 	local root = W.main or W.gui
 	local function titled(text) return root and find(root, function(d) return d.ClassName == "TextLabel" and d.Text == text end) end
-	check("Theme / Style / Behaviour / Window kartları", titled("Theme") ~= nil and titled("Style") ~= nil and titled("Behaviour") ~= nil and titled("Window") ~= nil)
+	check("Theme / Text / Style / Behaviour / Window kartları", titled("Theme") ~= nil and titled("Text") ~= nil and titled("Style") ~= nil and titled("Behaviour") ~= nil and titled("Window") ~= nil)
 	check("eski kartlar yok (Appearance, Layout, Theme editor)", titled("Appearance") == nil and titled("Layout") == nil and titled("Theme editor") == nil)
 	local gallery = root and find(root, function(d) return d.Name == "ThemeGallery" end)
 	check("tema galerisi var", gallery ~= nil)
