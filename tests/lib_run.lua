@@ -810,6 +810,15 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 		and math.abs(W.tip.Position.Y.Offset - (Lib.Util.screenPos(mark).Y + mark.AbsoluteSize.Y / 2)) < 1, tostring(W.tip.Position))
 	check("üstüne gelinen ? diğerlerinden açık", mark.BackgroundTransparency < 0.82)
 	mark.MouseLeave:Fire()
+	W:_tip("Only players who are on your screen and not hidden behind a wall or another object get a hitbox. Checked every 0.3 seconds.", mark)
+	check("uzun açıklama 220 px'te alt satıra geçiyor", W.tip.Size.X.Offset == 220 and W.tipText.TextWrapped == true)
+	W:_tip("Short one", mark)
+	check("kısa açıklama tek satır", W.tipText.TextWrapped == false and W.tip.AutomaticSize == Enum.AutomaticSize.X)
+	W:_hideTip()
+	local notice = card:Notice({ Kind = "info", Title = "No game live", Desc = "Switch a game on below" })
+	local noticeHelp = false
+	for _, d in ipairs(card.frame:GetDescendants()) do if d.Name == "Help" and d:IsDescendantOf(card.frame) and d.Text == "?" and d.Parent.Name ~= "Visible only" then noticeHelp = true end end
+	check("notice açıklamasını koruyor (? olmuyor)", not noticeHelp)
 	W.descTips = false
 	local plain = card:Toggle({ Title = "Plain", Desc = "Shown under the title" })
 	check("kapalıyken açıklama satırın altında", card.frame:FindFirstChild("Plain"):FindFirstChild("Desc") ~= nil)
