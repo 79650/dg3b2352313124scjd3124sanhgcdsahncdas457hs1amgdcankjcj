@@ -229,7 +229,7 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	mock.advance(0.5)
 	local root = W.main or W.gui
 	local function titled(text) return root and find(root, function(d) return d.ClassName == "TextLabel" and d.Text == text end) end
-	check("Theme / Text / Behaviour / Window kartları", titled("Theme") ~= nil and titled("Text") ~= nil and titled("Behaviour") ~= nil and titled("Window") ~= nil)
+	check("Theme / Style / Behaviour / Window kartları", titled("Theme") ~= nil and titled("Style") ~= nil and titled("Behaviour") ~= nil and titled("Window") ~= nil)
 	check("eski kartlar yok (Appearance, Layout, Theme editor)", titled("Appearance") == nil and titled("Layout") == nil and titled("Theme editor") == nil)
 	local gallery = root and find(root, function(d) return d.Name == "ThemeGallery" end)
 	check("tema galerisi var", gallery ~= nil)
@@ -784,6 +784,15 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	W:SetTexture("None")
 	check("None: doku yok", #layers() == 0 and W.texture == "None")
 	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)
+end)
+
+test("Kilitli satır: sebep düz bir kutuda, kontrolün yazısı arkadan görünmüyor", function()
+	local card = Page:Card({ Title = "Locked" })
+	local dropdown = card:Dropdown({ Title = "Texture", Items = { "None", "Dots" }, Default = "None" })
+	dropdown:Lock("Needs getcustomasset")
+	local pill = card.frame:FindFirstChild("Reason", true)
+	check("sebep kutusu görünür ve dolu", pill and pill.Visible and pill.BackgroundTransparency == 0)
+	check("kontrol sütununu kaplıyor (sağdaki %45)", pill and pill.Size.X.Scale == 0.45)
 end)
 
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
