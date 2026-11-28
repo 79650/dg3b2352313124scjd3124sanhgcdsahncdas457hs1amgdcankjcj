@@ -721,6 +721,22 @@ test("İndirme: ilk adres koparsa sıradaki adresten iner (jsDelivr → raw)", f
 	writefile, isfile, getcustomasset, makefolder, isfolder, request, http_request = table.unpack(saved, 1, 7)
 end)
 
+test("Slider: değere tıklayıp yazma - sadece sayı, seçili; yazınca uygulanıyor", function()
+	local card = Page:Card({ Title = "Type" })
+	local slider = card:Slider({ Title = "Size", Min = 2, Max = 50, Default = 5, Suffix = "st" })
+	local box
+	for _, d in ipairs(card.frame:GetDescendants()) do if d.Name == "Value" and d.ClassName == "TextBox" then box = d end end
+	check("değer kutusu son ekli gösteriyor", box and box.Text == "5 st", box and box.Text)
+	box.Focused:Fire()
+	check("odaklanınca sadece sayı, tamamı seçili", box.Text == "5" and box.SelectionStart == 1 and box.CursorPosition == 2, box.Text)
+	box.Text = "120"
+	box.FocusLost:Fire(true)
+	check("yazılan değer uygulandı (en fazla 50)", slider.Value == 50 and box.Text == "50 st", tostring(slider.Value) .. " / " .. box.Text)
+	slider:Lock("test")
+	box.Focused:Fire()
+	check("kilitliyken yazılamıyor", box.Text == "50 st", box.Text)
+end)
+
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
 	W:SetBlur(true, 20)
 	mock.advance(0.5)

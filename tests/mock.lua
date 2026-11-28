@@ -653,7 +653,7 @@ METHODS.Model = {
 }
 METHODS.ClickDetector = {}
 METHODS.Sound = { Play = function() end, Stop = function() end }
-METHODS.TextBox = { CaptureFocus = function() end, ReleaseFocus = function() end }
+METHODS.TextBox = { CaptureFocus = function() end, ReleaseFocus = function() end, IsFocused = function() return false end }
 
 Instance = { new = function(class, parent) return newInstance(class, parent) end }
 
