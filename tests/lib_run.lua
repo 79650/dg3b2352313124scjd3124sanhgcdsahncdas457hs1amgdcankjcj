@@ -764,6 +764,28 @@ test("Köşeler, kart stili ve ikon kutuları (Settings › Window)", function()
 	check("kapatınca kutu gizli, başlık geri", not box.Visible and card.titleLabel.Position.X.Offset == 18)
 end)
 
+test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazılıyor", function()
+	local saved = { writefile, isfile, getcustomasset, makefolder, isfolder }
+	local written = {}
+	writefile = function(path, data) written[path] = data end
+	isfile = function(path) return written[path] ~= nil end
+	isfolder = function() return true end
+	makefolder = function() end
+	getcustomasset = function(path) return "rbxasset://custom/" .. path end
+	local function layers()
+		local list = {}
+		for _, child in ipairs(W.pages:GetChildren()) do if child.Name == "Texture" then list[#list + 1] = child end end
+		return list
+	end
+	check("Dots: bir katman, döşenmiş", W:SetTexture("Dots") and #layers() == 1 and layers()[1].ScaleType == Enum.ScaleType.Tile)
+	check("dosya yazıldı (PNG)", written["QustahUI/textures/dots-v1.png"] and written["QustahUI/textures/dots-v1.png"]:sub(2, 4) == "PNG")
+	check("Grid: ızgara + kenar kararması", W:SetTexture("Grid") and #layers() == 2)
+	check("kartların arkasında (ZIndex 0)", layers()[1].ZIndex == 0)
+	W:SetTexture("None")
+	check("None: doku yok", #layers() == 0 and W.texture == "None")
+	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)
+end)
+
 test("Blur game: oyunun GUI'si için arkada karartma, kapanınca gidiyor", function()
 	W:SetBlur(true, 20)
 	mock.advance(0.5)
