@@ -808,7 +808,8 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 	check("üstüne gelince açıklama baloncukta", W.tip.Visible and W.tipText.Text == "On screen and not behind a wall")
 	check("baloncuk kendi ?'inin yanında, aynı hizada", W.tip.AnchorPoint.Y == 0.5
 		and math.abs(W.tip.Position.Y.Offset - (Lib.Util.screenPos(mark).Y + mark.AbsoluteSize.Y / 2)) < 1, tostring(W.tip.Position))
-	check("üstüne gelinen ? diğerlerinden açık", mark.BackgroundTransparency < 0.82)
+	mock.advance(0.3)
+	check("üstüne gelinen ? accent ile doluyor", mark.BackgroundTransparency < 0.1, mark.BackgroundTransparency)
 	mark.MouseLeave:Fire()
 	W:_tip("Only players who are on your screen and not hidden behind a wall or another object get a hitbox. Checked every 0.3 seconds.", mark)
 	check("uzun açıklama 220 px'te alt satıra geçiyor", W.tip.Size.X.Offset == 220 and W.tipText.TextWrapped == true)
