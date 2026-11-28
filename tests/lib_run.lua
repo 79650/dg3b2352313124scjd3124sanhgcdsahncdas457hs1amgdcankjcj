@@ -779,7 +779,7 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	end
 	check("Dots: bir katman, döşenmiş", W:SetTexture("Dots") and #layers() == 1 and layers()[1].ScaleType == Enum.ScaleType.Tile)
 	check("dosya yazıldı (PNG)", written["QustahUI/textures/dots-v1.png"] and written["QustahUI/textures/dots-v1.png"]:sub(2, 4) == "PNG")
-	check("Grid: ızgara + kenar kararması", W:SetTexture("Grid") and #layers() == 2)
+	check("Grid: sadece ızgara (kararma yok)", W:SetTexture("Grid") and #layers() == 1)
 	check("kartların arkasında (ZIndex 0)", layers()[1].ZIndex == 0)
 	W:SetTexture("None")
 	check("None: doku yok", #layers() == 0 and W.texture == "None")
