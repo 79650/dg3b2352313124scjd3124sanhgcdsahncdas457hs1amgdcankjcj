@@ -819,6 +819,16 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	check("Grid: sadece ızgara (kararma yok)", W:SetTexture("Grid") and #layers() == 1)
 	check("kartların arkasında (ZIndex 0)", layers()[1].ZIndex == 0)
 	check("üst barın çizgisinin hemen altından başlıyor (body'de)", layers()[1].Parent == W.body and layers()[1].Position.Y.Offset == 0)
+	local all, broken = 0, {}
+	for _, name in ipairs({ "Cross", "Plus", "Grain", "Hex", "Waves", "Checker", "Dashes", "Diamonds", "Stars", "Circles", "Triangles", "Zigzag", "Bricks" }) do
+		all = all + 1
+		local ok = W:SetTexture(name) and #layers() == 1
+		local file = written["QustahUI/textures/" .. name:lower() .. "-v1.png"]
+		if not ok or not file or file:sub(2, 4) ~= "PNG" then broken[#broken + 1] = name end
+	end
+	check("13 yeni desen: her biri bir katman, dosyası PNG", #broken == 0, table.concat(broken, ","))
+	W:SetTexture("Waves")
+	check("kare olmayan desen kendi boyunda döşeniyor (Waves 24 x 8)", layers()[1].TileSize.X.Offset == 24 and layers()[1].TileSize.Y.Offset == 8)
 	W:SetTexture("None")
 	check("None: doku yok", #layers() == 0 and W.texture == "None")
 	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)

@@ -18,7 +18,8 @@ def names(path):
 
 sources = {"hub": names(hub), "lib": set()}
 for f in glob.glob(os.path.join(lib, "src", "*.lua")) + glob.glob(os.path.join(lib, "src", "elements", "*.lua")):
-    if not os.path.basename(f).startswith("icons_"):
+    # (icons_*: the icon tables; textures*: tile file names such as "cross", not icons)
+    if not os.path.basename(f).startswith(("icons_", "textures")):
         sources["lib"] |= names(f)
 failed = 0
 for where, used in sources.items():
