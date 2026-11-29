@@ -928,6 +928,20 @@ test("Kullanılan tuş seçilemiyor, bildirim veriliyor", function()
 	other:Set(nil)
 end)
 
+test("Ripple butonun içinde değil, ekran katmanında (sayfa boyunu etkilemiyor)", function()
+	local card = Page:Card({ Title = "Ripple" })
+	local button = card:Button({ Title = "Reset layout" })
+	mock.advance(0.1)
+	local target = button.Row:FindFirstChild("Button", true)
+	target.Activated:Fire()
+	local layer
+	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then layer = d end end
+	check("dalga ScreenGui'de, butonun kutusu kadar", layer and layer.ClipsDescendants and layer.Size.X.Offset == target.AbsoluteSize.X)
+	check("butonun içinde dalga yok", target:FindFirstChild("Ripple", true) == nil and target:FindFirstChild("RippleClip") == nil)
+	mock.advance(0.6)
+	check("bitince siliniyor", layer.Parent == nil)
+end)
+
 test("MasterSwitch: sayaç, oyun noktaları, All on / All off, köşeler", function()
 	local card = Page:Card({ Title = "Games" })
 	card:Toggle({ Title = "A", Flag = "ms_a" })
