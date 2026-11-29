@@ -265,6 +265,15 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("sütunlar Name, Note, Saved, Settings, Differs, Auto", table.concat(names, ",") == "Name,Note,Saved,Settings,Differs,Auto", table.concat(names, ","))
 	local rows = tableFrame:FindFirstChild("Rows")
 	local function row(name) return rows:FindFirstChild("Profile_" .. name) end
+	-- (ClipsDescendants does not follow a UICorner: the head and the last row round their own outer corners)
+	local headFill = head:FindFirstChild("EdgeFill")
+	check("başlık şeridinin üst köşeleri yuvarlak, alt yarısı düz", head:FindFirstChildWhichIsA("UICorner") ~= nil and headFill and headFill.AnchorPoint.Y == 1
+		and headFill.BackgroundColor3 == head.BackgroundColor3)
+	local last
+	for _, r in ipairs(rows:GetChildren()) do if r:IsA("GuiObject") and (not last or r.LayoutOrder > last.LayoutOrder) then last = r end end
+	local lastFill = last and last:FindFirstChild("EdgeFill")
+	check("son satırın alt köşeleri yuvarlak, çizgisi yok", last and last:FindFirstChildWhichIsA("UICorner") ~= nil and lastFill and lastFill.AnchorPoint.Y == 0
+		and lastFill.BackgroundTransparency == last.BackgroundTransparency and not last:FindFirstChild("Line").Visible)
 	local function tags(r)
 		local out = {}
 		local t = r and find(r, function(d) return d.Name == "Tags" end)
