@@ -236,21 +236,18 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	if gallery then
 		local names = {}
 		for _, c in ipairs(gallery:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
-		local want = {}
-		for _, base in ipairs({ "Ash", "Charcoal", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Peach", "Rust" }) do
-			want[#want + 1] = base want[#want + 1] = base .. " 2" want[#want + 1] = base .. " 3"
-		end
-		want[#want + 1] = "New"
-		check("9 hazır tema, her biri 2 ve 3 varyantıyla, + New (Ash ilk)", table.concat(names, ",") == table.concat(want, ","), table.concat(names, ","))
-		local ash2 = Lib.Theme.packs["Ash 2"]
-		check("varyant kendi temasının durum renklerini alıyor", ash2 and ash2.success == Lib.Theme.packs.Ash.success and ash2.accent ~= nil)
+		local want = "Ash,Charcoal,Midnight,Onyx,Charcoal Rose,Ice,Forest,Wine,Amethyst,Peach,Latte,Rust,New"
+		check("12 hazır tema + New (Ash ilk)", table.concat(names, ",") == want, table.concat(names, ","))
+		local midnight = Lib.Theme.packs.Midnight
+		check("Midnight Charcoal'ın durum renklerini alıyor", midnight and midnight.success == Lib.Theme.packs.Charcoal.success and midnight.accent ~= nil)
+		check("Forest yeni zümrüt görünüşünde", Lib.Theme.packs.Forest.accent == Color3.fromRGB(52, 224, 161))
 		check("varsayılan theme Ash", Lib.Theme.defaultPack == "Ash")
 		local forest = gallery:FindFirstChild("Forest")
 		forest.Activated:Fire()
 		mock.advance(0.1)
 		check("Forest kutusuna basınca tema Forest", Lib.Flags.__ui_theme == "Forest" and Lib.Theme.pack == "Forest", tostring(Lib.Flags.__ui_theme))
 		local shot = forest:FindFirstChild("Shot")
-		check("kutu temanın kendi rengiyle çizili (Forest koyu yeşil)", shot and rgb(shot.BackgroundColor3) == "34,40,37", shot and rgb(shot.BackgroundColor3))
+		check("kutu temanın kendi rengiyle çizili (Forest zümrüt)", shot and rgb(shot.BackgroundColor3) == "13,31,26", shot and rgb(shot.BackgroundColor3))
 		W:SetFlag("__ui_theme", "Charcoal")
 	end
 	local mouse = titled("Free mouse")
