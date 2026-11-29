@@ -892,6 +892,42 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 	check("kapalıyken açıklama satırın altında", card.frame:FindFirstChild("Plain"):FindFirstChild("Desc") ~= nil)
 end)
 
+test("Kullanılan tuş seçilemiyor, bildirim veriliyor", function()
+	local notes = {}
+	local notify = W.Notify
+	W.Notify = function(self, cfg) notes[#notes + 1] = cfg return notify(self, cfg) end
+	local card = Page:Card({ Title = "Keys" })
+	local hitbox = card:Toggle({ Title = "Enabled", Flag = "kr_enabled", Bind = Enum.KeyCode.KeypadFive })
+	local other = card:Keybind({ Title = "Other", Flag = "kr_other", Default = Enum.KeyCode.G })
+	mock.advance(0.1)
+	other.Row:FindFirstChild("Key", true).Activated:Fire()
+	W._capture(Enum.KeyCode.KeypadFive)
+	mock.advance(0.1)
+	check("başka bir ayarın tuşu seçilemiyor (eski tuş kalıyor)", other.Value == Enum.KeyCode.G, tostring(other.Value))
+	local last = notes[#notes]
+	check("bildirim: kimin kullandığı yazıyor", last and last.Title == "Key in use" and tostring(last.Content):find("Enabled") ~= nil, last and last.Content)
+	local menu = W.flags.__ui_menu_key
+	local menuBefore = W.key
+	if menu then
+		menu.Row:FindFirstChild("Key", true).Activated:Fire()
+		W._capture(Enum.KeyCode.KeypadFive)
+		mock.advance(0.1)
+		check("menü tuşu da kullanılan tuşa alınamıyor", W.key == menuBefore and menu.Value == menuBefore, tostring(W.key))
+	end
+	other.Row:FindFirstChild("Key", true).Activated:Fire()
+	W._capture(Enum.KeyCode.H)
+	mock.advance(0.1)
+	check("boş tuş seçilebiliyor", other.Value == Enum.KeyCode.H)
+	local count = #notes
+	other.Row:FindFirstChild("Key", true).Activated:Fire()
+	W._capture(menuBefore)
+	mock.advance(0.1)
+	check("menü tuşu başka ayara verilemiyor, bildirim var", other.Value == Enum.KeyCode.H and #notes > count and tostring(notes[#notes].Content):find("Menu") ~= nil)
+	W.Notify = notify
+	hitbox:SetBind(nil)
+	other:Set(nil)
+end)
+
 test("MasterSwitch: sayaç, oyun noktaları, All on / All off, köşeler", function()
 	local card = Page:Card({ Title = "Games" })
 	card:Toggle({ Title = "A", Flag = "ms_a" })
