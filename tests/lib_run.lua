@@ -236,7 +236,14 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	if gallery then
 		local names = {}
 		for _, c in ipairs(gallery:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
-		check("9 hazır tema + New (Ash ilk, varsayılan)", table.concat(names, ",") == "Ash,Charcoal,Onyx,Charcoal Rose,Ice,Forest,Wine,Peach,Rust,New", table.concat(names, ","))
+		local want = {}
+		for _, base in ipairs({ "Ash", "Charcoal", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Peach", "Rust" }) do
+			want[#want + 1] = base want[#want + 1] = base .. " 2" want[#want + 1] = base .. " 3"
+		end
+		want[#want + 1] = "New"
+		check("9 hazır tema, her biri 2 ve 3 varyantıyla, + New (Ash ilk)", table.concat(names, ",") == table.concat(want, ","), table.concat(names, ","))
+		local ash2 = Lib.Theme.packs["Ash 2"]
+		check("varyant kendi temasının durum renklerini alıyor", ash2 and ash2.success == Lib.Theme.packs.Ash.success and ash2.accent ~= nil)
 		check("varsayılan theme Ash", Lib.Theme.defaultPack == "Ash")
 		local forest = gallery:FindFirstChild("Forest")
 		forest.Activated:Fire()
