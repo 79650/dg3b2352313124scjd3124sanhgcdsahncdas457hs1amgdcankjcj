@@ -269,11 +269,6 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	local headFill = head:FindFirstChild("EdgeFill")
 	check("başlık şeridinin üst köşeleri yuvarlak, alt yarısı düz", head:FindFirstChildWhichIsA("UICorner") ~= nil and headFill and headFill.AnchorPoint.Y == 1
 		and headFill.BackgroundColor3 == head.BackgroundColor3)
-	local last
-	for _, r in ipairs(rows:GetChildren()) do if r:IsA("GuiObject") and (not last or r.LayoutOrder > last.LayoutOrder) then last = r end end
-	local lastFill = last and last:FindFirstChild("EdgeFill")
-	check("son satırın alt köşeleri yuvarlak, çizgisi yok", last and last:FindFirstChildWhichIsA("UICorner") ~= nil and lastFill and lastFill.AnchorPoint.Y == 0
-		and lastFill.BackgroundTransparency == last.BackgroundTransparency and not last:FindFirstChild("Line").Visible)
 	local function tags(r)
 		local out = {}
 		local t = r and find(r, function(d) return d.Name == "Tags" end)
@@ -286,6 +281,11 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("Default satırı ACTIVE + LOCKED", tags(row("Default")) == "ACTIVE,LOCKED", tags(row("Default")))
 	check("eski kartlar yok (Saved, New profile)", find(root, function(d) return d.Name == "ProfileList" end) == nil)
 
+	local emptyLine = rows:FindFirstChild("Empty")
+	check("profil yokken boş satırı tablonun içinde, ortada", emptyLine and emptyLine.Visible and emptyLine.Text:find("No saved profiles") ~= nil
+		and emptyLine.TextXAlignment == Enum.TextXAlignment.Center)
+	check("boş satır varken Default tabloyu kapatmıyor (çizgisi var)", row("Default"):FindFirstChild("EdgeFill") == nil and row("Default"):FindFirstChild("Line").Visible)
+
 	-- Create
 	local holder = find(root, function(d) return d.Name == "CreateProfile" end)
 	local box = holder and find(holder, function(d) return d.ClassName == "TextBox" end)
@@ -297,6 +297,34 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("Farm oluştu ve satırı var", W.Config:Exists("Farm") and row("Farm") ~= nil)
 	local settingsCell = row("Farm") and row("Farm"):FindFirstChild("Settings")
 	check("Settings sütununda ayar sayısı", settingsCell and tonumber(settingsCell.Text) and tonumber(settingsCell.Text) > 0, settingsCell and settingsCell.Text)
+	check("profil varken boş satır gizli", not emptyLine.Visible)
+	local last
+	for _, r in ipairs(rows:GetChildren()) do if r:IsA("GuiObject") and r.Name ~= "Empty" and (not last or r.LayoutOrder > last.LayoutOrder) then last = r end end
+	local lastFill = last and last:FindFirstChild("EdgeFill")
+	check("son satırın alt köşeleri yuvarlak, çizgisi yok", last and last:FindFirstChildWhichIsA("UICorner") ~= nil and lastFill and lastFill.AnchorPoint.Y == 0
+		and lastFill.BackgroundTransparency == last.BackgroundTransparency and not last:FindFirstChild("Line").Visible)
+
+	-- hovering "· N unsaved" lists the changes (saved -> now)
+	local toggleFlag, before
+	for flag, value in pairs(W.Config:Snapshot()) do
+		if type(value) == "boolean" and W.flags[flag] and (W.Config.ActiveFlags or {})[flag] ~= nil then toggleFlag, before = flag, value break end
+	end
+	check("değiştirilecek bir toggle bulundu", toggleFlag ~= nil)
+	W:SetFlag(toggleFlag, not before)
+	mock.advance(1.2)
+	local changesButton = find(root, function(d) return d.Name == "Changes" end)
+	changesButton.MouseEnter:Fire()
+	mock.advance(0.05)
+	local panel = find(W.gui, function(d) return d.Name == "ChangesTip" end)
+	local change = panel and panel:FindFirstChild("Change")
+	local was = before and "on" or "off"
+	check("unsaved üstüne gelince değişiklik listesi", panel and panel.Visible and change ~= nil, toggleFlag)
+	check("eski → yeni değer", change and change:FindFirstChild("Saved").Text == was .. "  →" and change:FindFirstChild("Now").Text == (was == "on" and "off" or "on"),
+		change and (change:FindFirstChild("Saved").Text .. " | " .. change:FindFirstChild("Now").Text))
+	changesButton.MouseLeave:Fire()
+	check("çıkınca liste kapanıyor", not panel.Visible)
+	W:SetFlag(toggleFlag, before)
+	mock.advance(1.2)
 
 	-- right click menu
 	local function menuItems()
