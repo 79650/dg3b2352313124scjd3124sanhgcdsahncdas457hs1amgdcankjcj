@@ -942,6 +942,35 @@ test("Ripple butonun içinde değil, ekran katmanında (sayfa boyunu etkilemiyor
 	check("bitince siliniyor", layer.Parent == nil)
 end)
 
+test("Tıklama animasyonları kartın dışına taşmıyor (sayfa zıplamasın)", function()
+	-- (Roblox counts every descendant in automatic sizes and the scroll area: something that grows past its row,
+	-- even clipped, makes the page jump while it plays - the old ripple did)
+	local card = Page:Card({ Title = "Animations" })
+	local button = card:Button({ Title = "Press" })
+	local segment = card:Segment({ Title = "Mode", Items = { "One", "Two" }, Default = "One", Style = "Pills" })
+	local toggle = card:Toggle({ Title = "Switch" })
+	local box = card:Checkbox({ Title = "Box" })
+	mock.advance(0.1)
+	local function oversize()
+		local found = {}
+		for _, d in ipairs(card.frame:GetDescendants()) do
+			if d:IsA("GuiObject") and (d.Size.X.Scale > 1 or d.Size.Y.Scale > 1) then found[#found + 1] = d:GetFullName() end
+			if d:IsA("UIScale") and d.Scale > 1.2 then found[#found + 1] = d:GetFullName() end
+		end
+		return found
+	end
+	button.Row:FindFirstChild("Button", true).Activated:Fire()
+	for _, d in ipairs(segment.Row:GetDescendants()) do if d:IsA("TextButton") and d.Text == "Two" then d.Activated:Fire() end end
+	toggle:Set(true)
+	box:Set(true)
+	local worst = {}
+	for _ = 1, 6 do
+		mock.advance(0.05)
+		for _, name in ipairs(oversize()) do worst[#worst + 1] = name end
+	end
+	check("animasyon sırasında kartın içinde taşan bir şey yok", #worst == 0, table.concat(worst, ", "))
+end)
+
 test("MasterSwitch: sayaç, oyun noktaları, All on / All off, köşeler", function()
 	local card = Page:Card({ Title = "Games" })
 	card:Toggle({ Title = "A", Flag = "ms_a" })
