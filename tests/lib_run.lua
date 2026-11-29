@@ -878,6 +878,22 @@ test("Açıklamalar üstüne gelince: satırda açıklama yok, başlığın yan�
 	check("kapalıyken açıklama satırın altında", card.frame:FindFirstChild("Plain"):FindFirstChild("Desc") ~= nil)
 end)
 
+test("Kart başlığında durum yazısı (HeaderText)", function()
+	local card = Page:Card({ Title = "Hide Hunt", Collapsible = true })
+	card:Toggle({ Title = "Show hiders" })
+	local status = card:HeaderText({ Text = "Off" })
+	local text = status and status.Label
+	check("başlık satırında, sağda", text and text.Parent == card.titleLabel.Parent and text.AnchorPoint.X == 1 and text.TextXAlignment == Enum.TextXAlignment.Right)
+	check("başlık yarıya kadar, durum öbür yarıda", card.titleLabel.Size.X.Scale == 0.5 and text.Size.X.Scale == 0.5)
+	check("uzun durum kesiliyor (taşmıyor)", text.TextTruncate == Enum.TextTruncate.AtEnd)
+	status:Set("Waiting for map")
+	status:SetColor("text")
+	check("Set yazıyı değiştiriyor", status:Get() == "Waiting for map" and text.Text == "Waiting for map")
+	check("ayrı bir Status satırı yok", card.frame:FindFirstChild("Status") == nil)
+	card:_style()
+	check("kart stili değişince başlık yine yarım", card.titleLabel.Size.X.Scale == 0.5)
+end)
+
 test("Descriptions seçimi hemen diske yazılıyor (hemen yeniden çalıştırınca kaybolmasın)", function()
 	local written
 	local original = W.Config.WriteMemory
