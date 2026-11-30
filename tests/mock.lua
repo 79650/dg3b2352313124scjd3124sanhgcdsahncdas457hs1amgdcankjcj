@@ -374,7 +374,7 @@ local GETTERS = {}       -- [class][prop] = function(self) ... end
 local SETTERS = {}
 local DEFAULTS = {}
 local EVENTS = {
-	Changed = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, AncestryChanged = true, Destroying = true,
+	Changed = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, AncestryChanged = true, AttributeChanged = true, Destroying = true,
 	MouseEnter = true, MouseLeave = true, MouseMoved = true, Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true,
 	MouseButton2Click = true, InputBegan = true, InputEnded = true, InputChanged = true, FocusLost = true, Focused = true, Touched = true, TouchEnded = true,
 	OnClientEvent = true, Event = true, Died = true, HealthChanged = true, StateChanged = true, Completed = true, CharacterAdded = true, CharacterRemoving = true,
