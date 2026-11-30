@@ -373,6 +373,48 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("Auto anahtarı: PvP başlangıçta yüklenir", W.Config:GetAutoLoad() == "PvP", tostring(W.Config:GetAutoLoad()))
 	check("Default'ta silme ikonu yok", find(row("Default"), function(d) return d.Name == "Delete" end) == nil)
 
+	-- colour: auto from the name, a pick from the row's menu, Auto back
+	local function dotColor(name) local dot = find(row(name), function(d) return d.Name == "Dot" end) return dot and dot.BackgroundColor3 end
+	local autoColor = dotColor("PvP")
+	row("PvP").MouseButton2Click:Fire()
+	mock.advance(0.05)
+	local menuFrame = find(W.gui, function(d) return d.Name == "ContextMenu" end)
+	local colorRow = menuFrame and menuFrame:FindFirstChild("Color")
+	check("menüde Color satırı (8 renk + Auto)", colorRow and colorRow:FindFirstChild("Color8") and colorRow:FindFirstChild("Reset") and colorRow.Reset.Text == "Auto")
+	local pickIndex = autoColor == Color3.fromRGB(160, 125, 232) and 7 or 6
+	colorRow:FindFirstChild("Color" .. pickIndex).Activated:Fire()
+	mock.advance(0.1)
+	check("seçilen renk noktaya geçiyor ve kaydediliyor", dotColor("PvP") ~= autoColor and W.Config:ReadMeta().PvP.color == pickIndex)
+	row("PvP").MouseButton2Click:Fire()
+	mock.advance(0.05)
+	menuFrame = find(W.gui, function(d) return d.Name == "ContextMenu" end)
+	check("menüde seçili renk halkalı", menuFrame.Color:FindFirstChild("Color" .. pickIndex):FindFirstChildWhichIsA("UIStroke").Transparency == 0)
+	menuFrame.Color.Reset.Activated:Fire()
+	mock.advance(0.1)
+	check("Auto: renk yine isimden", dotColor("PvP") == autoColor and W.Config:ReadMeta().PvP.color == nil)
+
+	-- Differs: hovering the number lists the settings the profile has otherwise
+	local someFlag, before
+	for flag, value in pairs(W.Config:Snapshot()) do
+		if type(value) == "boolean" and W.flags[flag] and (W.Config.ActiveFlags or {})[flag] ~= nil then someFlag, before = flag, value break end
+	end
+	W:SetFlag(someFlag, not before)
+	mock.advance(1.2)
+	-- (the table is redrawn when its page is shown)
+	local pageFrame = tableFrame:FindFirstAncestorWhichIsA("ScrollingFrame")
+	pageFrame.Visible = false pageFrame.Visible = true
+	mock.advance(0.1)
+	local differsCell = row("PvP"):FindFirstChild("Differs")
+	differsCell.MouseEnter:Fire()
+	mock.advance(0.05)
+	local panel = find(W.gui, function(d) return d.Name == "ChangesTip" end)
+	check("Differs üstüne gelince profil -> şimdi listesi", panel and panel.Visible and panel:FindFirstChild("Title").Text == "PvP vs now" and panel:FindFirstChild("Change") ~= nil,
+		panel and panel:FindFirstChild("Title") and panel.Title.Text)
+	differsCell.MouseLeave:Fire()
+	check("çıkınca kapanıyor", not panel.Visible)
+	W:SetFlag(someFlag, before)
+	mock.advance(1.2)
+
 	-- delete icon
 	find(row("PvP"), function(d) return d.Name == "Delete" end).Activated:Fire()
 	mock.advance(0.05)
