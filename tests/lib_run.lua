@@ -1094,6 +1094,25 @@ test("Kart başlığında durum yazısı (HeaderText)", function()
 	check("kart stili değişince başlık yine yarım", card.titleLabel.Size.X.Scale == 0.5)
 end)
 
+test("PlayerList: Mark ile avatarda nokta ve @isim yanında not", function()
+	local card = Page:Card({ Title = "Targets" })
+	local list = card:PlayerList({ Title = "Players", IncludeSelf = true })
+	local me = game:GetService("Players").LocalPlayer
+	local row
+	for _, d in ipairs(card.body:GetDescendants()) do if d.Name == me.Name and d.ClassName == "TextButton" then row = d end end
+	local dot = row and row:FindFirstChild("Mark")
+	local user
+	for _, c in ipairs(row:GetChildren()) do if c.ClassName == "TextLabel" and c.Text:sub(1, 1) == "@" then user = c end end
+	check("başta nokta yok, not yok", dot and not dot.Visible and user.Text == "@" .. me.Name)
+	list:Mark(me, true)
+	check("hitbox var: nokta yeşil (live)", dot.Visible and dot.BackgroundColor3 == Lib.Theme.get("live") and user.Text == "@" .. me.Name)
+	list:Mark(me, false, "teammate")
+	check("yok: gri nokta + neden", dot.Visible and dot.BackgroundColor3 ~= Lib.Theme.get("live") and user.Text == "@" .. me.Name .. " · teammate")
+	list:Mark(me, nil)
+	check("nil: nokta ve not gidiyor", not dot.Visible and user.Text == "@" .. me.Name)
+	card.frame:Destroy()
+end)
+
 test("Descriptions seçimi hemen diske yazılıyor (hemen yeniden çalıştırınca kaybolmasın)", function()
 	local written
 	local original = W.Config.WriteMemory
