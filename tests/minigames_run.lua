@@ -184,6 +184,37 @@ game_("hide", "Hide Hunt", function(keep)
 	check("Hide Hunt: liste boşsa seeker olmayan herkes", drawn(Players:FindFirstChild("Mert").Character).highlight ~= nil)
 end)
 
+game_("timestamp", "Timestamp Trace", function(keep)
+	local tt = keep(map("Timestamp Trace"))
+	local stands = mk("Folder", "stands", mk("Model", "Map1", tt))
+	local function stand(name, offset, text)
+		local m = mk("Model", name, stands)
+		m.PrimaryPart = mk("Part", "Base", m, { Position = root.Position + offset })
+		local timer = mk("Part", "timer", mk("Model", "Timer", m))
+		return mk("TextLabel", "TextLabel", mk("SurfaceGui", "SurfaceGui", timer), { Text = text })
+	end
+	local mine = stand("Stand1", V3(100, 0, 0), "11.1")
+	local theirs = stand("Stand2", V3(30, 0, 0), "22.2")
+	tt.Parent = workspace
+	-- the panel shows a stand's timer when a second label has its text
+	local function shown(text)
+		local n = 0
+		for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text then n = n + 1 end end
+		return n == 2
+	end
+	W:SetFlag("timestamp", true)
+	mock.advance(1)
+	check("Timestamp: başta en yakın stand", shown("22.2"))
+	root.Position = root.Position + V3(98, 0, 0) -- you reach your own stand after the map came
+	mock.advance(1)
+	check("Timestamp: kendi standına gelince onu takip ediyor", shown("11.1") and not shown("22.2"))
+	theirs.Text = "05.0" -- another player stops their timer
+	mine.Text = "12.3"
+	mock.advance(0.1)
+	check("Timestamp: başkasının durdurması seninkini değiştirmiyor", shown("12.3") and not shown("05.0"))
+	root.Position = root.Position - V3(98, 0, 0)
+end)
+
 game_("cake", "Cake Delivery", function(keep)
 	local gui = mk("ScreenGui", "cakecount", me.PlayerGui)
 	mk("TextLabel", "TextLabel", gui, { Text = "3" })
