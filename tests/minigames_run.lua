@@ -443,6 +443,30 @@ game_("shark", "Markers", function(keep)
 	W:SetFlag("markerWidth", 2)
 end)
 
+game_("sword", "Highlight extras", function(keep)
+	keep(map("Solo Swordsman")).Parent = workspace
+	W:SetFlag("sword", true)
+	mock.advance(2)
+	local mark = drawn(Players:FindFirstChild("Kaan").Character).highlight
+	check("Extras: başta kapalı (dolgu 0.5, duvar arkasından)", mark and math.abs(mark.FillTransparency - 0.5) < 0.01
+		and mark.DepthMode == Enum.HighlightDepthMode.AlwaysOnTop)
+	W:SetFlag("markerVisible", true)
+	mock.advance(0.1)
+	check("Extras: Visible only → Occluded", mark.DepthMode == Enum.HighlightDepthMode.Occluded, tostring(mark.DepthMode))
+	W:SetFlag("markerVisible", false)
+	W:SetFlag("markerRainbow", true) W:SetFlag("markerPulse", true)
+	mock.advance(0.1)
+	local c1, f1 = mark.FillColor, mark.FillTransparency
+	mock.advance(0.7)
+	check("Extras: Rainbow → renk değişiyor", mark.FillColor ~= c1)
+	check("Extras: Pulse → dolgu değişiyor", mark.FillTransparency ~= f1)
+	W:SetFlag("markerRainbow", false) W:SetFlag("markerPulse", false)
+	mock.advance(0.7)
+	check("Extras: kapatınca düz görünüm geri", math.abs(mark.FillTransparency - 0.5) < 0.01
+		and math.floor(mark.FillColor.R * 255 + 0.5) == 255 and mark.DepthMode == Enum.HighlightDepthMode.AlwaysOnTop,
+		mark.FillTransparency)
+end)
+
 ----- Unload -----
 test("kapatınca her şey gidiyor", function()
 	local sb = map("Sharkbait")
