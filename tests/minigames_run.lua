@@ -1,0 +1,335 @@
+-- QustahMinigames in the mock Roblox with the real UI lib: builds each game's map around the player, switches its helper
+-- on and checks what it draws, then that switching off and unloading leave nothing behind.
+-- Usage: texlua minigames_run.lua <QustahMinigames.lua converted to Lua 5.3> <qustah-ui-lib.lua converted> <QustahMinigames.lua source>
+local HERE = arg[0]:match("(.*/)") or "./"
+package.path = HERE .. "?.lua;" .. package.path
+local HUB, LIB, SOURCE = arg[1], arg[2], arg[3]
+
+local mock = dofile(HERE .. "mock.lua")
+local V3 = Vector3.new
+
+----- Minimal test framework -----
+local results = { pass = 0, fail = 0, list = {} }
+local function check(name, ok, detail)
+	if ok then results.pass = results.pass + 1 else results.fail = results.fail + 1 end
+	results.list[#results.list + 1] = { name = name, ok = ok, detail = detail }
+end
+local function test(name, fn)
+	local ok, err = pcall(fn)
+	if not ok then check(name .. " (hata)", false, tostring(err)) end
+end
+local function finish()
+	io.write(("[minigames] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
+	for _, r in ipairs(results.list) do
+		if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
+	end
+	os.exit(results.fail == 0 and 0 or 1)
+end
+
+----- Static: the main chunk's locals -----
+-- Luau allows 200 locals in a function and the main chunk counts; past that the script does not load at all.
+test("ana gövdede 200 local sınırı", function()
+	local f = assert(io.open(SOURCE)) local src = f:read("a") f:close()
+	local n = 0
+	for line in (src .. "\n"):gmatch("(.-)\n") do
+		local names = line:match("^local function (%w+)") or line:match("^local ([%w_, ]+)")
+		if names then
+			for name in names:gmatch("[%w_]+") do n = n + 1 end
+		end
+	end
+	check("ana gövde 150 local altında (" .. n .. ")", n < 150, n)
+end)
+
+----- World -----
+local me = mock.player("Me", V3(0, 5, 0), { silent = true })
+mock.folder("PlayerGui", me, "PlayerGui")
+mock.PS.__p.LocalPlayer = me
+for i, name in ipairs({ "Kaan", "Mert", "Zeynep", "Arda" }) do
+	local p = mock.player(name, V3(i * 10, 5, 0))
+	if not p.Character:FindFirstChild("Head") then mock.part("Head", V3(i * 10, 7, 0), p.Character) end
+end
+local root = me.Character.HumanoidRootPart
+local Players = game:GetService("Players")
+
+mock.httpRoutes["qustah-ui-lib.lua"] = (function() local f = assert(io.open(LIB)) local s = f:read("a") f:close() return s end)()
+test("hub yükleniyor", function() assert(loadfile(HUB))() end)
+mock.advance(3)
+local W = mock.genv.QustahMinigames
+check("pencere açıldı", W ~= nil)
+if not W then finish() end
+check("yüklenirken hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+W:SetFlag("enabled", false) -- (the hitbox boxes would count as marks below)
+mock.advance(1)
+
+----- Helpers -----
+local function mk(class, name, parent, props)
+	local o = Instance.new(class)
+	o.Name = name
+	for k, v in pairs(props or {}) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+-- a game's map with a floor big enough to have you inside it; parented by the caller once filled
+local function map(name)
+	local m = mk("Model", name, nil)
+	mk("Part", "Floor", m, { Size = V3(300, 60, 300), Position = root.Position })
+	return m
+end
+-- what is drawn on a target: "box", "highlight", "label" (a BillboardGui), "line" (a Beam to it)
+local function drawn(target)
+	local on = {}
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "BoxHandleAdornment" and d.Adornee == target then on.box = d end
+		if d.ClassName == "Highlight" and d.Adornee == target then on.highlight = d end
+		if d.ClassName == "BillboardGui" and d.Adornee == target then on.label = d end
+		if d.ClassName == "Beam" and d.Attachment1 and d.Attachment1.Parent == target then on.line = d end
+	end
+	return on
+end
+local function labelText(target)
+	local tag = drawn(target).label
+	local text = tag and tag:FindFirstChildWhichIsA("TextLabel")
+	return text and text.Text
+end
+local function marksLeft()
+	local n = 0
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "BoxHandleAdornment" or d.ClassName == "Highlight" or d.ClassName == "Beam"
+			or (d.ClassName == "BillboardGui" and d.Adornee) then
+			n = n + 1
+		end
+	end
+	return n
+end
+-- runs a game's test with its switch on, then switches it off, takes the map away and checks nothing is left
+local function game_(key, title, fn)
+	test(title, function()
+		local made = {}
+		local ok, err = pcall(fn, function(m) made[#made + 1] = m return m end)
+		W:SetFlag(key, false)
+		mock.advance(1)
+		check(title .. ": kapatınca iz kalmıyor", marksLeft() == 0, marksLeft())
+		for _, m in ipairs(made) do m:Destroy() end
+		mock.advance(1)
+		if not ok then error(err, 0) end
+	end)
+end
+
+----- Games -----
+
+game_("blocks", "Block Hunt", function(keep)
+	local team = mk("StringValue", "team", me, { Value = "red" })
+	local bh = keep(map("Block Hunt"))
+	local blueFolder, redFolder = mk("Folder", "DroppedBlueBlocks", bh), mk("Folder", "DroppedRedBlocks", bh)
+	local blue, red = mk("Part", "B", blueFolder), mk("Part", "R", redFolder)
+	bh.Parent = workspace
+	W:SetFlag("blocks", true)
+	mock.advance(2)
+	check("Block Hunt: rakip takımın bloğu kutulu", drawn(blue).box ~= nil)
+	check("Block Hunt: kendi takımının bloğu kutusuz", drawn(red).box == nil)
+	local late = mk("Part", "B2", blueFolder)
+	mock.advance(1)
+	check("Block Hunt: sonradan düşen blok da kutulu", drawn(late).box ~= nil)
+	blue:Destroy()
+	mock.advance(1)
+	check("Block Hunt: alınan bloğun kutusu gidiyor", drawn(blue).box == nil and marksLeft() == 1, marksLeft())
+	team:Destroy()
+end)
+
+game_("mines", "Minefield March", function(keep)
+	local mm = keep(map("Minefield March"))
+	local mine = mk("Part", "Mine", mk("Folder", "mines", mk("Model", "map", mm)), { Transparency = 1, LocalTransparencyModifier = 0 })
+	mm.Parent = workspace
+	W:SetFlag("mines", true)
+	mock.advance(2)
+	check("Minefield: mayın görünür", mine.Transparency == 0, mine.Transparency)
+	check("Minefield: üstüne kutu çizilmiyor", drawn(mine).box == nil)
+	W:SetFlag("mines", false)
+	mock.advance(1)
+	check("Minefield: kapatınca eski şeffaflık", mine.Transparency == 1, mine.Transparency)
+end)
+
+game_("ring", "Ring Diver", function(keep)
+	local rd = keep(map("Ring Diver"))
+	local rings = mk("Folder", "Rings", rd)
+	local near = mk("Part", "RingGold", rings, { Position = root.Position + V3(5, 0, 0) })
+	local far = mk("Part", "RingGold", rings, { Position = root.Position + V3(80, 0, 0) })
+	local plain = mk("Part", "Ring", rings)
+	rd.Parent = workspace
+	W:SetFlag("ring", true)
+	mock.advance(2)
+	local a, b = drawn(near).box, drawn(far).box
+	check("Ring Diver: altın halkalar kutulu", a ~= nil and b ~= nil)
+	check("Ring Diver: en yakını ayrı renkte", a and b and a.Color3 ~= b.Color3)
+	check("Ring Diver: normal halka kutusuz", drawn(plain).box == nil)
+	local late = mk("Model", "RingGold", rings)
+	local latePart = mk("Part", "Edge", late, { Position = root.Position + V3(40, 0, 0) })
+	mock.advance(1)
+	check("Ring Diver: sonradan gelen halka da kutulu", drawn(latePart).box ~= nil)
+end)
+
+game_("hide", "Hide Hunt", function(keep)
+	local hh = keep(map("Hide Hunt"))
+	mk("StringValue", "Me", mk("Folder", "Seekers", hh), { Value = me.Name })
+	local listed = mk("ObjectValue", "Hider", mk("Folder", "Hiders", hh), { Value = Players:FindFirstChild("Kaan") })
+	hh.Parent = workspace
+	W:SetFlag("hide", true)
+	mock.advance(2)
+	local kaan = Players:FindFirstChild("Kaan").Character
+	check("Hide Hunt: listedeki saklanan parlıyor", drawn(kaan).highlight ~= nil)
+	check("Hide Hunt: diğerleri parlamıyor", drawn(Players:FindFirstChild("Mert").Character).highlight == nil)
+	check("Hide Hunt: başında mesafe", labelText(kaan.Head) == "10 st", labelText(kaan.Head))
+	listed:Destroy()
+	mock.advance(1)
+	check("Hide Hunt: liste boşsa seeker olmayan herkes", drawn(Players:FindFirstChild("Mert").Character).highlight ~= nil)
+end)
+
+game_("cake", "Cake Delivery", function(keep)
+	local gui = mk("ScreenGui", "cakecount", me.PlayerGui)
+	mk("TextLabel", "TextLabel", gui, { Text = "3" })
+	local cd = keep(map("Cake Delivery"))
+	local door3 = mk("Part", "Door3", cd)
+	mk("TextLabel", "TextLabel", mk("SurfaceGui", "SurfaceGui", door3), { Text = "3" })
+	local door4 = mk("Part", "Door4", cd)
+	mk("TextLabel", "TextLabel", mk("SurfaceGui", "SurfaceGui", door4), { Text = "4" })
+	cd.Parent = workspace
+	W:SetFlag("cake", true)
+	mock.advance(2)
+	check("Cake: pastanın kapısı parlıyor + çizgi", drawn(door3).highlight ~= nil and drawn(door3).line ~= nil)
+	check("Cake: diğer kapı parlamıyor", drawn(door4).highlight == nil)
+	gui:Destroy()
+end)
+
+game_("gear", "Gear Battle", function(keep)
+	local gb = keep(map("Gear Battle"))
+	local ignore = mk("Folder", "ignore", mk("Model", "map", gb))
+	local coil = mk("Part", "SpeedCoil", ignore)
+	mk("TouchTransmitter", "TouchInterest", coil) mk("SpecialMesh", "Mesh", coil)
+	local rock = mk("Part", "Rock", ignore)
+	gb.Parent = workspace
+	W:SetFlag("gear", true)
+	mock.advance(2)
+	check("Gear: eşyanın adı yazıyor", labelText(coil) == "Speed Coil", labelText(coil))
+	check("Gear: dekor işaretlenmiyor", drawn(rock).box == nil and drawn(rock).label == nil)
+end)
+
+game_("shark", "Sharkbait", function(keep)
+	local sb = keep(map("Sharkbait"))
+	local shark = mk("Part", "shark", sb, { Position = root.Position + V3(24, 0, 0) })
+	sb.Parent = workspace
+	W:SetFlag("shark", true)
+	mock.advance(2)
+	check("Sharkbait: köpekbalığı parlıyor", drawn(shark).highlight ~= nil)
+	check("Sharkbait: mesafe yazısı", labelText(shark) == "Shark · 24 st", labelText(shark))
+	local script = mk("LocalScript", "SharkScript", me.Character)
+	mock.advance(1)
+	check("Sharkbait: köpekbalığı sensen hiçbir şey yok", drawn(shark).highlight == nil and drawn(shark).label == nil)
+	script:Destroy()
+end)
+
+game_("emerald", "Manic Mining", function(keep)
+	local mm = keep(map("Manic Mining"))
+	mm.Parent = workspace
+	W:SetFlag("emerald", true)
+	mock.advance(1)
+	local emerald = mk("Part", "emerald", mm) -- placed later, like the game's emplace script
+	mock.advance(1)
+	check("Manic Mining: zümrüt kutulu + çizgi", drawn(emerald).box ~= nil and drawn(emerald).line ~= nil)
+end)
+
+game_("fishing", "Fishing Frenzy", function(keep)
+	local ff = keep(map("Fishing Frenzy"))
+	local live = mk("Folder", "LiveFish", mk("Model", "Spot1", mk("Folder", "Spots", ff)))
+	local fish, shark = mk("MeshPart", "Fish", live), mk("MeshPart", "Shark", live)
+	ff.Parent = workspace
+	W:SetFlag("fishing", true)
+	mock.advance(2)
+	check("Fishing: köpekbalığı silindi", shark.Parent == nil)
+	check("Fishing: balık duruyor", fish.Parent == live)
+end)
+
+game_("dizzy", "Dizzying Decisions", function(keep)
+	local dz = keep(map("Dizzying Decisions"))
+	local plats = mk("Folder", "plats", mk("Model", "map", dz))
+	local safe = mk("Part", "Part", mk("Model", "P1", plats))
+	local p2 = mk("Model", "P2", plats)
+	local trap = mk("Part", "Part", p2) mk("Part", "killCharacter", p2)
+	dz.Parent = workspace
+	W:SetFlag("dizzy", true)
+	mock.advance(2)
+	check("Dizzying: güvenli platform parlıyor + çizgi", drawn(safe).highlight ~= nil and drawn(safe).line ~= nil)
+	check("Dizzying: tuzak platform parlamıyor", drawn(trap).highlight == nil)
+end)
+
+game_("path", "Only One Path", function(keep)
+	local op = keep(map("Only One Path"))
+	local tiles = mk("Folder", "tiles", mk("Model", "map", op))
+	local good, bad = mk("Part", "T1", tiles), mk("Part", "T2", tiles)
+	mk("Script", "Script", bad)
+	op.Parent = workspace
+	W:SetFlag("path", true)
+	mock.advance(2)
+	check("Only One Path: gerçek taş kutulu", drawn(good).box ~= nil)
+	check("Only One Path: sahte taş kutusuz", drawn(bad).box == nil)
+end)
+
+game_("haunted", "Haunted Hallways", function(keep)
+	local hh = keep(map("Haunted Hallways"))
+	local d1 = mk("Model", "D1", hh)
+	local right = mk("Part", "Part", d1) mk("IntValue", "chosen", d1, { Value = 3 })
+	local d2 = mk("Model", "D2", hh)
+	local wrong = mk("Part", "Part", d2) mk("IntValue", "chosen", d2, { Value = 1 })
+	hh.Parent = workspace
+	W:SetFlag("haunted", true)
+	mock.advance(2)
+	check("Haunted: doğru kapıda \"Door\"", labelText(right) == "Door", labelText(right))
+	check("Haunted: kutu / parlama / çizgi yok", not drawn(right).box and not drawn(right).highlight and not drawn(right).line)
+	check("Haunted: yanlış kapı boş", drawn(wrong).label == nil)
+	local d3 = mk("Model", "D3", hh)
+	local late = mk("Part", "Part", d3) mk("IntValue", "chosen", d3, { Value = 3 })
+	mock.advance(1)
+	check("Haunted: sonradan gelen kapı da", labelText(late) == "Door", labelText(late))
+	d1:Destroy()
+	mock.advance(1)
+	check("Haunted: silinen kapının yazısı gidiyor", drawn(right).label == nil)
+end)
+
+game_("outbreak", "Outbreak", function(keep)
+	keep(map("Outbreak")).Parent = workspace
+	local kaan = Players:FindFirstChild("Kaan").Character
+	local color = mk("Color3Value", "myzcolor", kaan)
+	W:SetFlag("outbreak", true)
+	mock.advance(2)
+	local zombie, survivor = drawn(kaan).highlight, drawn(Players:FindFirstChild("Mert").Character).highlight
+	check("Outbreak: zombi ve hayatta kalan farklı renk", zombie and survivor and zombie.FillColor ~= survivor.FillColor)
+	check("Outbreak: zombide mesafe", labelText(kaan.Head) == "Zombie · 10 st", labelText(kaan.Head))
+	color:Destroy()
+end)
+
+game_("sword", "Solo Swordsman", function(keep)
+	keep(map("Solo Swordsman")).Parent = workspace
+	W:SetFlag("sword", true)
+	mock.advance(2)
+	local n = 0
+	for _, name in ipairs({ "Kaan", "Mert", "Zeynep", "Arda" }) do
+		if drawn(Players:FindFirstChild(name).Character).highlight then n = n + 1 end
+	end
+	check("Solo Swordsman: 4 oyuncu parlıyor", n == 4, n)
+end)
+
+----- Unload -----
+test("kapatınca her şey gidiyor", function()
+	local sb = map("Sharkbait")
+	mk("Part", "shark", sb)
+	sb.Parent = workspace
+	W:SetFlag("shark", true)
+	mock.advance(2)
+	check("kapatmadan önce bir iz var", marksLeft() > 0, marksLeft())
+	W:Destroy()
+	mock.advance(1)
+	check("kapatınca iz kalmıyor", marksLeft() == 0, marksLeft())
+	check("genv temizlendi", mock.genv.QustahMinigames == nil)
+end)
+
+check("testler boyunca hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+finish()

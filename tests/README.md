@@ -3,7 +3,7 @@
 Runs the hub, its raw files and the UI lib without the game, inside a mock Roblox environment, and checks their logic.
 
 ```
-tests/run.sh                          # hub (map, menu, nofiles) + real UI lib
+tests/run.sh                          # hub (map, menu, nofiles) + real UI lib + QustahMinigames
 tests/run.sh path/QustahShindo.lua    # a given hub file
 BENCH=tests/bench.lua tests/run.sh    # ESP timing with 29 players instead of the tests
 STRIPE_IMAGE=1 BENCH=... tests/run.sh # the same with getcustomasset (Stripes as one picture)
@@ -24,6 +24,7 @@ this one: `../jewvjs-s-savhas-sh-sahsvsjebebs-wneve` (the hub) and `../79650/gwa
 | `mock.lua` | Roblox imitation: Instance, Vector3, CFrame, Color3 (HSV), camera, signals, virtual clock, Drawing, executor functions |
 | `fake_lib.lua` | Fake Qustah UI lib for the hub tests: draws nothing, records tabs / cards / elements; driven with `SetFlag` and `Press` |
 | `run.lua` | The hub tests. `map` runs on a map, `menu` in the main menu (Inf Spin), `nofiles` with the raw files unreachable |
+| `minigames_run.lua` | QustahMinigames with the real lib: each game's map built around the player, what its helper draws, nothing left after switching off or unloading, and the main chunk's local count |
 | `lib_run.lua` | The real UI lib in the mock: Window:Value, ColorChoice, gradient dots, ServerList, SkyPreview, LocationList, WhileVisible, the ESP preview capsules and Stripes |
 | `bench.lua` | ESP timing and object count with 29 players (`BENCH=`) |
 | `dump_ui.lua` | With `UI_DUMP=path`, writes the hub's UI structure as JSON (used for preview images) |
@@ -50,6 +51,7 @@ this one: `../jewvjs-s-savhas-sh-sahsvsjebebs-wneve` (the hub) and `../79650/gwa
   - Selections are written to a file.
 - **Unload:** remote traffic stops, and Drawings and the platform are removed.
 - **Raw files unreachable (`nofiles`):** the hub still opens; the errors are reported, the user is notified, the ESP page shows a notice, its settings still exist and the Locations card is left out.
+- **Minigames (`minigames_run.lua`):** each of the 16 games marks the right things (also ones added later and not ones removed) and leaves nothing behind; the main chunk stays well under Luau's 200 locals (past it the script does not load).
 - **Real UI lib (`lib_run.lua`):** headless flags are saved like elements; colour dots and picker stay in step; several-colour dots are gradients; the server list draws rows and joins; the ESP preview capsules keep their own colours (theme-bound frames hid the style switch and the selection ring); Stripes use one tiled picture with getcustomasset and frames without it.
 
 ## Adding a test
