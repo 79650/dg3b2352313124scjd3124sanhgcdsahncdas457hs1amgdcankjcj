@@ -259,6 +259,23 @@ game_("dizzy", "Dizzying Decisions", function(keep)
 	mock.advance(2)
 	check("Dizzying: güvenli platform parlıyor + çizgi", drawn(safe).highlight ~= nil and drawn(safe).line ~= nil)
 	check("Dizzying: tuzak platform parlamıyor", drawn(trap).highlight == nil)
+	-- the real map: plat1-4 with a dohighlight value (one true) and a "middle" without one
+	p2:Destroy()
+	safe.Parent:Destroy()
+	local function plat(name, value)
+		local m = mk("Model", name, plats)
+		local part = mk("Part", "Part", m)
+		if value ~= nil then mk("BoolValue", "dohighlight", m, { Value = value }) end
+		return part, m
+	end
+	local plat1 = plat("plat1", false)
+	local plat2 = plat("plat2", true)
+	local _, middle = plat("middle", nil)
+	middle.Part:Destroy()
+	mock.advance(1)
+	check("Dizzying: dohighlight true olan parlıyor", drawn(plat2).highlight ~= nil)
+	check("Dizzying: false olan parlamıyor", drawn(plat1).highlight == nil)
+	check("Dizzying: middle parlamıyor", drawn(middle).highlight == nil)
 end)
 
 game_("path", "Only One Path", function(keep)
