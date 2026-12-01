@@ -251,31 +251,40 @@ end)
 game_("dizzy", "Dizzying Decisions", function(keep)
 	local dz = keep(map("Dizzying Decisions"))
 	local plats = mk("Folder", "plats", mk("Model", "map", dz))
-	local safe = mk("Part", "Part", mk("Model", "P1", plats))
+	local p1 = mk("Model", "P1", plats)
+	local safe = mk("Part", "Part", p1)
 	local p2 = mk("Model", "P2", plats)
-	local trap = mk("Part", "Part", p2) mk("Part", "killCharacter", p2)
+	mk("Part", "Part", p2) mk("Part", "killCharacter", p2)
 	dz.Parent = workspace
 	W:SetFlag("dizzy", true)
 	mock.advance(2)
-	check("Dizzying: güvenli platform parlıyor + çizgi", drawn(safe).highlight ~= nil and drawn(safe).line ~= nil)
-	check("Dizzying: tuzak platform parlamıyor", drawn(trap).highlight == nil)
-	-- the real map: plat1-4 with a dohighlight value (one true) and a "middle" without one
-	p2:Destroy()
-	safe.Parent:Destroy()
+	check("Dizzying: güvenli platform parlıyor + çizgi", drawn(p1).highlight ~= nil and drawn(safe).line ~= nil)
+	check("Dizzying: tuzak platform parlamıyor", drawn(p2).highlight == nil)
+	-- the real map: plat1-4 with a dohighlight value and a "middle" without one; the game shows the safe one (true), then
+	-- spins the platforms and turns it off again
+	p1:Destroy() p2:Destroy()
 	local function plat(name, value)
 		local m = mk("Model", name, plats)
-		local part = mk("Part", "Part", m)
-		if value ~= nil then mk("BoolValue", "dohighlight", m, { Value = value }) end
-		return part, m
+		mk("Part", "Part", m)
+		local flag = value ~= nil and mk("BoolValue", "dohighlight", m, { Value = value }) or nil
+		return m, flag
 	end
-	local plat1 = plat("plat1", false)
-	local plat2 = plat("plat2", true)
-	local _, middle = plat("middle", nil)
-	middle.Part:Destroy()
+	local plat1, flag1 = plat("plat1", false)
+	local plat2, flag2 = plat("plat2", false)
+	local middle = plat("middle", nil)
 	mock.advance(1)
-	check("Dizzying: dohighlight true olan parlıyor", drawn(plat2).highlight ~= nil)
-	check("Dizzying: false olan parlamıyor", drawn(plat1).highlight == nil)
+	check("Dizzying: gösterilmeden hiçbiri parlamıyor", drawn(plat1).highlight == nil and drawn(plat2).highlight == nil
+		and drawn(middle).highlight == nil)
+	flag2.Value = true
+	mock.advance(0.1)
+	check("Dizzying: true olan hemen parlıyor", drawn(plat2).highlight ~= nil)
+	flag2.Value = false
+	mock.advance(1)
+	check("Dizzying: false'a dönünce de takip ediyor", drawn(plat2).highlight ~= nil and drawn(plat2.Part).line ~= nil)
 	check("Dizzying: middle parlamıyor", drawn(middle).highlight == nil)
+	flag1.Value = true
+	mock.advance(1)
+	check("Dizzying: yeni gösterilene geçiyor", drawn(plat1).highlight ~= nil and drawn(plat2).highlight == nil)
 end)
 
 game_("path", "Only One Path", function(keep)
