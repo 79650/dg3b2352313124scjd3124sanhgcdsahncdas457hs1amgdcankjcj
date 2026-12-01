@@ -149,6 +149,37 @@ game_("mines", "Minefield March", function(keep)
 	check("Minefield: kapatınca eski şeffaflık", mine.Transparency == 1, mine.Transparency)
 end)
 
+game_("balloon", "Balloon Platoon", function(keep)
+	local room = mk("IntValue", "RoomNumber", me.Character, { Value = 1 })
+	local bp = keep(map("Balloon Platoon"))
+	local function area(name, color)
+		local e = mk("Model", name, bp)
+		local colour = mk("StringValue", "colour", e, { Value = color })
+		local bloons = mk("Folder", "Bloons", e)
+		for _, c in ipairs({ "Green", "Teal", "Magenta", "Yellow", "Blue", "Red" }) do
+			mk("Part", c, bloons, { Position = root.Position + V3(0, 10, -20) })
+		end
+		return colour
+	end
+	local colour = area("E1", "Yellow")
+	area("E2", "")
+	bp.Parent = workspace
+	local function panel(text)
+		for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text and d.TextSize == 22 then return true end end
+		return false
+	end
+	W:SetFlag("balloon", true)
+	mock.advance(1)
+	check("Balloon: kendi alanının rengi (E1, Yellow)", panel("Yellow"))
+	colour.Value = "Red"
+	mock.advance(0.1)
+	check("Balloon: renk değişince hemen güncelleniyor", panel("Red"))
+	colour.Value = ""
+	mock.advance(0.1)
+	check("Balloon: renk boşken bekliyor", panel("Waiting for color"))
+	room:Destroy()
+end)
+
 game_("ring", "Ring Diver", function(keep)
 	local rd = keep(map("Ring Diver"))
 	local rings = mk("Folder", "Rings", rd)
