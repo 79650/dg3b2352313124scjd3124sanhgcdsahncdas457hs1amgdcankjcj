@@ -405,6 +405,44 @@ game_("sword", "Solo Swordsman", function(keep)
 	check("Solo Swordsman: 4 oyuncu parlıyor", n == 4, n)
 end)
 
+----- Markers page -----
+game_("shark", "Markers", function(keep)
+	local sb = keep(map("Sharkbait"))
+	local shark = mk("Part", "shark", sb, { Position = root.Position + V3(24, 0, 0) })
+	sb.Parent = workspace
+	local mm = keep(map("Manic Mining"))
+	local emerald = mk("Part", "emerald", mm)
+	mm.Parent = workspace
+	W:SetFlag("shark", true) W:SetFlag("emerald", true)
+	mock.advance(2)
+	local function rgb(c) return c and math.floor(c.R * 255 + 0.5) .. "," .. math.floor(c.G * 255 + 0.5) .. "," .. math.floor(c.B * 255 + 0.5) end
+	check("Markers: başta çizgi + mesafe var", drawn(emerald).line ~= nil and drawn(shark).label ~= nil)
+	W:SetFlag("markerLines", false)
+	mock.advance(0.1)
+	check("Markers: Lines kapalı → çizgi gidiyor", drawn(emerald).line == nil and drawn(emerald).box ~= nil)
+	W:SetFlag("markerTags", false)
+	mock.advance(0.1)
+	check("Markers: Distance tags kapalı → yazı gidiyor", drawn(shark).label == nil and drawn(shark).highlight ~= nil)
+	W:SetFlag("markerDanger", Color3.fromRGB(10, 20, 30))
+	W:SetFlag("markerGlow", 80)
+	mock.advance(0.1)
+	local glow = drawn(shark).highlight
+	check("Markers: Danger rengi anında", glow and rgb(glow.FillColor) == "10,20,30", glow and rgb(glow.FillColor))
+	check("Markers: Glow %80 → dolgu 0.2", glow and math.abs(glow.FillTransparency - 0.2) < 0.01, glow and glow.FillTransparency)
+	W:SetFlag("markerItems", Color3.fromRGB(1, 2, 3))
+	mock.advance(0.1)
+	check("Markers: Items rengi kutuda", rgb(drawn(emerald).box.Color3) == "1,2,3", rgb(drawn(emerald).box.Color3))
+	W:SetFlag("markerLines", true)
+	W:SetFlag("markerWidth", 8)
+	mock.advance(0.1)
+	local beam = drawn(emerald).line
+	check("Markers: Lines açık → çizgi geri, kalınlık 1", beam and beam.Width0 == 1, beam and beam.Width0)
+	W:SetFlag("emerald", false)
+	W:SetFlag("markerTags", true) W:SetFlag("markerGlow", 50)
+	W:SetFlag("markerDanger", Color3.fromRGB(255, 70, 85)) W:SetFlag("markerItems", Color3.fromRGB(170, 120, 255))
+	W:SetFlag("markerWidth", 2)
+end)
+
 ----- Unload -----
 test("kapatınca her şey gidiyor", function()
 	local sb = map("Sharkbait")
