@@ -501,6 +501,63 @@ test("Hitbox teammates", function()
 	for _, p in ipairs({ me, kaan, mert }) do p.inround:Destroy() p.team:Destroy() end
 end)
 
+----- Hitbox: proxy in the middle, root while spawning -----
+test("Hitbox proxy ortada", function()
+	local mert = Players:FindFirstChild("Mert")
+	local character = mert.Character
+	if not character:FindFirstChild("Left Leg") then mk("Part", "Left Leg", character, { Position = character.HumanoidRootPart.Position - V3(0, 3, 0) }) end
+	W:SetFlag("method", "Proxy")
+	W:SetFlag("parts", { "Head", "Legs" })
+	W:SetFlag("size", 10)
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	local root = character.HumanoidRootPart
+	local head, leg = character:FindFirstChild("HeadHitbox"), character:FindFirstChild("Left LegHitbox")
+	check("Proxy: kafa ve bacak kutusu var", head ~= nil and leg ~= nil)
+	check("Proxy: kafa kutusu gövdenin ortasında", head and (head.Position - root.Position).Magnitude < 0.01,
+		head and tostring(head.Position - root.Position))
+	check("Proxy: bacak kutusu da ortada", leg and (leg.Position - root.Position).Magnitude < 0.01)
+	local shape
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "BoxHandleAdornment" and d.Name == "QustahHitbox" and d.Adornee and d.Adornee.Parent
+			and d.Adornee.CFrame and (d.Adornee.Position - root.Position).Magnitude < 0.01 then shape = d end
+	end
+	check("Proxy: çizilen kutu tam Size (10)", shape and math.abs(shape.Size.X - 10) < 0.01 and math.abs(shape.Size.Y - 10) < 0.01,
+		shape and tostring(shape.Size))
+	W:SetFlag("enabled", false)
+	W:SetFlag("method", "Resize")
+	mock.advance(1)
+end)
+
+test("Hitbox root doğarken torso'ya geçmiyor", function()
+	local arda = Players:FindFirstChild("Arda")
+	local character = arda.Character
+	local torso = character:FindFirstChild("Torso") or mk("Part", "Torso", character, { Position = character.HumanoidRootPart.Position })
+	local root = character.HumanoidRootPart
+	W:SetFlag("parts", { "Root" })
+	W:SetFlag("size", 20)
+	W:SetFlag("enabled", true)
+	mock.advance(0.1)
+	-- Roblox / the server setting the size while the character is built
+	for _ = 1, 4 do
+		root.Size = V3(2, 2, 1)
+		mock.advance(0.2)
+	end
+	mock.advance(0.5)
+	check("Root: doğarken boyut ayarlanması sayılmıyor, root büyük kalıyor", root.Size.X >= 19 and torso.Size.X < 19,
+		root.Size.X .. " / " .. torso.Size.X)
+	mock.advance(3)
+	-- the game itself putting the root back again and again, later on
+	for _ = 1, 4 do
+		root.Size = V3(2, 2, 1)
+		mock.advance(0.2)
+	end
+	mock.advance(0.5)
+	check("Root: sonradan oyun geri alırsa yine torso'ya geçiyor", torso.Size.X >= 19, torso.Size.X)
+	W:SetFlag("enabled", false)
+	mock.advance(1)
+end)
+
 ----- Unload -----
 test("kapatınca her şey gidiyor", function()
 	local sb = map("Sharkbait")
