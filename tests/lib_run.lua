@@ -738,6 +738,46 @@ test("Sayfa adları başlığın ortasında; kenar çubuğunda Settings sayfalar
 	mock.advance(0.1)
 end)
 
+test("PageTabs Sidebar: sayfalar açık sekmenin altında, dallarla", function()
+	local multi = W:Tab({ Title = "Multi" })
+	local one = multi:Page("One")
+	local two = multi:Page("Two")
+	W:SetDockSide("Side")
+	W:SetPageTabs("Sidebar")
+	W:SelectTab(multi)
+	mock.advance(0.3)
+	local a, b = one._side, two._side
+	check("Sidebar: sayfa satırları var ve görünüyor", a and b and a.button.Visible and b.button.Visible)
+	check("Sidebar: üstteki şerit gizli, sayfalar en üstten", multi.strip.Visible == false and W.pages.Position.Y.Offset == 6,
+		tostring(W.pages.Position.Y.Offset))
+	check("Sidebar: satırlar sekmenin altında", a and a.button.Position.Y.Offset == multi.y + 34, a and tostring(a.button.Position.Y.Offset))
+	check("Sidebar: çizgi + her sayfaya kol", multi._trunk and multi._trunk.Visible and a.arm.Visible and b.arm.Visible)
+	check("Sidebar: açık sayfa kutulu, diğeri değil", a.button.BackgroundTransparency == 0 and b.button.BackgroundTransparency == 1)
+	local below
+	for i, t in ipairs(W.Tabs) do if t == multi then below = W.Tabs[i + 1] end end
+	check("Sidebar: alttaki sekme aşağı kaydı", below == nil or below.Hidden or below.y >= multi.y + 34 + 2 * 28,
+		below and tostring(below.y))
+	b.button.Activated:Fire({})
+	mock.advance(0.2)
+	check("Sidebar: tıklanan sayfa açılıyor", multi.current == two and b.button.BackgroundTransparency == 0
+		and a.button.BackgroundTransparency == 1)
+	W:SelectTab(W.Tabs[1])
+	mock.advance(0.2)
+	check("Sidebar: başka sekme açılınca katlanıyor", not a.button.Visible and not multi._trunk.Visible)
+	W:SelectTab(multi)
+	W:SetPageTabs("Header")
+	mock.advance(0.2)
+	check("Header'a dönünce sidebar satırları gidiyor", not a.button.Visible and W.pagesInSidebar == false)
+	W:SetPageTabs("Sidebar")
+	W:SetDockSide("Right")
+	mock.advance(0.2)
+	check("Dock sağdayken Sidebar başlık gibi çalışıyor", W.pagesInSidebar == false and not a.button.Visible)
+	W:SetPageTabs("Header")
+	W:SelectTab(W.Tabs[1])
+	multi:SetHidden(true)
+	mock.advance(0.1)
+end)
+
 test("SetActive: kenar çubuğunda nokta satırın sağ ucunda, dock'ta butonun köşesinde", function()
 	local tab = W.Tabs[1]
 	W:SetDockSide("Side")
