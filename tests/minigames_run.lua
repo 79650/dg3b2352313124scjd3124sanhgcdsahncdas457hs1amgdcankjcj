@@ -493,7 +493,7 @@ test("Hitbox teammates", function()
 	teamGame.Value = true
 	kaan.inround.Value = false
 	mock.advance(1)
-	check("Hitbox: round dışındaki aynı takım teammate sayılmıyor", big(kaan))
+	check("Hitbox: round dışındaki oyuncu (aynı takım da olsa) büyümüyor", not big(kaan))
 	W:SetFlag("enabled", false)
 	W:SetFlag("ignore", { "Dead", "Force field" })
 	mock.advance(1)
@@ -556,6 +556,48 @@ test("Hitbox root doğarken torso'ya geçmiyor", function()
 	check("Root: sonradan oyun geri alırsa yine torso'ya geçiyor", torso.Size.X >= 19, torso.Size.X)
 	W:SetFlag("enabled", false)
 	mock.advance(1)
+end)
+
+test("Hitbox team colour ve round", function()
+	local vals = mk("Folder", "WorkspaceVals", workspace)
+	local teamGame = mk("BoolValue", "teamGame", vals, { Value = true })
+	local kaan, mert, zeynep = Players:FindFirstChild("Kaan"), Players:FindFirstChild("Mert"), Players:FindFirstChild("Zeynep")
+	local made = {}
+	local function value(class, name, parent, v) made[#made + 1] = mk(class, name, parent, { Value = v }) end
+	value("BoolValue", "inround", me, true) value("StringValue", "team", me, "red")
+	value("BoolValue", "inround", kaan, true) value("StringValue", "team", kaan, "red")
+	value("BoolValue", "inround", mert, true) value("StringValue", "team", mert, "blue")
+	value("BoolValue", "inround", zeynep, false) -- waiting in the lobby
+	W:SetFlag("parts", { "Root" })
+	W:SetFlag("size", 20)
+	W:SetFlag("teamColor", true)
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	local function big(p) return p.Character.HumanoidRootPart.Size.X >= 19 end
+	check("Round: lobideki oyuncu büyümüyor", not big(zeynep), zeynep.Character.HumanoidRootPart.Size.X)
+	check("Round: round'dakiler büyüyor", big(kaan) and big(mert))
+	local function boxColor(p)
+		local root = p.Character.HumanoidRootPart
+		for _, d in ipairs(game:GetDescendants()) do
+			if d.ClassName == "BoxHandleAdornment" and d.Name == "QustahHitbox" and d.Adornee
+				and (d.Adornee.Position - root.Position).Magnitude < 0.01 then
+				return math.floor(d.Color3.R * 255 + 0.5) .. "," .. math.floor(d.Color3.G * 255 + 0.5) .. "," .. math.floor(d.Color3.B * 255 + 0.5)
+			end
+		end
+	end
+	check("Team colour: red takım kırmızı", boxColor(kaan) == "255,65,80", boxColor(kaan))
+	check("Team colour: blue takım mavi", boxColor(mert) == "64,160,255", boxColor(mert))
+	teamGame.Value = false
+	mock.advance(1)
+	check("Team colour: takımsız round'da normal renk", boxColor(mert) == "255,221,175", boxColor(mert))
+	me.inround.Value = false
+	mock.advance(1)
+	check("Round: sen lobideyken herkes büyüyor", big(zeynep))
+	W:SetFlag("enabled", false)
+	W:SetFlag("teamColor", false)
+	mock.advance(1)
+	vals:Destroy()
+	for _, v in ipairs(made) do v:Destroy() end
 end)
 
 ----- Unload -----
