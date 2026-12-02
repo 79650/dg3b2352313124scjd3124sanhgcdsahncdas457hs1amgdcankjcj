@@ -467,6 +467,40 @@ game_("sword", "Highlight extras", function(keep)
 		mark.FillTransparency)
 end)
 
+----- Hitbox: teammates -----
+test("Hitbox teammates", function()
+	local vals = mk("Folder", "WorkspaceVals", workspace)
+	local teamGame = mk("BoolValue", "teamGame", vals, { Value = true })
+	local function join(p, team)
+		mk("BoolValue", "inround", p, { Value = true })
+		mk("StringValue", "team", p, { Value = team })
+	end
+	join(me, "red")
+	local kaan, mert = Players:FindFirstChild("Kaan"), Players:FindFirstChild("Mert")
+	join(kaan, "red")
+	join(mert, "blue")
+	W:SetFlag("parts", { "Root" })
+	W:SetFlag("ignore", { "Teammates" })
+	W:SetFlag("size", 20)
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	local function big(p) return p.Character.HumanoidRootPart.Size.X >= 19 end
+	check("Hitbox: aynı takım (red) büyümüyor", not big(kaan), kaan.Character.HumanoidRootPart.Size.X)
+	check("Hitbox: rakip (blue) büyüyor", big(mert), mert.Character.HumanoidRootPart.Size.X)
+	teamGame.Value = false
+	mock.advance(1)
+	check("Hitbox: takımsız oyunda herkes büyüyor", big(kaan) and big(mert))
+	teamGame.Value = true
+	kaan.inround.Value = false
+	mock.advance(1)
+	check("Hitbox: round dışındaki aynı takım teammate sayılmıyor", big(kaan))
+	W:SetFlag("enabled", false)
+	W:SetFlag("ignore", { "Dead", "Force field" })
+	mock.advance(1)
+	vals:Destroy()
+	for _, p in ipairs({ me, kaan, mert }) do p.inround:Destroy() p.team:Destroy() end
+end)
+
 ----- Unload -----
 test("kapatınca her şey gidiyor", function()
 	local sb = map("Sharkbait")
