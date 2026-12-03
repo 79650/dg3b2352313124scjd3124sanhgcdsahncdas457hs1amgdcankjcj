@@ -3,7 +3,7 @@
 #   tests/run.sh                 hub tests (map, menu, nofiles scenarios) + real-lib tests
 #   tests/run.sh path/hub.lua    the same with a given QustahShindo.lua
 #   BENCH=tests/bench.lua tests/run.sh    ESP timing instead of the tests (STRIPE_IMAGE=1: with getcustomasset)
-# With the lib found, QustahMinigames.lua is tested too (next to QustahShindo.lua, or MG_SRC).
+# With the lib found, QustahMinigames.lua is tested too (next to QustahShindo.lua, or MG_SRC), and QustahSpy.lua beside it.
 # The other repos are looked for next to this one (override with HUB_SRC / LIB_SRC):
 #   ../jewvjs-s-savhas-sh-sahsvsjebebs-wneve/QustahShindo.lua
 #   ../79650/gwanjkcdsjawbdnjascdas-ui-lib/qustah-ui-lib/dist/qustah-ui-lib.lua  (or ../gwanjkcdsjawbdnjascdas-ui-lib/...)
@@ -39,6 +39,11 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
   export LIB_ROOT="$(cd "$(dirname "$LIB_SRC")/../.." && pwd)" # (the repo: fonts and icon sheets are served from it)
   texlua "$HERE/lib_run.lua" "$TMP/lib53.lua" "$TMP/esp53.lua" || status=1
   python3 "$HERE/icons_check.py" "$HUB_SRC" "$LIB_ROOT/qustah-ui-lib" || status=1
+  SPY_SRC="$(dirname "$MG_SRC")/QustahSpy.lua"
+  if [ -f "$SPY_SRC" ]; then
+    convert "$SPY_SRC" "$TMP/spy53.lua"
+    texlua "$HERE/spy_run.lua" "$TMP/spy53.lua" "$TMP/lib53.lua" || status=1
+  fi
   if [ -f "$MG_SRC" ]; then
     convert "$MG_SRC" "$TMP/mg53.lua"
     texlua "$HERE/minigames_run.lua" "$TMP/mg53.lua" "$TMP/lib53.lua" "$MG_SRC" || status=1

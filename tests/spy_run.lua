@@ -1,0 +1,155 @@
+-- QustahSpy in the mock Roblox with the real UI lib: a round of a game is spied once, a few seconds in; a game already
+-- spied is not spied again; a game the hub does not know gets its map's tree; the reports are kept across runs.
+-- Usage: texlua spy_run.lua <QustahSpy.lua converted to Lua 5.3> <qustah-ui-lib.lua converted>
+local HERE = arg[0]:match("(.*/)") or "./"
+package.path = HERE .. "?.lua;" .. package.path
+local SPY, LIB = arg[1], arg[2]
+
+local mock = dofile(HERE .. "mock.lua")
+local V3 = Vector3.new
+
+local results = { pass = 0, fail = 0, list = {} }
+local function check(name, ok, detail)
+	if ok then results.pass = results.pass + 1 else results.fail = results.fail + 1 end
+	results.list[#results.list + 1] = { name = name, ok = ok, detail = detail }
+end
+local function test(name, fn)
+	local ok, err = pcall(fn)
+	if not ok then check(name .. " (hata)", false, tostring(err)) end
+end
+local function finish()
+	io.write(("[spy] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
+	for _, r in ipairs(results.list) do
+		if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
+	end
+	os.exit(results.fail == 0 and 0 or 1)
+end
+
+local me = mock.player("Me", V3(0, 5, 0), { silent = true })
+mock.folder("PlayerGui", me, "PlayerGui")
+mock.PS.__p.LocalPlayer = me
+mock.httpRoutes["qustah-ui-lib.lua"] = (function() local f = assert(io.open(LIB)) local s = f:read("a") f:close() return s end)()
+
+local function mk(class, name, parent, props)
+	local o = Instance.new(class)
+	o.Name = name
+	for k, v in pairs(props or {}) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+local vals = mk("Folder", "WorkspaceVals", workspace)
+local mname = mk("StringValue", "mname", vals, { Value = "" })
+local roundon = mk("BoolValue", "roundon", vals, { Value = false })
+local inround = mk("BoolValue", "inround", me, { Value = false })
+
+local function load()
+	assert(loadfile(SPY))()
+	mock.advance(1)
+	return mock.genv.QustahSpy
+end
+local function consoleText()
+	local lines = {}
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "TextLabel" and d.Name == "Line" then lines[#lines + 1] = d.Text end
+	end
+	return table.concat(lines, "\n")
+end
+local function saved()
+	local data = mock.files["QustahSpy/spied.json"]
+	return data and game:GetService("HttpService"):JSONDecode(data) or {}
+end
+
+local W
+test("açılıyor", function() W = load() end)
+check("pencere açıldı", W ~= nil)
+if not W then finish() end
+check("yüklenirken hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+
+test("Cake Delivery round'u", function()
+	local map = mk("Model", "Cake Delivery", workspace)
+	mk("TextLabel", "TextLabel", mk("SurfaceGui", "SurfaceGui", mk("Part", "Door3", map)), { Text = "3" })
+	mname.Value, roundon.Value = "Cake Delivery", true
+	mock.advance(2)
+	check("round'da değilken spy'lamıyor", saved()["Cake Delivery"] == nil)
+	inround.Value = true
+	mock.advance(2)
+	check("bekleme süresi dolmadan spy'lamıyor (5 s)", saved()["Cake Delivery"] == nil)
+	mock.advance(4)
+	local s = saved()["Cake Delivery"]
+	check("5 s sonra spy'ladı ve kaydetti", s ~= nil and s.report:find("== Cake Delivery", 1, true) ~= nil)
+	check("rapor oyunun kontrolünü içeriyor", s and s.report:find("doors with a SurfaceGui", 1, true) ~= nil)
+	check("eksik yol MISSING diye yazılıyor", s and s.report:find("MISSING PlayerGui.cakecount", 1, true) ~= nil)
+	check("konsola yazıldı", consoleText():find("== Cake Delivery", 1, true) ~= nil)
+	-- the round ends, the next round is the same game
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+	local first = s and s.time
+	saved()["Cake Delivery"].time = "x"
+	inround.Value, roundon.Value = true, true
+	mock.advance(8)
+	check("aynı oyunu bi daha spy'lamıyor", saved()["Cake Delivery"].report == s.report)
+	inround.Value, roundon.Value = false, false
+	map:Destroy()
+	mock.advance(1)
+end)
+
+test("bilinmeyen oyun", function()
+	local map = mk("Model", "Laser Tag", workspace)
+	mk("Part", "Spawn", mk("Folder", "Spawns", map))
+	mname.Value, roundon.Value, inround.Value = "Laser Tag", true, true
+	mock.advance(7)
+	local s = saved()["Laser Tag"]
+	check("bilinmeyen oyun da spy'landı", s ~= nil)
+	check("haritanın ağacı yazıldı", s and s.report:find("no helper for this game yet", 1, true) ~= nil
+		and s.report:find("Spawns (Folder)", 1, true) ~= nil, s and s.report)
+	inround.Value, roundon.Value = false, false
+	map:Destroy()
+	mock.advance(1)
+end)
+
+test("Auto spy kapalı", function()
+	W:SetFlag("auto", false)
+	mk("Model", "Ring Diver", workspace)
+	mname.Value, roundon.Value, inround.Value = "Ring Diver", true, true
+	mock.advance(8)
+	check("Auto spy kapalıyken spy'lamıyor", saved()["Ring Diver"] == nil)
+	W:SetFlag("auto", true)
+	mock.advance(7)
+	check("açınca spy'lıyor", saved()["Ring Diver"] ~= nil)
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+end)
+
+test("yeniden açınca hatırlıyor", function()
+	W:Destroy()
+	mock.advance(1)
+	W = load()
+	mname.Value, roundon.Value, inround.Value = "Cake Delivery", true, true
+	local before = mock.files["QustahSpy/spied.json"]
+	mock.advance(8)
+	check("kayıttan hatırladı, tekrar spy'lamadı", mock.files["QustahSpy/spied.json"] == before)
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+end)
+
+test("Copy all ve Forget all", function()
+	local function press(title)
+		for _, d in ipairs(W.gui:GetDescendants()) do
+			if d.ClassName == "TextLabel" and d.Text == title then
+				local button = d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
+				if button.Activated then button.Activated:Fire({}) return true end
+			end
+		end
+	end
+	mock.clipboard = nil
+	check("Copy all butonu var", press("Copy all"))
+	mock.advance(0.2)
+	check("Copy all üç raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 2
+		and mock.clipboard:find("^== ") ~= nil, mock.clipboard and #mock.clipboard)
+	check("Forget all butonu var", press("Forget all"))
+	mock.advance(0.2)
+	check("Forget all kayıtları sildi", next(saved()) == nil)
+end)
+
+check("testler boyunca hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+finish()

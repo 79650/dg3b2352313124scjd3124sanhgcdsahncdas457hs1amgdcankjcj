@@ -25,6 +25,7 @@ this one: `../jewvjs-s-savhas-sh-sahsvsjebebs-wneve` (the hub) and `../79650/gwa
 | `fake_lib.lua` | Fake Qustah UI lib for the hub tests: draws nothing, records tabs / cards / elements; driven with `SetFlag` and `Press` |
 | `run.lua` | The hub tests. `map` runs on a map, `menu` in the main menu (Inf Spin), `nofiles` with the raw files unreachable |
 | `minigames_run.lua` | QustahMinigames with the real lib: each game's map built around the player, what its helper draws, nothing left after switching off or unloading, and the main chunk's local count |
+| `spy_run.lua` | QustahSpy with the real lib: a game spied once a few seconds into your round, not again; an unknown game's map tree; Auto spy off; the saved reports remembered after a restart; Copy all / Forget all |
 | `lib_run.lua` | The real UI lib in the mock: Window:Value, ColorChoice, gradient dots, ServerList, SkyPreview, LocationList, WhileVisible, the ESP preview capsules and Stripes |
 | `bench.lua` | ESP timing and object count with 29 players (`BENCH=`) |
 | `dump_ui.lua` | With `UI_DUMP=path`, writes the hub's UI structure as JSON (used for preview images) |
