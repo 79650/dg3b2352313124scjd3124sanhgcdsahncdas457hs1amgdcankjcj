@@ -41,6 +41,15 @@ local vals = mk("Folder", "WorkspaceVals", workspace)
 local mname = mk("StringValue", "mname", vals, { Value = "" })
 local roundon = mk("BoolValue", "roundon", vals, { Value = false })
 local inround = mk("BoolValue", "inround", me, { Value = false })
+-- the game's own minigame list (ReplicatedStorage.MinigameCategories), two helper games among them
+local categories = mk("ModuleScript", "MinigameCategories", game:GetService("ReplicatedStorage"))
+require = function(module)
+	if module == categories then
+		return { MinigamesList = { Luck = { "Cake Delivery", "Crumble Island" }, Other = { "Lava Forecast", "Pipeworks", "Avalanche" },
+			Versus = { "Ring Diver", "Laser Tag" } } }
+	end
+	error("require: " .. tostring(module))
+end
 
 local function load()
 	assert(loadfile(SPY))()
@@ -50,7 +59,7 @@ end
 local function consoleText()
 	local lines = {}
 	for _, d in ipairs(game:GetDescendants()) do
-		if d.ClassName == "TextLabel" and d.Name == "Line" then lines[#lines + 1] = d.Text end
+		if d.ClassName == "TextLabel" and d.Name == "Line" and d.Parent then lines[#lines + 1] = d.Text end
 	end
 	return table.concat(lines, "\n")
 end
@@ -58,121 +67,142 @@ local function saved()
 	local data = mock.files["QustahSpy/spied.json"]
 	return data and game:GetService("HttpService"):JSONDecode(data) or {}
 end
+local function guiHas(text)
+	for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text then return true end end
+	return false
+end
+-- one round of a game: in it for `seconds`, then out
+local function play(name, seconds, during)
+	mname.Value, roundon.Value, inround.Value = name, true, true
+	mock.advance(seconds)
+	if during then during() end
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+end
 
 local W
 test("açılıyor", function() W = load() end)
 check("pencere açıldı", W ~= nil)
 if not W then finish() end
 check("yüklenirken hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+check("tablo: helper'sız 5 oyun, 0 / 5", guiHas("0 / 5 spied") and guiHas("Lava Forecast") and not guiHas("Cake Delivery"))
 
-test("Cake Delivery round'u", function()
-	local map = mk("Model", "Cake Delivery", workspace)
-	mk("TextLabel", "TextLabel", mk("SurfaceGui", "SurfaceGui", mk("Part", "Door3", map)), { Text = "3" })
-	mname.Value, roundon.Value = "Cake Delivery", true
-	mock.advance(2)
-	check("round'da değilken spy'lamıyor", saved()["Cake Delivery"] == nil)
-	inround.Value = true
-	mock.advance(2)
-	check("bekleme süresi dolmadan spy'lamıyor (5 s)", saved()["Cake Delivery"] == nil)
-	mock.advance(4)
-	local s = saved()["Cake Delivery"]
-	check("5 s sonra spy'ladı ve kaydetti", s ~= nil and s.report:find("== Cake Delivery", 1, true) ~= nil)
-	check("rapor oyunun kontrolünü içeriyor", s and s.report:find("doors with a SurfaceGui", 1, true) ~= nil)
-	check("eksik yol MISSING diye yazılıyor", s and s.report:find("MISSING PlayerGui.cakecount", 1, true) ~= nil)
-	check("konsola yazıldı", consoleText():find("== Cake Delivery", 1, true) ~= nil)
-	-- the round ends, the next round is the same game
-	inround.Value, roundon.Value = false, false
-	mock.advance(1)
-	local first = s and s.time
-	saved()["Cake Delivery"].time = "x"
-	inround.Value, roundon.Value = true, true
-	mock.advance(8)
-	check("aynı oyunu bi daha spy'lamıyor", saved()["Cake Delivery"].report == s.report)
-	inround.Value, roundon.Value = false, false
-	map:Destroy()
-	mock.advance(1)
+test("helper'lı oyun spy'lanmıyor", function()
+	mk("Model", "Cake Delivery", workspace)
+	play("Cake Delivery", 8)
+	check("Cake Delivery spy'lanmadı", saved()["Cake Delivery"] == nil)
+	check("son round'larda: Has a helper", guiHas("Has a helper"))
 end)
 
-test("bilinmeyen oyun", function()
-	local map = mk("Model", "Laser Tag", workspace)
-	mk("Part", "Spawn", mk("Folder", "Spawns", map))
-	mname.Value, roundon.Value, inround.Value = "Laser Tag", true, true
-	mock.advance(7)
-	local s = saved()["Laser Tag"]
-	check("bilinmeyen oyun da spy'landı", s ~= nil)
-	check("haritanın ağacı yazıldı", s and s.report:find("no helper for this game yet", 1, true) ~= nil
-		and s.report:find("Spawns (Folder)", 1, true) ~= nil, s and s.report)
+test("listedeki yeni oyun", function()
+	local map = mk("Model", "Lava Forecast", workspace)
+	local parts = mk("Folder", "Tiles", map)
+	for i = 1, 3 do mk("Part", "Tile", parts) end
+	mk("IntValue", "wave", map, { Value = 2 })
+	mk("Script", "LavaScript", parts)
+	mk("ClickDetector", "ClickDetector", mk("Part", "Button", map))
+	mname.Value, roundon.Value = "Lava Forecast", true
+	mock.advance(2)
+	check("round'da değilken spy'lamıyor", saved()["Lava Forecast"] == nil)
+	inround.Value = true
+	mock.advance(3)
+	check("5 s dolmadan spy'lamıyor", saved()["Lava Forecast"] == nil)
+	mock.advance(3)
+	local s = saved()["Lava Forecast"]
+	check("5 s sonra spy'ladı", s ~= nil)
+	local r = s and s.report or ""
+	check("rapor: harita ağacı", r:find("Tiles (Folder)", 1, true) ~= nil, r)
+	check("rapor: sınıf sayıları", r:find("classes: Part", 1, true) ~= nil, r)
+	check("rapor: değerler", r:find("wave = 2", 1, true) ~= nil, r)
+	check("rapor: scriptler", r:find("Tiles.LavaScript (Script)", 1, true) ~= nil, r)
+	check("rapor: tıklanabilirler", r:find("Button.ClickDetector click", 1, true) ~= nil, r)
+	check("rapor: senin değerlerin", r:find("your values: inround = true", 1, true) ~= nil, r)
 	inround.Value, roundon.Value = false, false
-	map:Destroy()
 	mock.advance(1)
+	check("tablo: 1 / 5", guiHas("1 / 5 spied"))
+	play("Lava Forecast", 8)
+	check("aynı oyunu bi daha spy'lamıyor", saved()["Lava Forecast"].report == r)
+	check("son round'larda: Spied before", guiHas("Spied before"))
+	map:Destroy()
+end)
+
+test("listede olmayan oyun", function()
+	mk("Part", "Spawn", mk("Folder", "Spawns", mk("Model", "Brand New", workspace)))
+	play("Brand New", 7)
+	local s = saved()["Brand New"]
+	check("listede olmayan oyun da spy'landı", s ~= nil and s.report:find("Spawns (Folder)", 1, true) ~= nil)
 end)
 
 test("Mode Off ve Ask", function()
 	W:SetFlag("mode", "Off")
-	mk("Model", "Ring Diver", workspace)
-	mname.Value, roundon.Value, inround.Value = "Ring Diver", true, true
-	mock.advance(8)
-	check("Off: spy'lamıyor", saved()["Ring Diver"] == nil)
-	inround.Value, roundon.Value = false, false
-	mock.advance(1)
+	mk("Model", "Pipeworks", workspace)
+	play("Pipeworks", 8)
+	check("Off: spy'lamıyor", saved()["Pipeworks"] == nil)
+	check("son round'larda: Spy off", guiHas("Spy off"))
 	W:SetFlag("mode", "Ask")
-	mname.Value, roundon.Value, inround.Value = "Ring Diver", true, true
-	mock.advance(8)
-	check("Ask: sormadan spy'lamıyor", saved()["Ring Diver"] == nil)
-	local button
-	for _, gui in ipairs(game:GetDescendants()) do
-		if gui.ClassName == "ScreenGui" and gui.Name == "QustahUI_Notifications" then
-			for _, d in ipairs(gui:GetDescendants()) do
-				if d.ClassName == "TextButton" and (d.Text == "Spy" or (d:FindFirstChildWhichIsA("TextLabel", true) and d:FindFirstChildWhichIsA("TextLabel", true).Text == "Spy")) then
-					button = d
+	play("Pipeworks", 8, function()
+		check("Ask: sormadan spy'lamıyor", saved()["Pipeworks"] == nil)
+		local button
+		for _, gui in ipairs(game:GetDescendants()) do
+			if gui.ClassName == "ScreenGui" and gui.Name == "QustahUI_Notifications" then
+				for _, d in ipairs(gui:GetDescendants()) do
+					local label = d.ClassName == "TextButton" and d:FindFirstChildWhichIsA("TextLabel", true)
+					if d.ClassName == "TextButton" and (d.Text == "Spy" or (label and label.Text == "Spy")) then button = d end
 				end
 			end
 		end
-	end
-	check("Ask: Spy / Skip diye soruyor", button ~= nil)
-	if button then button.Activated:Fire({}) end
-	mock.advance(1)
-	check("Ask: Spy deyince spy'lıyor", saved()["Ring Diver"] ~= nil)
-	inround.Value, roundon.Value = false, false
-	mock.advance(1)
+		check("Ask: Spy / Skip diye soruyor", button ~= nil)
+		if button then button.Activated:Fire({}) end
+		mock.advance(1)
+		check("Ask: Spy deyince spy'lıyor", saved()["Pipeworks"] ~= nil)
+	end)
 	W:SetFlag("mode", "Auto")
 end)
 
 test("zaman çizelgesi ve oyun dosyası", function()
-	local map = mk("Model", "Manic Mining", workspace)
-	mname.Value, roundon.Value, inround.Value = "Manic Mining", true, true
-	mock.advance(2)
-	mk("Part", "emerald", map) -- placed a few seconds in
-	local flag = mk("BoolValue", "dohighlight", map, { Value = false })
-	mock.advance(5)
-	flag.Value = true
-	for i = 1, 5 do mk("Part", "rock", map) end
-	mock.advance(2)
-	check("dosya round ortasında yazıldı", mock.files["QustahSpy/Manic Mining.txt"] ~= nil)
-	inround.Value, roundon.Value = false, false
-	mock.advance(1)
-	local s = saved()["Manic Mining"]
-	local t = s and s.timeline or ""
+	local map = mk("Model", "Avalanche", workspace)
+	play("Avalanche", 2, function()
+		mk("Part", "emerald", map)
+		local flag = mk("BoolValue", "dohighlight", map, { Value = false })
+		mock.advance(5)
+		flag.Value = true
+		for i = 1, 5 do mk("Part", "rock", map) end
+		mock.advance(2)
+		check("dosya round ortasında yazıldı", mock.files["QustahSpy/Avalanche.txt"] ~= nil)
+	end)
+	local t = saved()["Avalanche"] and saved()["Avalanche"].timeline or ""
 	check("çizelge: emerald saniyesiyle", t:find("s  %+ emerald %(Part%)") ~= nil, t)
 	check("çizelge: değer değişimi", t:find("dohighlight = true", 1, true) ~= nil, t)
 	check("çizelge: tekrar edenler sayılıyor (x5)", t:find("rock (Part) (x5)", 1, true) ~= nil, t)
-	local file = mock.files["QustahSpy/Manic Mining.txt"] or ""
-	check("oyun dosyasında rapor + çizelge", file:find("== Manic Mining", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)
-	check("konsola çizelge yazıldı", consoleText():find("-- timeline · Manic Mining --", 1, true) ~= nil)
+	local file = mock.files["QustahSpy/Avalanche.txt"] or ""
+	check("oyun dosyasında rapor + çizelge", file:find("== Avalanche", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)
+	check("son round'larda: Spied + timeline", guiHas("Spied + timeline"))
 	map:Destroy()
-	mock.advance(1)
+end)
+
+test("Console filtresi", function()
+	local all = consoleText()
+	check("All: hepsi", all:find("classes:", 1, true) ~= nil and all:find("rock (Part)", 1, true) ~= nil)
+	W:SetFlag("show", "Missing")
+	mock.advance(0.2)
+	local missing = consoleText()
+	check("Missing: sadece başlıklar ve MISSING", missing:find("classes:", 1, true) == nil and missing:find("== Avalanche", 1, true) ~= nil
+		and missing:find("MISSING", 1, true) ~= nil, missing)
+	W:SetFlag("show", "Timeline")
+	mock.advance(0.2)
+	local timeline = consoleText()
+	check("Timeline: sadece çizelgeler", timeline:find("rock (Part) (x5)", 1, true) ~= nil and timeline:find("classes:", 1, true) == nil, timeline)
+	W:SetFlag("show", "All")
+	mock.advance(0.2)
 end)
 
 test("yeniden açınca hatırlıyor", function()
 	W:Destroy()
 	mock.advance(1)
 	W = load()
-	mname.Value, roundon.Value, inround.Value = "Cake Delivery", true, true
 	local before = mock.files["QustahSpy/spied.json"]
-	mock.advance(8)
+	play("Lava Forecast", 8)
 	check("kayıttan hatırladı, tekrar spy'lamadı", mock.files["QustahSpy/spied.json"] == before)
-	inround.Value, roundon.Value = false, false
-	mock.advance(1)
 end)
 
 test("Copy all ve Forget all", function()
