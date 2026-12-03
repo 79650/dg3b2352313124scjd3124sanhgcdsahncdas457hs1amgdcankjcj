@@ -94,6 +94,19 @@ test("helper'lı oyun spy'lanmıyor", function()
 	check("son round'larda: Has a helper", guiHas("Has a helper"))
 end)
 
+test("Helper games açıkken helper'lı oyun da spy'lanıyor", function()
+	W:SetFlag("helpers", true)
+	mock.advance(0.2)
+	check("tablo: 0 / 21 (5 + 16 helper'lı)", guiHas("0 / 21 spied"))
+	mk("Model", "Ring Diver", workspace)
+	play("Ring Diver", 7)
+	local s = saved()["Ring Diver"]
+	check("Ring Diver spy'landı, kendi kontrolüyle", s ~= nil and s.report:find("Rings", 1, true) ~= nil)
+	W:SetFlag("helpers", false)
+	mock.advance(0.2)
+	check("kapatınca tablo 0 / 5", guiHas("0 / 5 spied"))
+end)
+
 test("listedeki yeni oyun", function()
 	local map = mk("Model", "Lava Forecast", workspace)
 	local parts = mk("Folder", "Tiles", map)
@@ -217,7 +230,7 @@ test("Copy all ve Forget all", function()
 	mock.clipboard = nil
 	check("Copy all butonu var", press("Copy all"))
 	mock.advance(0.2)
-	check("Copy all dört raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 3
+	check("Copy all beş raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 4
 		and mock.clipboard:find("^== ") ~= nil, mock.clipboard and #mock.clipboard)
 	check("Forget all butonu var", press("Forget all"))
 	mock.advance(0.2)
