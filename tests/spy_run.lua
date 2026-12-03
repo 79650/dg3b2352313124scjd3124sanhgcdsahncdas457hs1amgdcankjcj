@@ -217,6 +217,7 @@ test("zaman çizelgesi ve oyun dosyası", function()
 		mock.advance(5)
 		flag.Value = true
 		for i = 1, 5 do mk("Part", "rock", map) end
+		for i = 1, 7 do mk("Part", "shell : " .. (60 + i), map) end
 		local wave = Instance.new("Model")
 		wave.Name = "Wave"
 		for i = 1, 4 do mk("Part", "Boulder", wave) end
@@ -237,6 +238,8 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	check("çizelge: emerald saniyesiyle", t:find("s  %+ emerald %(Part%)") ~= nil, t)
 	check("çizelge: değer değişimi", t:find("dohighlight = true", 1, true) ~= nil, t)
 	check("çizelge: tekrar edenler sayılıyor (x5)", t:find("rock (Part) (x5)", 1, true) ~= nil, t)
+	check("çizelge: sadece sayısı farklı eklenenler: 3'ü yazılıyor, gerisi sayılıyor", t:find("+ shell : 63 (Part)", 1, true) ~= nil
+		and t:find("shell : 64", 1, true) == nil and t:find("+ shell : # (Part) more like these (x4)", 1, true) ~= nil, t)
 	check("çizelge: eklenen model tek satır", t:find("+ Wave (Model)", 1, true) ~= nil and t:find("Boulder", 1, true) == nil, t)
 	check("detaylı: parça görünürlüğü", t:find("stone: Transparency 0 -> 1", 1, true) ~= nil, t)
 	check("detaylı: parça katılığı", t:find("stone: CanCollide true -> false", 1, true) ~= nil, t)
@@ -278,12 +281,14 @@ test("yeşil çizgi, Stop ve sınırsız çizelge", function()
 	mock.advance(4)
 	check("spy'larken yeşil çizgi: oyun ve süre", shown("Spying Zed Rush  -  0:0") ~= nil)
 	check("spy'larken buton Stop", shown("Stop") ~= nil and shown("Spy now") == nil)
-	for i = 1, 260 do mk("Part", "Piece" .. i, map) end
+	-- names with no numbers in them (numbered ones are grouped)
+	local function letters(i) return string.char(65 + i // 26 % 26) .. string.char(65 + i % 26) end
+	for i = 1, 260 do mk("Part", "Piece" .. letters(i), map) end
 	mock.advance(1)
 	check("Stop'a basıldı", press("Stop"))
 	mock.advance(1)
 	local t = saved()["Zed Rush"] and saved()["Zed Rush"].timeline or ""
-	check("Stop: çizelge o ana kadar kaydedildi", t:find("+ Piece260 (Part)", 1, true) ~= nil, #t)
+	check("Stop: çizelge o ana kadar kaydedildi", t:find("+ Piece" .. letters(260) .. " (Part)", 1, true) ~= nil, #t)
 	check("çizelgede satır sınırı yok (260+)", select(2, t:gsub("\n", "")) >= 259, select(2, t:gsub("\n", "")))
 	check("Stop'tan sonra çizgi gitti, buton Spy now", shown("Spying Zed Rush") == nil and shown("Spy now") ~= nil)
 	mk("Part", "Late", map)
