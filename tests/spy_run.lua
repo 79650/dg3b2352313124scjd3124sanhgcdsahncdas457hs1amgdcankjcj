@@ -97,7 +97,7 @@ end)
 test("Helper games açıkken helper'lı oyun da spy'lanıyor", function()
 	W:SetFlag("helpers", true)
 	mock.advance(0.2)
-	check("tablo: 0 / 21 (5 + 16 helper'lı)", guiHas("0 / 21 spied"))
+	check("tablo: 0 / 35 (5 + 30 helper'lı)", guiHas("0 / 35 spied"))
 	mk("Model", "Ring Diver", workspace)
 	play("Ring Diver", 7)
 	local s = saved()["Ring Diver"]
@@ -231,6 +231,9 @@ test("zaman çizelgesi ve oyun dosyası", function()
 		bar.Text = "Good work!"
 		pass.Text, rnum.Value = "04:59", 2
 		mk("IntValue", "score", me, { Value = 0 }).Value = 5
+		local uis = game:GetService("UserInputService")
+		for _ = 1, 3 do uis.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.F }, true) end
+		mk("BodyVelocity", "Push", me.Character.HumanoidRootPart)
 		mock.advance(5)
 		check("dosya round ortasında yazıldı", mock.files["QustahSpy/Avalanche.txt"] ~= nil)
 	end)
@@ -249,6 +252,8 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	check("detaylı: işaret açıldı (BillboardGui)", t:find("Warn.EXM.Enabled = true", 1, true) ~= nil, t)
 	check("bildirim: sadece sayısı değişen mesaj tek satır (x5)", t:find("NotificationBar.Notification = The clash will begin in 9 seconds (x5)", 1, true) ~= nil, t)
 	check("bildirim: farklı mesaj ayrı satır", t:find("NotificationBar.Notification = Good work!", 1, true) ~= nil, t)
+	check("basılan tuşlar (x3)", t:find("you pressed F (x3)", 1, true) ~= nil, t)
+	check("itilme (BodyVelocity)", t:find("you pushed: BodyVelocity in HumanoidRootPart", 1, true) ~= nil, t)
 	check("lobi yazıları ve değerleri yok", t:find("FrontGui", 1, true) == nil and t:find("rnum", 1, true) == nil, t)
 	local file = mock.files["QustahSpy/Avalanche.txt"] or ""
 	check("oyun dosyasında rapor + çizelge", file:find("== Avalanche", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)

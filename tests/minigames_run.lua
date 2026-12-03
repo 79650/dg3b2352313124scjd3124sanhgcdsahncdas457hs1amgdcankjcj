@@ -422,8 +422,269 @@ game_("gear", "Gear Battle", function(keep)
 	gb.Parent = workspace
 	W:SetFlag("gear", true)
 	mock.advance(2)
-	check("Gear: eşyanın adı yazıyor", labelText(coil) == "Speed Coil", labelText(coil))
-	check("Gear: dekor işaretlenmiyor", drawn(rock).box == nil and drawn(rock).label == nil)
+	local shot = mk("Part", "Projectile", ignore)
+	mk("TouchTransmitter", "TouchInterest", shot)
+	local strike = mk("Part", "TacticalAirstrike", ignore, { Position = root.Position + V3(80, 0, 0) })
+	mk("TouchTransmitter", "TouchInterest", strike)
+	gb.Parent = workspace
+	W:SetFlag("gear", true)
+	mock.advance(2)
+	check("Gear: eşyanın adı ve uzaklığı yazıyor", (labelText(coil) or ""):match("^Speed Coil · %d+ st$") ~= nil, labelText(coil))
+	check("Gear: meshsiz dokunulan eşya da", (labelText(strike) or ""):match("^Tactical Airstrike") ~= nil, labelText(strike))
+	check("Gear: dekor ve mermi işaretlenmiyor", drawn(rock).box == nil and drawn(rock).label == nil and drawn(shot).label == nil)
+	check("Gear: en yakına çizgi", drawn(coil).line ~= nil and drawn(strike).line == nil)
+end)
+
+-- the overlay's ring (a CylinderHandleAdornment) and the text of the billboard on its anchor
+local function tennisRing()
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "CylinderHandleAdornment" then return d end
+	end
+end
+local function tennisText()
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "BillboardGui" and d.Adornee and d.Adornee.Name == "QustahTennis" then
+			return d.Enabled and d:FindFirstChildWhichIsA("TextLabel").Text or nil
+		end
+	end
+end
+
+game_("tennis", "Tennis Turnover", function(keep)
+	local tt = keep(map("Tennis Turnover"))
+	local gameplay = mk("Model", "gameplay", mk("Model", "map", tt))
+	local other = mk("Model", "court1", gameplay)
+	mk("StringValue", "player", mk("Model", "p1", other), { Value = "Kaan" })
+	local court = mk("Model", "court3", gameplay)
+	mk("StringValue", "player", mk("Model", "p1", court), { Value = "Mert" })
+	mk("StringValue", "player", mk("Model", "p2", court), { Value = "Me" })
+	local target = mk("Vector3Value", "targetpos", court, { Value = V3(0, 0, 0) })
+	local flight = mk("NumberValue", "timetotarget", court, { Value = 0 })
+	local last = mk("StringValue", "lastphit", court, { Value = "" })
+	tt.Parent = workspace
+	W:SetFlag("tennis", true)
+	mock.advance(1)
+	check("Tennis: atış yokken halka yok", tennisRing() ~= nil and tennisRing().Visible == false)
+	flight.Value, last.Value = 1.2, "Mert"
+	target.Value = V3(20, 1, -40)
+	mock.advance(0.2)
+	local ring = tennisRing()
+	check("Tennis: rakip vurunca düşeceği yerde halka", ring.Visible == true and (ring.CFrame.p - V3(20, 1, -40)).Magnitude < 0.01)
+	local text = tennisText()
+	check("Tennis: kalan saniye yazıyor (~1.0 s)", text == "1.0 s" or text == "0.9 s", text)
+	mock.advance(0.6)
+	check("Tennis: geri sayıyor", tennisText() == "0.4 s" or tennisText() == "0.3 s", tennisText())
+	last.Value = "Me"
+	target.Value = V3(-20, 1, 40)
+	mock.advance(0.1)
+	check("Tennis: kendi vuruşunda halka yok", ring.Visible == false and tennisText() == nil)
+end)
+
+game_("treach", "Treacherous Tiles", function(keep)
+	local tr = keep(map("Treacherous Tiles"))
+	local tiles = mk("Model", "Tiles", tr)
+	local calm, sinking = mk("Model", "1", tiles), mk("Model", "2", tiles)
+	mk("Part", "circlepart", calm, { Color = Color3.fromRGB(27, 42, 53) })
+	local circle = mk("Part", "circlepart", sinking, { Color = Color3.fromRGB(27, 42, 53) })
+	tr.Parent = workspace
+	W:SetFlag("treach", true)
+	mock.advance(1)
+	check("Treacherous: uyarı yokken işaret yok", drawn(sinking).highlight == nil)
+	circle.Color = Color3.fromRGB(170, 85, 0)
+	mock.advance(1)
+	check("Treacherous: batacak karo kırmızı", drawn(sinking).highlight ~= nil and drawn(calm).highlight == nil)
+	circle.Color = Color3.fromRGB(27, 42, 53)
+	mock.advance(1)
+	check("Treacherous: uyarı bitince gidiyor", drawn(sinking).highlight == nil)
+end)
+
+game_("pressure", "High Pressure", function(keep)
+	local hp = keep(map("High Pressure"))
+	local wshks = mk("Model", "wshks", hp)
+	local hole2, hole3 = mk("Model", "sh2", hp), mk("Model", "sh3", hp)
+	mk("Part", "steamhole1", hole2) mk("Part", "steamhole1", hole3)
+	hp.Parent = workspace
+	W:SetFlag("pressure", true)
+	mock.advance(1)
+	check("High Pressure: buhar yokken işaret yok", drawn(hole2).highlight == nil)
+	local zone = mk("Model", "sh2k", wshks)
+	mk("Part", "Part", zone)
+	mock.advance(1)
+	check("High Pressure: buhar çıkan delik ve buhar kırmızı", drawn(hole2).highlight ~= nil and drawn(zone).highlight ~= nil
+		and drawn(hole3).highlight == nil)
+	zone:Destroy()
+	mock.advance(1)
+	check("High Pressure: buhar bitince gidiyor", drawn(hole2).highlight == nil)
+end)
+
+game_("pressed", "Hard-Pressed", function(keep)
+	local hp = keep(map("Hard-Pressed"))
+	local presses = mk("Model", "presses", mk("Model", "map", hp))
+	local one, two, three = mk("Model", "press1", presses), mk("Model", "press2", presses), mk("Model", "press3", presses)
+	for _, press in ipairs({ one, two, three }) do
+		mk("Part", "Part", press)
+		mk("BoolValue", "ready", press, { Value = true })
+		mk("BoolValue", "kills", press, { Value = false })
+	end
+	one.kills.Value, one.ready.Value = true, false
+	two.ready.Value = false
+	hp.Parent = workspace
+	W:SetFlag("pressed", true)
+	mock.advance(1)
+	local down, up = drawn(one).highlight, drawn(two).highlight
+	check("Hard-Pressed: inen pres kırmızı", down ~= nil and down.FillColor.G < 0.5 and down.FillColor.R > 0.9)
+	check("Hard-Pressed: kalkan pres turuncu", up ~= nil and up.FillColor.G > 0.5 and up.FillColor.B < 0.3)
+	check("Hard-Pressed: hazır pres işaretsiz", drawn(three).highlight == nil)
+end)
+
+game_("crystal", "Crystal Clear", function(keep)
+	local cc = keep(map("Crystal Clear"))
+	local ogems, igems = mk("Model", "ogems", cc), mk("Model", "igems", cc)
+	local hidden = mk("Part", "gem", ogems, { Transparency = 1 })
+	mk("BoolValue", "isup", hidden, { Value = false })
+	cc.Parent = workspace
+	W:SetFlag("crystal", true)
+	mock.advance(1)
+	check("Crystal: kristal yokken işaret yok", drawn(hidden).highlight == nil)
+	local near = mk("Part", "gem", igems, { Position = root.Position + V3(10, 0, 0) })
+	mk("BoolValue", "isup", near, { Value = true })
+	local far = mk("Part", "gem", igems, { Position = root.Position + V3(90, 0, 0) })
+	mk("BoolValue", "isup", far, { Value = true })
+	mock.advance(1)
+	check("Crystal: çıkan kristaller parlıyor", drawn(near).highlight ~= nil and drawn(far).highlight ~= nil)
+	check("Crystal: en yakına çizgi ve uzaklık", drawn(near).line ~= nil and labelText(near) == "Crystal · 10 st", labelText(near))
+	near.isup.Value = false
+	far.isup.Value = false
+	mock.advance(1)
+	check("Crystal: biri alınınca (isup false) gidiyor", drawn(near).highlight == nil and drawn(far).line == nil)
+end)
+
+game_("cola", "Desert Dehydration", function(keep)
+	local dd = keep(map("Desert Dehydration"))
+	local folder = mk("Folder", "bloxycolas", dd)
+	local can = mk("Tool", "BloxyCola", folder)
+	local handle = mk("Part", "Handle", can, { Position = root.Position + V3(0, 0, 30) })
+	dd.Parent = workspace
+	W:SetFlag("cola", true)
+	mock.advance(1)
+	check("Desert: kola parlıyor + çizgi", drawn(handle).highlight ~= nil and drawn(handle).line ~= nil)
+	local backpack = me:FindFirstChildOfClass("Backpack") or mk("Backpack", "Backpack", me)
+	local mine = mk("Tool", "BloxyCola", backpack)
+	mock.advance(1)
+	check("Desert: kola alınca işaret gidiyor", drawn(handle).highlight == nil and drawn(handle).line == nil)
+	mine:Destroy()
+end)
+
+-- the path line of a bullet: the Beam whose first attachment sits on it
+local function pathOf(bullet)
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "Beam" and d.Attachment0 and d.Attachment0.Parent == bullet then return d end
+	end
+end
+
+game_("bullets", "Bullet Evasion", function(keep)
+	local be = keep(map("Bullet Evasion"))
+	local ring = mk("Model", "bulletring1", mk("Model", "bulletrings", be))
+	mk("Part", "middle", ring, { Position = root.Position })
+	local folder = mk("Model", "bullets", be)
+	local bullet = mk("Part", "bullet", folder, { Position = root.Position + V3(0, 0, 10) })
+	be.Parent = workspace
+	W:SetFlag("bullets", true)
+	mock.advance(1)
+	local path = pathOf(bullet)
+	check("Bullet: mermiye çizgi", path ~= nil)
+	local ahead = path and path.Attachment1.Position - bullet.Position
+	check("Bullet: durağanken halkadan dışarı doğru", ahead and ahead.Unit.Z > 0.99, ahead)
+	for _ = 1, 5 do
+		bullet.Position = bullet.Position + V3(1, 0, 0)
+		mock.advance(1 / 30)
+	end
+	ahead = path and path.Attachment1.Position - bullet.Position
+	check("Bullet: hareket edince gittiği yöne", ahead and ahead.Unit.X > 0.99, ahead)
+	bullet:Destroy()
+	mock.advance(0.1)
+	check("Bullet: giden merminin çizgisi gidiyor", marksLeft() == 0, marksLeft())
+end)
+
+game_("dryer", "Blow Dryer Battle", function(keep)
+	local bd = keep(map("Blow Dryer Battle"))
+	bd.Parent = workspace
+	W:SetFlag("dryer", true)
+	mock.advance(1)
+	local push = mk("BodyVelocity", "Push", root)
+	root.AssemblyLinearVelocity = V3(100, 30, 0)
+	mock.advance(1 / 30)
+	local v = root.AssemblyLinearVelocity
+	check("Dryer: itme objesi siliniyor", push.Parent == nil)
+	check("Dryer: yan hız %20'ye iniyor, düşey kalıyor", math.abs(v.X - 37.6) < 0.01 and v.Y == 30, v)
+	root.AssemblyLinearVelocity = V3(10, 0, 0)
+	mock.advance(1 / 30)
+	check("Dryer: yürüme hızına dokunmuyor", root.AssemblyLinearVelocity.X == 10)
+	W:SetFlag("dryerKeep", 100)
+	root.AssemblyLinearVelocity = V3(100, 0, 0)
+	mock.advance(1 / 30)
+	check("Dryer: %100'de hiçbir şey kesilmiyor", root.AssemblyLinearVelocity.X == 100)
+	W:SetFlag("dryerKeep", 20)
+	root.AssemblyLinearVelocity = V3(0, 0, 0)
+end)
+
+game_("rhythm", "Rampant Rhythms", function(keep)
+	local pressed = {}
+	keypress = function(code) pressed[#pressed + 1] = code return true end
+	keyrelease = function() return true end
+	local rr = keep(map("Rampant Rhythms"))
+	local far = mk("Model", "Cubicle2", rr)
+	for lane = 1, 4 do mk("Part", "Base" .. lane, far, { Position = root.Position + V3(lane * 5, 0, 0), Size = V3(4, 1, 4) }) end
+	local mine = mk("Model", "Cubicle7", rr)
+	local bases = {}
+	for lane = 1, 4 do
+		bases[lane] = mk("Part", "Base" .. lane, mine, { Position = root.Position + V3(lane * 5, 0, 200), Size = V3(4, 1, 4) })
+	end
+	mk("SurfaceGui", "SubtleGuide", bases[1], { Enabled = true })
+	mk("TextLabel", "Key", mk("BillboardGui", "Guide", bases[1]), { Text = "q" })
+	local nodes = mk("Folder", "Nodes", rr)
+	rr.Parent = workspace
+	W:SetFlag("rhythmRate", 100)
+	W:SetFlag("rhythm", true)
+	mock.advance(1)
+	-- a lane-2 note coming down onto your base 2 (Cubicle7, lit), one onto the other cubicle's base 2
+	local note = mk("Part", "n2", nodes, { Position = bases[2].Position + V3(0, 0, -20) })
+	local stray = mk("Part", "n3", nodes, { Position = far.Base3.Position + V3(0, 0, -20) })
+	for _ = 1, 20 do
+		note.Position = note.Position + V3(0, 0, 1)
+		mock.advance(1 / 30)
+	end
+	mock.advance(0.1)
+	check("Rhythm: notaya F basıyor (Auto, guide'sız şerit = D F J K)", #pressed == 1 and pressed[1] == 0x46, table.concat(pressed, ","))
+	check("Rhythm: başka kabinin notasına basmıyor", stray.Parent ~= nil and #pressed == 1)
+	local first = mk("Part", "n1", nodes, { Position = bases[1].Position + V3(0, 0, -6) })
+	for _ = 1, 8 do
+		first.Position = first.Position + V3(0, 0, 1)
+		mock.advance(1 / 30)
+	end
+	mock.advance(0.1)
+	check("Rhythm: guide'da harf varsa onu basıyor (Q)", pressed[2] == ("Q"):byte(), pressed[2])
+	W:SetFlag("rhythmKeys", "1 2 3 4")
+	local third = mk("Part", "n3", nodes, { Position = bases[3].Position + V3(0, 0, -6) })
+	for _ = 1, 8 do
+		third.Position = third.Position + V3(0, 0, 1)
+		mock.advance(1 / 30)
+	end
+	mock.advance(0.1)
+	check("Rhythm: elle seçilen tuş seti (3)", pressed[3] == 0x33, pressed[3])
+	W:SetFlag("rhythmKeys", "Auto")
+	W:SetFlag("rhythmRate", 50)
+	local tries = 0
+	for i = 1, 40 do
+		local n = mk("Part", "n4", nodes, { Position = bases[4].Position })
+		mock.advance(1 / 30)
+		n:Destroy()
+		tries = tries + 1
+	end
+	mock.advance(0.1)
+	local presses = #pressed - 3
+	check("Rhythm: %50'de bazılarını bilerek kaçırıyor", presses > 5 and presses < 35, presses)
+	W:SetFlag("rhythmRate", 92)
+	keypress, keyrelease = nil, nil
 end)
 
 game_("shark", "Sharkbait", function(keep)
