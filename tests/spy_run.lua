@@ -107,16 +107,59 @@ test("bilinmeyen oyun", function()
 	mock.advance(1)
 end)
 
-test("Auto spy kapalı", function()
-	W:SetFlag("auto", false)
+test("Mode Off ve Ask", function()
+	W:SetFlag("mode", "Off")
 	mk("Model", "Ring Diver", workspace)
 	mname.Value, roundon.Value, inround.Value = "Ring Diver", true, true
 	mock.advance(8)
-	check("Auto spy kapalıyken spy'lamıyor", saved()["Ring Diver"] == nil)
-	W:SetFlag("auto", true)
-	mock.advance(7)
-	check("açınca spy'lıyor", saved()["Ring Diver"] ~= nil)
+	check("Off: spy'lamıyor", saved()["Ring Diver"] == nil)
 	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+	W:SetFlag("mode", "Ask")
+	mname.Value, roundon.Value, inround.Value = "Ring Diver", true, true
+	mock.advance(8)
+	check("Ask: sormadan spy'lamıyor", saved()["Ring Diver"] == nil)
+	local button
+	for _, gui in ipairs(game:GetDescendants()) do
+		if gui.ClassName == "ScreenGui" and gui.Name == "QustahUI_Notifications" then
+			for _, d in ipairs(gui:GetDescendants()) do
+				if d.ClassName == "TextButton" and (d.Text == "Spy" or (d:FindFirstChildWhichIsA("TextLabel", true) and d:FindFirstChildWhichIsA("TextLabel", true).Text == "Spy")) then
+					button = d
+				end
+			end
+		end
+	end
+	check("Ask: Spy / Skip diye soruyor", button ~= nil)
+	if button then button.Activated:Fire({}) end
+	mock.advance(1)
+	check("Ask: Spy deyince spy'lıyor", saved()["Ring Diver"] ~= nil)
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+	W:SetFlag("mode", "Auto")
+end)
+
+test("zaman çizelgesi ve oyun dosyası", function()
+	local map = mk("Model", "Manic Mining", workspace)
+	mname.Value, roundon.Value, inround.Value = "Manic Mining", true, true
+	mock.advance(2)
+	mk("Part", "emerald", map) -- placed a few seconds in
+	local flag = mk("BoolValue", "dohighlight", map, { Value = false })
+	mock.advance(5)
+	flag.Value = true
+	for i = 1, 5 do mk("Part", "rock", map) end
+	mock.advance(2)
+	check("dosya round ortasında yazıldı", mock.files["QustahSpy/Manic Mining.txt"] ~= nil)
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+	local s = saved()["Manic Mining"]
+	local t = s and s.timeline or ""
+	check("çizelge: emerald saniyesiyle", t:find("s  %+ emerald %(Part%)") ~= nil, t)
+	check("çizelge: değer değişimi", t:find("dohighlight = true", 1, true) ~= nil, t)
+	check("çizelge: tekrar edenler sayılıyor (x5)", t:find("rock (Part) (x5)", 1, true) ~= nil, t)
+	local file = mock.files["QustahSpy/Manic Mining.txt"] or ""
+	check("oyun dosyasında rapor + çizelge", file:find("== Manic Mining", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)
+	check("konsola çizelge yazıldı", consoleText():find("-- timeline · Manic Mining --", 1, true) ~= nil)
+	map:Destroy()
 	mock.advance(1)
 end)
 
@@ -144,7 +187,7 @@ test("Copy all ve Forget all", function()
 	mock.clipboard = nil
 	check("Copy all butonu var", press("Copy all"))
 	mock.advance(0.2)
-	check("Copy all üç raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 2
+	check("Copy all dört raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 3
 		and mock.clipboard:find("^== ") ~= nil, mock.clipboard and #mock.clipboard)
 	check("Forget all butonu var", press("Forget all"))
 	mock.advance(0.2)
