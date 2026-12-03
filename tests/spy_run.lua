@@ -205,6 +205,9 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	local remote = mk("RemoteEvent", "Shake", map)
 	local hud = mk("ScreenGui", "GameHud", me.PlayerGui)
 	local timer = mk("TextLabel", "Timer", hud, { Text = "30" })
+	local bar = mk("TextLabel", "Notification", mk("Frame", "NotificationBar", mk("ScreenGui", "GameGui", me.PlayerGui)), { Text = "" })
+	local pass = mk("TextLabel", "timer", mk("ScreenGui", "FrontGui", me.PlayerGui), { Text = "05:00" })
+	local rnum = mk("IntValue", "rnum", me, { Value = 1 })
 	play("Avalanche", 2, function()
 		mk("Part", "emerald", map)
 		local flag = mk("BoolValue", "dohighlight", map, { Value = false })
@@ -219,6 +222,9 @@ test("zaman çizelgesi ve oyun dosyası", function()
 		remote.OnClientEvent:Fire(1, 2)
 		remote.OnClientEvent:Fire(3, 4)
 		timer.Text = "29"
+		for i = 9, 5, -1 do bar.Text = "The clash will begin in " .. i .. " seconds" end
+		bar.Text = "Good work!"
+		pass.Text, rnum.Value = "04:59", 2
 		mk("IntValue", "score", me, { Value = 0 }).Value = 5
 		mock.advance(5)
 		check("dosya round ortasında yazıldı", mock.files["QustahSpy/Avalanche.txt"] ~= nil)
@@ -233,6 +239,9 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	check("detaylı: remote (x2)", t:find("remote Shake fired (2 args) (x2)", 1, true) ~= nil, t)
 	check("detaylı: ekran yazısı", t:find("screen GameHud.Timer = 29", 1, true) ~= nil, t)
 	check("çizelge: senin değerin", t:find("your score", 1, true) ~= nil, t)
+	check("bildirim: sadece sayısı değişen mesaj tek satır (x5)", t:find("NotificationBar.Notification = The clash will begin in 9 seconds (x5)", 1, true) ~= nil, t)
+	check("bildirim: farklı mesaj ayrı satır", t:find("NotificationBar.Notification = Good work!", 1, true) ~= nil, t)
+	check("lobi yazıları ve değerleri yok", t:find("FrontGui", 1, true) == nil and t:find("rnum", 1, true) == nil, t)
 	local file = mock.files["QustahSpy/Avalanche.txt"] or ""
 	check("oyun dosyasında rapor + çizelge", file:find("== Avalanche", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)
 	check("son round'larda: Spied + timeline", guiHas("Spied + timeline"))
