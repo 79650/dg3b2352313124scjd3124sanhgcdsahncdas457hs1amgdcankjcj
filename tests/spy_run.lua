@@ -111,6 +111,7 @@ test("listedeki yeni oyun", function()
 	local map = mk("Model", "Lava Forecast", workspace)
 	local parts = mk("Folder", "Tiles", map)
 	for i = 1, 3 do mk("IntValue", "hp", mk("Part", "Tile", parts), { Value = 3 }) end
+	for i = 1, 4 do mk("IntValue", "range", mk("Model", "1," .. i, parts), { Value = i }) end
 	mk("IntValue", "wave", map, { Value = 2 })
 	mk("Script", "LavaScript", parts)
 	mk("ClickDetector", "ClickDetector", mk("Part", "Button", map))
@@ -130,6 +131,7 @@ test("listedeki yeni oyun", function()
 	check("rapor: scriptler", r:find("Tiles.LavaScript (Script)", 1, true) ~= nil, r)
 	check("rapor: tıklanabilirler", r:find("Button.ClickDetector click", 1, true) ~= nil, r)
 	check("rapor: aynı satırlar bir kere (x3)", r:find("Tiles.Tile.hp = 3 (x3)", 1, true) ~= nil, r)
+	check("rapor: sadece sayısı farklı satırlar bir kere (x4)", r:find("Tiles.1,1.range = 1 (x4)", 1, true) ~= nil, r)
 	check("rapor: senin değerlerin yok artık", r:find("your values", 1, true) == nil and r:find("your tools", 1, true) == nil, r)
 	check("rapor: · yok, - var", r:find("·", 1, true) == nil and r:find("no helper for this game yet - map", 1, true) ~= nil, r)
 	inround.Value, roundon.Value = false, false
@@ -203,6 +205,7 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	local map = mk("Model", "Avalanche", workspace)
 	local stone = mk("Part", "stone", map)
 	local remote = mk("RemoteEvent", "Shake", map)
+	local warn = mk("BillboardGui", "EXM", mk("Part", "Warn", map), { Enabled = false })
 	local hud = mk("ScreenGui", "GameHud", me.PlayerGui)
 	local timer = mk("TextLabel", "Timer", hud, { Text = "30" })
 	local bar = mk("TextLabel", "Notification", mk("Frame", "NotificationBar", mk("ScreenGui", "GameGui", me.PlayerGui)), { Text = "" })
@@ -222,6 +225,7 @@ test("zaman çizelgesi ve oyun dosyası", function()
 		remote.OnClientEvent:Fire(1, 2)
 		remote.OnClientEvent:Fire(3, 4)
 		timer.Text = "29"
+		warn.Enabled = true
 		for i = 9, 5, -1 do bar.Text = "The clash will begin in " .. i .. " seconds" end
 		bar.Text = "Good work!"
 		pass.Text, rnum.Value = "04:59", 2
@@ -239,6 +243,7 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	check("detaylı: remote (x2)", t:find("remote Shake fired (2 args) (x2)", 1, true) ~= nil, t)
 	check("detaylı: ekran yazısı", t:find("screen GameHud.Timer = 29", 1, true) ~= nil, t)
 	check("çizelge: senin değerin", t:find("your score", 1, true) ~= nil, t)
+	check("detaylı: işaret açıldı (BillboardGui)", t:find("Warn.EXM.Enabled = true", 1, true) ~= nil, t)
 	check("bildirim: sadece sayısı değişen mesaj tek satır (x5)", t:find("NotificationBar.Notification = The clash will begin in 9 seconds (x5)", 1, true) ~= nil, t)
 	check("bildirim: farklı mesaj ayrı satır", t:find("NotificationBar.Notification = Good work!", 1, true) ~= nil, t)
 	check("lobi yazıları ve değerleri yok", t:find("FrontGui", 1, true) == nil and t:find("rnum", 1, true) == nil, t)

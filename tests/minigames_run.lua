@@ -259,7 +259,76 @@ game_("cake", "Cake Delivery", function(keep)
 	mock.advance(2)
 	check("Cake: pastanın kapısı parlıyor + çizgi", drawn(door3).highlight ~= nil and drawn(door3).line ~= nil)
 	check("Cake: diğer kapı parlamıyor", drawn(door4).highlight == nil)
+	-- the cake in hand is a Tool named after its door: it wins over the counter
+	local tool = mk("Tool", "4", me.Character)
+	mock.advance(1)
+	check("Cake: elindeki pastanın adından kapı (4)", drawn(door4).highlight ~= nil and drawn(door3).highlight == nil)
 	gui:Destroy()
+	tool:Destroy()
+	mock.advance(1)
+	check("Cake: pasta yokken kapı yok", drawn(door4).highlight == nil)
+end)
+
+game_("sprint", "Expedition Sprint", function(keep)
+	local es = keep(map("Expedition Sprint"))
+	local boosts = mk("Folder", "Sprint boosts", mk("Folder", "Important parts", mk("Model", "map", es)))
+	local boost = mk("Part", "SpeedBoost", mk("Model", "Model", boosts))
+	local deadly = mk("Part", "Part", mk("Folder", "Deadly parts", boosts.Parent))
+	es.Parent = workspace
+	W:SetFlag("sprint", true)
+	mock.advance(2)
+	check("Sprint: boost parlıyor", drawn(boost).highlight ~= nil)
+	check("Sprint: ölümcül parça işaretlenmiyor", drawn(deadly).highlight == nil)
+end)
+
+game_("forest", "Deforestation Dash", function(keep)
+	local dd = keep(map("Deforestation Dash"))
+	local function tree(name, hits)
+		local t = mk("Model", name, dd)
+		local trunk = mk("Part", "trunk", t)
+		local value = mk("IntValue", "hitsleft", t, { Value = hits })
+		return trunk, value
+	end
+	local red, redHits = tree("rtree", 8)
+	local blue = tree("btree", 1)
+	local gone = tree("btree", 0)
+	dd.Parent = workspace
+	W:SetFlag("forest", true)
+	mock.advance(2)
+	check("Forest: kırmızı ağaçta kalan vuruş", labelText(red) == "8 hits", labelText(red))
+	check("Forest: mavi ağaç tekil", labelText(blue) == "1 hit", labelText(blue))
+	check("Forest: devrilen ağaçta yazı yok", labelText(gone) == nil)
+	redHits.Value = 5
+	mock.advance(1)
+	check("Forest: vurdukça sayı düşüyor", labelText(red) == "5 hits", labelText(red))
+end)
+
+game_("bomber", "Bomberblox", function(keep)
+	local bb = keep(map("Bomberblox"))
+	local tiles = mk("Model", "Tiles", bb)
+	local bombs = {}
+	for x = 1, 5 do
+		for y = 1, 5 do
+			local tile = mk("Model", x .. "," .. y, tiles)
+			local model = mk("Model", "Bomb", tile)
+			bombs[x .. "," .. y] = mk("Part", "Bomb", model, { Transparency = 1, Position = V3(x * 4, 1, y * 4) })
+			mk("IntValue", "range", model, { Value = 2 })
+		end
+	end
+	mk("Part", "Brick", tiles["3,4"])
+	bb.Parent = workspace
+	W:SetFlag("bomber", true)
+	mock.advance(2)
+	check("Bomber: bomba yokken işaret yok", drawn(bombs["3,3"]).box == nil)
+	bombs["3,3"].Transparency = 0
+	mock.advance(1)
+	check("Bomber: bombanın karesi", drawn(bombs["3,3"]).box ~= nil)
+	check("Bomber: menzil kadar (2) her yöne", drawn(bombs["1,3"]).box ~= nil and drawn(bombs["5,3"]).box ~= nil and drawn(bombs["3,1"]).box ~= nil)
+	check("Bomber: tuğla patlamayı durduruyor", drawn(bombs["3,4"]).box ~= nil and drawn(bombs["3,5"]).box == nil)
+	check("Bomber: çapraz güvenli", drawn(bombs["4,4"]).box == nil)
+	bombs["3,3"].Transparency = 1
+	mock.advance(1)
+	check("Bomber: patlayınca işaret gidiyor", drawn(bombs["3,3"]).box == nil)
 end)
 
 game_("gear", "Gear Battle", function(keep)
