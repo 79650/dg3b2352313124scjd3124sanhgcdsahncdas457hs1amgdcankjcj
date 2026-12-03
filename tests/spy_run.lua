@@ -136,8 +136,17 @@ test("listedeki yeni oyun", function()
 	mock.advance(1)
 	check("tablo: 1 / 5", guiHas("1 / 5 spied"))
 	play("Lava Forecast", 8)
-	check("aynı oyunu bi daha spy'lamıyor", saved()["Lava Forecast"].report == r)
-	check("son round'larda: Spied before", guiHas("Spied before"))
+	local again = saved()["Lava Forecast"]
+	check("tekrar spy'ladı: round 2", again.rounds == 2, again.rounds)
+	check("yeni bi şey yoksa rapora bi şey eklemiyor", again.report == r, again.report)
+	check("son round'larda: Nothing new", guiHas("Nothing new"))
+	mk("Script", "SpikeScript", mk("Part", "Spike", map))
+	play("Lava Forecast", 8)
+	local third = saved()["Lava Forecast"].report
+	check("yeni bilgi: sadece yeni satırlar eklendi", third:find("-- new in round 3", 1, true) ~= nil
+		and third:find("Spike.SpikeScript (Script)", 1, true) ~= nil and select(2, third:gsub("Tiles.LavaScript", "")) == 1, third)
+	check("son round'larda: New info", guiHas("New info"))
+	check("tablo: Spied x3", guiHas("Spied x3"))
 	map:Destroy()
 end)
 
@@ -250,9 +259,11 @@ test("yeniden açınca hatırlıyor", function()
 	W:Destroy()
 	mock.advance(1)
 	W = load()
-	local before = mock.files["QustahSpy/spied.json"]
+	local before = saved()["Lava Forecast"]
+	mk("Model", "Lava Forecast", workspace)
 	play("Lava Forecast", 8)
-	check("kayıttan hatırladı, tekrar spy'lamadı", mock.files["QustahSpy/spied.json"] == before)
+	local after = saved()["Lava Forecast"]
+	check("kayıttan hatırladı: round 4, eski rapor duruyor", after.rounds == 4 and after.report:sub(1, #before.report) == before.report, after.rounds)
 end)
 
 test("Copy all ve Forget all", function()
