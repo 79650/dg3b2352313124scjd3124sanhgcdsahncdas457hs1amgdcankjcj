@@ -239,6 +239,47 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	map:Destroy()
 end)
 
+test("yeşil çizgi, Stop ve sınırsız çizelge", function()
+	local function shown(prefix)
+		for _, d in ipairs(W.gui:GetDescendants()) do
+			if d.ClassName == "TextLabel" and d.Text:sub(1, #prefix) == prefix then
+				local o, visible = d, true
+				while o and o ~= W.gui do
+					if o.Visible == false then visible = false end
+					o = o.Parent
+				end
+				if visible then return d end
+			end
+		end
+	end
+	local function press(title)
+		local label = shown(title)
+		local button = label and (label:FindFirstAncestorWhichIsA("TextButton") or label.Parent)
+		if button and button.Activated then button.Activated:Fire({}) return true end
+	end
+	local map = mk("Model", "Zed Rush", workspace)
+	mname.Value, roundon.Value, inround.Value = "Zed Rush", true, true
+	mock.advance(3)
+	check("spy'lanmadan önce çizgi yok, buton Spy now", shown("Spying Zed Rush") == nil and shown("Spy now") ~= nil)
+	mock.advance(4)
+	check("spy'larken yeşil çizgi: oyun ve süre", shown("Spying Zed Rush  -  0:0") ~= nil)
+	check("spy'larken buton Stop", shown("Stop") ~= nil and shown("Spy now") == nil)
+	for i = 1, 260 do mk("Part", "Piece" .. i, map) end
+	mock.advance(1)
+	check("Stop'a basıldı", press("Stop"))
+	mock.advance(1)
+	local t = saved()["Zed Rush"] and saved()["Zed Rush"].timeline or ""
+	check("Stop: çizelge o ana kadar kaydedildi", t:find("+ Piece260 (Part)", 1, true) ~= nil, #t)
+	check("çizelgede satır sınırı yok (260+)", select(2, t:gsub("\n", "")) >= 259, select(2, t:gsub("\n", "")))
+	check("Stop'tan sonra çizgi gitti, buton Spy now", shown("Spying Zed Rush") == nil and shown("Spy now") ~= nil)
+	mk("Part", "Late", map)
+	mock.advance(1)
+	inround.Value, roundon.Value = false, false
+	mock.advance(1)
+	check("Stop'tan sonrası yazılmadı", not saved()["Zed Rush"].timeline:find("Late", 1, true))
+	map:Destroy()
+end)
+
 test("Console filtresi", function()
 	local all = consoleText()
 	check("All: hepsi", all:find("classes:", 1, true) ~= nil and all:find("rock (Part)", 1, true) ~= nil)
@@ -278,7 +319,7 @@ test("Copy all ve Forget all", function()
 	mock.clipboard = nil
 	check("Copy all butonu var", press("Copy all"))
 	mock.advance(0.2)
-	check("Copy all beş raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 4
+	check("Copy all altı raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 5
 		and mock.clipboard:find("^== ") ~= nil, mock.clipboard and #mock.clipboard)
 	check("Forget all butonu var", press("Forget all"))
 	mock.advance(0.2)
