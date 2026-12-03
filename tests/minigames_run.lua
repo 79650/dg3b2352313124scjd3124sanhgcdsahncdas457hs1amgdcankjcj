@@ -289,6 +289,12 @@ game_("sprint", "Expedition Sprint", function(keep)
 	W:SetFlag("sprint", true)
 	mock.advance(1)
 	check("Sprint: yeniden açınca alınanlar sıfırlanıyor", drawn(boost).line ~= nil)
+	-- with a finish: a boost you ran past (further from it than you) is left behind, the line goes ahead
+	local goal = mk("Part", "Goal", mk("Model", "Goal", es), { Position = root.Position + V3(100, 0, 0) })
+	local passed = mk("Part", "SpeedBoost", mk("Model", "Model", boosts), { Position = root.Position - V3(10, 0, 0) })
+	mock.advance(1)
+	check("Sprint: geçilen boost'a çizgi yok, öndekine var", drawn(passed).line == nil and drawn(passed).highlight == nil
+		and drawn(boost).line ~= nil)
 end)
 
 game_("forest", "Deforestation Dash", function(keep)
