@@ -110,7 +110,7 @@ end)
 test("listedeki yeni oyun", function()
 	local map = mk("Model", "Lava Forecast", workspace)
 	local parts = mk("Folder", "Tiles", map)
-	for i = 1, 3 do mk("Part", "Tile", parts) end
+	for i = 1, 3 do mk("IntValue", "hp", mk("Part", "Tile", parts), { Value = 3 }) end
 	mk("IntValue", "wave", map, { Value = 2 })
 	mk("Script", "LavaScript", parts)
 	mk("ClickDetector", "ClickDetector", mk("Part", "Button", map))
@@ -125,11 +125,13 @@ test("listedeki yeni oyun", function()
 	check("5 s sonra spy'ladı", s ~= nil)
 	local r = s and s.report or ""
 	check("rapor: harita ağacı", r:find("Tiles (Folder)", 1, true) ~= nil, r)
-	check("rapor: sınıf sayıları", r:find("classes: Part", 1, true) ~= nil, r)
+	check("rapor: sınıf sayıları", r:find("classes: ", 1, true) ~= nil and r:find("Part 4", 1, true) ~= nil, r)
 	check("rapor: değerler", r:find("wave = 2", 1, true) ~= nil, r)
 	check("rapor: scriptler", r:find("Tiles.LavaScript (Script)", 1, true) ~= nil, r)
 	check("rapor: tıklanabilirler", r:find("Button.ClickDetector click", 1, true) ~= nil, r)
-	check("rapor: senin değerlerin", r:find("your values: inround = true", 1, true) ~= nil, r)
+	check("rapor: aynı satırlar bir kere (x3)", r:find("Tiles.Tile.hp = 3 (x3)", 1, true) ~= nil, r)
+	check("rapor: senin değerlerin yok artık", r:find("your values", 1, true) == nil and r:find("your tools", 1, true) == nil, r)
+	check("rapor: · yok, - var", r:find("·", 1, true) == nil and r:find("no helper for this game yet - map", 1, true) ~= nil, r)
 	inround.Value, roundon.Value = false, false
 	mock.advance(1)
 	check("tablo: 1 / 5", guiHas("1 / 5 spied"))
@@ -172,21 +174,56 @@ test("Mode Off ve Ask", function()
 	W:SetFlag("mode", "Auto")
 end)
 
+test("Spy now round dışında çalışmıyor", function()
+	mk("Model", "Odd One", workspace)
+	mname.Value, roundon.Value, inround.Value = "Odd One", true, false
+	mock.advance(1)
+	for _, d in ipairs(W.gui:GetDescendants()) do
+		if d.ClassName == "TextLabel" and d.Text == "Spy now" then
+			local button = d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
+			if button.Activated then button.Activated:Fire({}) end
+		end
+	end
+	mock.advance(0.5)
+	check("round dışında Spy now spy'lamadı", saved()["Odd One"] == nil)
+	roundon.Value = false
+	mock.advance(1)
+end)
+
 test("zaman çizelgesi ve oyun dosyası", function()
 	local map = mk("Model", "Avalanche", workspace)
+	local stone = mk("Part", "stone", map)
+	local remote = mk("RemoteEvent", "Shake", map)
+	local hud = mk("ScreenGui", "GameHud", me.PlayerGui)
+	local timer = mk("TextLabel", "Timer", hud, { Text = "30" })
 	play("Avalanche", 2, function()
 		mk("Part", "emerald", map)
 		local flag = mk("BoolValue", "dohighlight", map, { Value = false })
 		mock.advance(5)
 		flag.Value = true
 		for i = 1, 5 do mk("Part", "rock", map) end
-		mock.advance(2)
+		local wave = Instance.new("Model")
+		wave.Name = "Wave"
+		for i = 1, 4 do mk("Part", "Boulder", wave) end
+		wave.Parent = map
+		stone.Transparency, stone.CanCollide = 1, false
+		remote.OnClientEvent:Fire(1, 2)
+		remote.OnClientEvent:Fire(3, 4)
+		timer.Text = "29"
+		mk("IntValue", "score", me, { Value = 0 }).Value = 5
+		mock.advance(5)
 		check("dosya round ortasında yazıldı", mock.files["QustahSpy/Avalanche.txt"] ~= nil)
 	end)
 	local t = saved()["Avalanche"] and saved()["Avalanche"].timeline or ""
 	check("çizelge: emerald saniyesiyle", t:find("s  %+ emerald %(Part%)") ~= nil, t)
 	check("çizelge: değer değişimi", t:find("dohighlight = true", 1, true) ~= nil, t)
 	check("çizelge: tekrar edenler sayılıyor (x5)", t:find("rock (Part) (x5)", 1, true) ~= nil, t)
+	check("çizelge: eklenen model tek satır", t:find("+ Wave (Model)", 1, true) ~= nil and t:find("Boulder", 1, true) == nil, t)
+	check("detaylı: parça görünürlüğü", t:find("stone: Transparency 0 -> 1", 1, true) ~= nil, t)
+	check("detaylı: parça katılığı", t:find("stone: CanCollide true -> false", 1, true) ~= nil, t)
+	check("detaylı: remote (x2)", t:find("remote Shake fired (2 args) (x2)", 1, true) ~= nil, t)
+	check("detaylı: ekran yazısı", t:find("screen GameHud.Timer = 29", 1, true) ~= nil, t)
+	check("çizelge: senin değerin", t:find("your score", 1, true) ~= nil, t)
 	local file = mock.files["QustahSpy/Avalanche.txt"] or ""
 	check("oyun dosyasında rapor + çizelge", file:find("== Avalanche", 1, true) ~= nil and file:find("-- timeline --", 1, true) ~= nil)
 	check("son round'larda: Spied + timeline", guiHas("Spied + timeline"))
