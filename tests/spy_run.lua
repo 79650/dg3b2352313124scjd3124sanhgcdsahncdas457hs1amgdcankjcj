@@ -97,7 +97,7 @@ end)
 test("Helper games açıkken helper'lı oyun da spy'lanıyor", function()
 	W:SetFlag("helpers", true)
 	mock.advance(0.2)
-	check("tablo: 0 / 43 (5 + 38 helper'lı)", guiHas("0 / 43 spied"))
+	check("tablo: 0 / 44 (5 + 39 helper'lı)", guiHas("0 / 44 spied"))
 	mk("Model", "Ring Diver", workspace)
 	play("Ring Diver", 7)
 	local s = saved()["Ring Diver"]

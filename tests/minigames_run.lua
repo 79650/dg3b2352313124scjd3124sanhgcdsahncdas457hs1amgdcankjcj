@@ -743,6 +743,28 @@ game_("castle", "Castle Clash", function(keep)
 	check("Team ESP: kapatınca hepsi gidiyor", drawn(kaan).highlight == nil and drawn(Players.Zeynep.Character).highlight == nil)
 end)
 
+game_("jugg", "Juggernaut", function(keep)
+	local jg = keep(map("Juggernaut"))
+	local frame = mk("Frame", "Frame", mk("ScreenGui", "JugHealthGUI", me.PlayerGui))
+	local label = mk("TextLabel", "Label", frame, { Text = "TheSteelEagle" })
+	mk("TextLabel", "Health", frame, { Text = "2078" })
+	jg.Parent = workspace
+	W:SetFlag("jugg", true)
+	mock.advance(1)
+	check("Juggernaut: seçilmeden kimse işaretsiz", drawn(Players.Mert.Character).highlight == nil)
+	label.Text = "Mert"
+	mock.advance(1)
+	local mert = Players.Mert.Character
+	check("Juggernaut: can barındaki oyuncu kırmızı", drawn(mert).highlight ~= nil and drawn(Players.Kaan.Character).highlight == nil)
+	check("Juggernaut: canı ve mesafesi yazıyor", (labelText(mert.Head) or ""):match("^Juggernaut · 2078 HP · %d+ st$") ~= nil,
+		labelText(mert.Head))
+	label.Text = "Me"
+	mock.advance(1)
+	check("Juggernaut: sen seçilince kimse işaretlenmiyor", drawn(mert).highlight == nil)
+	W:SetFlag("jugg", false)
+	frame.Parent:Destroy()
+end)
+
 game_("freeze", "Freeze Affray", function(keep)
 	local fa = keep(map("Freeze Affray"))
 	local red, blue = mk("BoolValue", "teamred", fa), mk("BoolValue", "teamblue", fa)
@@ -1167,6 +1189,33 @@ test("Takım oyunu hitbox'ı", function()
 	vals:Destroy()
 	inround:Destroy()
 	check("Takım hitbox: kapatınca herkes eski haline", rootSize(mert) < 5 and head(mert) < 5 and rootSize(kaan) < 5)
+end)
+
+test("Juggernaut hitbox'ı", function()
+	local vals = mk("Folder", "WorkspaceVals", workspace)
+	mk("StringValue", "mname", vals, { Value = "Juggernaut" })
+	local joined = {}
+	for _, p in ipairs({ me, Players.Kaan, Players.Mert }) do joined[#joined + 1] = mk("BoolValue", "inround", p, { Value = true }) end
+	local jg = mk("Model", "Juggernaut", workspace)
+	local frame = mk("Frame", "Frame", mk("ScreenGui", "JugHealthGUI", me.PlayerGui))
+	local label = mk("TextLabel", "Label", frame, { Text = "Mert" })
+	local kaan, mert = Players.Kaan, Players.Mert
+	local function head(p) return p.Character.Head.Size.X end
+	W:SetFlag("enabled", false)
+	W:SetFlag("JuggernautHitboxSize", 12)
+	W:SetFlag("JuggernautHitbox", true)
+	mock.advance(1)
+	check("Juggernaut hitbox: sadece Juggernaut'un kafası büyüyor (12)", head(mert) == 12 and head(kaan) < 5, head(mert) .. " / " .. head(kaan))
+	label.Text = "Me"
+	mock.advance(1)
+	check("Juggernaut hitbox: sen Juggernaut'sun → round'daki herkes büyüyor", head(mert) == 12 and head(kaan) == 12
+		and head(Players.Arda) < 5, head(kaan) .. " / " .. head(Players.Arda))
+	W:SetFlag("JuggernautHitbox", false)
+	W:SetFlag("JuggernautHitboxSize", 5)
+	mock.advance(1)
+	check("Juggernaut hitbox: kapatınca eski haline", head(mert) < 5 and head(kaan) < 5)
+	jg:Destroy() vals:Destroy() frame.Parent:Destroy()
+	for _, value in ipairs(joined) do value:Destroy() end
 end)
 
 ----- Hitbox: proxy in the middle, root while spawning -----
