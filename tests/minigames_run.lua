@@ -1117,6 +1117,58 @@ test("Hitbox teammates", function()
 	for _, p in ipairs({ me, kaan, mert }) do p.inround:Destroy() p.team:Destroy() end
 end)
 
+----- Hitbox: a team fight's own hitbox -----
+test("Takım oyunu hitbox'ı", function()
+	local vals = mk("Folder", "WorkspaceVals", workspace)
+	mk("StringValue", "mname", vals, { Value = "Castle Clash" })
+	local inround = mk("BoolValue", "inround", me, { Value = true })
+	local cc = mk("Model", "Castle Clash", workspace)
+	local red, blue = mk("BoolValue", "teamred", cc), mk("BoolValue", "teamblue", cc)
+	mk("BoolValue", "Me", red, { Value = true })
+	mk("BoolValue", "Kaan", red, { Value = true })
+	mk("BoolValue", "Mert", blue, { Value = true })
+	mk("BoolValue", "Zeynep", blue, { Value = true })
+	local kaan, mert, zeynep, arda = Players.Kaan, Players.Mert, Players.Zeynep, Players.Arda
+	local function head(p) return p.Character.Head.Size.X end
+	local function rootSize(p) return p.Character.HumanoidRootPart.Size.X end
+	W:SetFlag("enabled", false)
+	W:SetFlag("method", "Resize")
+	W:SetFlag("CastleClashHitbox", true)
+	mock.advance(1)
+	check("Takım hitbox: Hitbox sekmesi kapalıyken de rakiplerin kafası 5 (varsayılan)", head(mert) == 5 and head(zeynep) == 5,
+		head(mert))
+	check("Takım hitbox: takım arkadaşı ve takımsız oyuncu büyümüyor", head(kaan) < 5 and head(arda) < 5)
+	W:SetFlag("CastleClashHitboxSize", 14)
+	W:SetFlag("CastleClashHitboxPart", "Root")
+	mock.advance(1)
+	check("Takım hitbox: parça ve boyut seçilebiliyor (Root 14), kafa eski haline",
+		rootSize(mert) == 14 and head(mert) < 5, rootSize(mert) .. " / " .. head(mert))
+	blue.Zeynep.Value = false
+	mock.advance(1)
+	check("Takım hitbox: elenen rakip eski haline", rootSize(zeynep) < 5)
+	-- the Hitbox tab on at the same time (Everyone, size 20): the fight's settings win while you are in its map
+	W:SetFlag("parts", { "Root" })
+	W:SetFlag("size", 20)
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	check("Takım hitbox: Hitbox sekmesi açıkken oyunun ayarı geçerli (14, arkadaşa yok)", rootSize(mert) == 14 and rootSize(kaan) < 5,
+		rootSize(mert) .. " / " .. rootSize(kaan))
+	cc.Parent = nil
+	vals.mname.Value, inround.Value = "", false
+	mock.advance(1)
+	check("Takım hitbox: oyundan çıkınca Hitbox sekmesinin ayarı geri (20, herkese)", rootSize(mert) == 20 and rootSize(kaan) == 20,
+		rootSize(mert) .. " / " .. rootSize(kaan))
+	W:SetFlag("enabled", false)
+	W:SetFlag("CastleClashHitbox", false)
+	W:SetFlag("CastleClashHitboxPart", "Head")
+	W:SetFlag("CastleClashHitboxSize", 5)
+	mock.advance(1)
+	cc:Destroy()
+	vals:Destroy()
+	inround:Destroy()
+	check("Takım hitbox: kapatınca herkes eski haline", rootSize(mert) < 5 and head(mert) < 5 and rootSize(kaan) < 5)
+end)
+
 ----- Hitbox: proxy in the middle, root while spawning -----
 test("Hitbox proxy ortada", function()
 	local mert = Players:FindFirstChild("Mert")
