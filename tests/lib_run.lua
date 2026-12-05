@@ -1177,18 +1177,35 @@ test("Açık liste, butonu kayınca kapanıyor (sayfa kaydırma, satırlar oynay
 	check("kapalıyken izleme kalmıyor", W._popup == nil)
 end)
 
-test("Segment dalgası şeridin yuvarlak köşesini alıyor", function()
+test("Segment seçeneklerinde dalga yok; köşesiz buton dalgası üstündekinin köşesini alıyor", function()
 	local card = Page:Card({ Title = "Seg ripple" })
-	card:Segment({ Title = "Who", Items = { "Everyone", "Picked" }, Default = "Everyone", Style = "Track" })
-	mock.advance(0.1)
-	local option = card.frame:FindFirstChild("Picked", true)
-	local stripCorner = option.Parent:FindFirstChildOfClass("UICorner")
-	option.Activated:Fire()
+	for _, style in ipairs({ "Track", "Tab", "Pills" }) do
+		card:Segment({ Title = style, Items = { "Shown", "On hover" }, Default = "Shown", Style = style })
+	end
+	mock.advance(0.6)
+	local before = 0
+	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then before = before + 1 end end
+	for _, d in ipairs(card.frame:GetDescendants()) do if d:IsA("TextButton") and d.Name == "On hover" then d.Activated:Fire() end end
+	local after = 0
+	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then after = after + 1 end end
+	check("segmentte dalga çıkmıyor", after == before, before .. " → " .. after)
+	-- the corner fallback (a strip tab, say): a button with no corner in a rounded frame
+	local strip = Instance.new("Frame")
+	strip.Size = UDim2.fromOffset(120, 24)
+	strip.Parent = card.frame
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = strip
+	local plain = Instance.new("TextButton")
+	plain.Size = UDim2.fromOffset(60, 24)
+	plain.Parent = strip
+	Lib.Util.ripple(plain)
 	local layer
 	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then layer = d end end
 	local round = layer and layer:FindFirstChildOfClass("UICorner")
-	check("şeridin köşesiyle aynı", option:FindFirstChildOfClass("UICorner") == nil and stripCorner ~= nil and round ~= nil and round.CornerRadius == stripCorner.CornerRadius)
+	check("köşesiz butonun dalgası üstündekinin köşesini alıyor", round ~= nil and round.CornerRadius == corner.CornerRadius)
 	mock.advance(0.6)
+	strip:Destroy()
 end)
 
 test("Keybind tuş kutusu yazı boyutu büyüyünce genişliyor", function()
