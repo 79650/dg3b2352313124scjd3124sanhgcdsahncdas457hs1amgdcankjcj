@@ -141,6 +141,31 @@ game_("blocks", "Block Hunt", function(keep)
 	team:Destroy()
 end)
 
+test("Settings › Notifications: oyun başlama bildirimi kapatılabiliyor", function()
+	local started = 0
+	local original = W.Notify
+	W.Notify = function(self, opts)
+		if type(opts) == "table" and opts.Content == "Started" then started = started + 1 end
+		return original(self, opts)
+	end
+	local function play()
+		local bh = map("Block Hunt")
+		bh.Parent = workspace
+		W:SetFlag("blocks", true)
+		mock.advance(2)
+		W:SetFlag("blocks", false)
+		bh:Destroy()
+		mock.advance(1)
+	end
+	play()
+	check("açıkken 'Started' geliyor", started == 1, started)
+	W:SetFlag("startToasts", false)
+	play()
+	check("kapalıyken gelmiyor", started == 1, started)
+	W:SetFlag("startToasts", true)
+	W.Notify = nil -- (back to the window's own method)
+end)
+
 game_("mines", "Minefield March", function(keep)
 	local mm = keep(map("Minefield March"))
 	local mine = mk("Part", "Mine", mk("Folder", "mines", mk("Model", "map", mm)), { Transparency = 1, LocalTransparencyModifier = 0 })
@@ -1289,6 +1314,24 @@ test("Hitbox: sidebar noktasının açıklaması ve sayfa düzeni", function()
 		end
 	end
 	check("Parts solda, Hitbox'ın altında", side("Parts") == "Left" and side("Targets") == "Right", tostring(side("Parts")) .. "/" .. tostring(side("Targets")))
+end)
+
+test("Hitbox: Everyone'dayken listeden oyuncuya tıklayınca Picked'a geçiyor", function()
+	W:SetFlag("mode", "Everyone")
+	W:SetFlag("picked", {})
+	mock.advance(0.5)
+	local row
+	for _, d in ipairs(W.gui:GetDescendants()) do if d:IsA("TextButton") and d.Name == "Kaan" and d:FindFirstChild("Check") then row = d end end
+	row.Activated:Fire()
+	mock.advance(0.5)
+	local picked = W.Flags.picked or {}
+	check("mod Picked oldu", W.Flags.mode == "Picked", tostring(W.Flags.mode))
+	check("sadece Kaan seçili", #picked == 1 and picked[1] == Players.Kaan.UserId, #picked)
+	row.Activated:Fire()
+	mock.advance(0.5)
+	check("Picked'dayken tıklama normal seç / bırak", #(W.Flags.picked or {}) == 0 and W.Flags.mode == "Picked")
+	W:SetFlag("mode", "Everyone")
+	mock.advance(0.5)
 end)
 
 test("Hitbox teammates", function()

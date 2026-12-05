@@ -1054,6 +1054,21 @@ test("Kullanılan tuş seçilemiyor, bildirim veriliyor", function()
 	other:Set(nil)
 end)
 
+test("PlayerList OnClick: true dönerse seçim yapılmıyor", function()
+	local other = mock.player("Clicky", Vector3.new(0, 5, 0))
+	local card = Page:Card({ Title = "Click" })
+	local clicked, handle = nil, true
+	local list = card:PlayerList({ Title = "P", Multi = true, OnClick = function(p) clicked = p return handle end })
+	mock.advance(0.1)
+	local row = find(card.frame, function(d) return d:IsA("TextButton") and d.Name == "Clicky" end)
+	row.Activated:Fire()
+	check("OnClick oyuncuyla çağrıldı, seçilmedi", clicked == other and #list.Value == 0)
+	handle = false
+	row.Activated:Fire()
+	check("false: normal seçim", #list.Value == 1)
+	mock.removePlayer(other)
+end)
+
 test("Slider Labels: bir değerin yerine yazı", function()
 	local card = Page:Card({ Title = "Labels" })
 	local slider = card:Slider({ Title = "Range", Min = 25, Max = 1000, Default = 500, Suffix = "st", Labels = { [1000] = "No limit" } })
