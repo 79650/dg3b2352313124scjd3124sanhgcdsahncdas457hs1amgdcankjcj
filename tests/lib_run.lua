@@ -339,6 +339,9 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 			and action and action.BackgroundTransparency == 0 and field.Box.Position.X.Offset > l.Position.X.Offset
 	end
 	check("New / Import tek satır: ikon, kalın kelime, çizgi, gri buton", b6("CreateProfile", "New") and b6("ImportProfile", "Import"))
+	local createHolder = find(root, function(d) return d.Name == "CreateProfile" end)
+	local bottomPad = createHolder and createHolder.Parent:FindFirstChildOfClass("UIPadding")
+	check("tablo ile New / Import arasında boşluk", bottomPad and bottomPad.PaddingTop.Offset == 6 and bottomPad.PaddingBottom.Offset == 0)
 	check("Create kutusu tablonun altında, Import yanında", holder and holder.Parent and holder.Parent.Name == "Bottom" and holder.Parent:FindFirstChild("ImportProfile") ~= nil)
 	box.Text = "Farm"
 	action.Activated:Fire()
