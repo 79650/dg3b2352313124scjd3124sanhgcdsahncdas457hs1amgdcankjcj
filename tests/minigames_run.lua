@@ -685,6 +685,45 @@ game_("rhythm", "Rampant Rhythms", function(keep)
 	if not hadInround then inround:Destroy() end
 end)
 
+game_("train", "Train Trouble", function(keep)
+	local function shows(text)
+		for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text then return true end end
+		return false
+	end
+	local lighting = game:GetService("Lighting")
+	lighting.FogEnd, lighting.FogStart = 120, 10
+	local tt = keep(map("Train Trouble"))
+	tt.Parent = workspace
+	W:SetFlag("train", true)
+	mock.advance(1)
+	check("Train: direk yokken", shows("No posts"))
+	mock.advance(0.3) -- (between two passes)
+	local post = Instance.new("Model")
+	post.Name = "leftpost"
+	mk("Part", "Pole", post, { Position = root.Position + V3(0, 0, -60) })
+	post.Parent = tt
+	mock.advance(0.05)
+	check("Train: direk eklendiği an parlıyor (bir sonraki turu beklemeden)", drawn(post).highlight ~= nil)
+	check("Train: hangi taraf ve mesafe yazıyor", labelText(post.Pole) == "Left post · 60 st", labelText(post.Pole))
+	check("Train: sola gelen direk = sağa kaç", shows("Post on da left, go right!"))
+	check("Train: sis kapalıyken dokunmuyor", lighting.FogEnd == 120)
+	W:SetFlag("trainFog", true)
+	mock.advance(1)
+	check("Train: No fog sisi kaldırıyor", lighting.FogEnd >= 100000)
+	post:Destroy()
+	mock.advance(1)
+	check("Train: geçen direğin işareti gidiyor", shows("No posts"))
+	W:SetFlag("trainFog", false)
+	mock.advance(1)
+	check("Train: No fog kapatınca sis geri", lighting.FogEnd == 120 and lighting.FogStart == 10)
+	W:SetFlag("trainFog", true)
+	mock.advance(1)
+	tt.Parent = nil
+	mock.advance(1)
+	check("Train: harita gidince sis geri", lighting.FogEnd == 120)
+	W:SetFlag("trainFog", false)
+end)
+
 game_("undead", "Undead Aboard", function(keep)
 	local ua = keep(map("Undead Aboard"))
 	local function zombie(at)
