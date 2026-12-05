@@ -1054,6 +1054,45 @@ test("Kullanılan tuş seçilemiyor, bildirim veriliyor", function()
 	other:Set(nil)
 end)
 
+test("Her tuşun kısa adı var (en fazla 8 harf)", function()
+	local U = Lib.Util
+	local want = { One = "1", KeypadMultiply = "NUM *", KeypadEnter = "NUM ENT", RightBracket = "]", BackSlash = "\\",
+		PageDown = "PG DN", LeftSuper = "WIN", ButtonX = "X", ButtonSelect = "SELECT", DPadRight = "D-RIGHT", F12 = "F12", KeypadFive = "NUM 5" }
+	for name, label in pairs(want) do
+		check("keyName " .. name, U.keyName(Enum.KeyCode[name]) == label, U.keyName(Enum.KeyCode[name]))
+	end
+	local longest, which = 0, ""
+	-- (the mock has no item list: Roblox's keyboard and gamepad KeyCodes by name)
+	local all = { "Backspace", "Tab", "Clear", "Return", "Pause", "Escape", "Space", "QuotedDouble", "Hash", "Dollar", "Percent",
+		"Ampersand", "Quote", "LeftParenthesis", "RightParenthesis", "Asterisk", "Plus", "Comma", "Minus", "Period", "Slash",
+		"Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Colon", "Semicolon", "LessThan", "Equals",
+		"GreaterThan", "Question", "At", "LeftBracket", "BackSlash", "RightBracket", "Caret", "Underscore", "Backquote",
+		"LeftCurly", "Pipe", "RightCurly", "Tilde", "Delete", "KeypadZero", "KeypadNine", "KeypadPeriod", "KeypadDivide",
+		"KeypadMultiply", "KeypadMinus", "KeypadPlus", "KeypadEnter", "KeypadEquals", "Up", "Down", "Right", "Left", "Insert",
+		"Home", "End", "PageUp", "PageDown", "LeftShift", "RightShift", "LeftMeta", "RightMeta", "LeftAlt", "RightAlt",
+		"LeftControl", "RightControl", "CapsLock", "NumLock", "ScrollLock", "LeftSuper", "RightSuper", "Mode", "Compose", "Help",
+		"Print", "SysReq", "Break", "Menu", "Power", "Euro", "Undo", "F1", "F15", "ButtonX", "ButtonY", "ButtonA", "ButtonB",
+		"ButtonR1", "ButtonL1", "ButtonR2", "ButtonL2", "ButtonR3", "ButtonL3", "ButtonStart", "ButtonSelect", "DPadLeft",
+		"DPadRight", "DPadUp", "DPadDown" }
+	for _, name in ipairs(all) do
+		local text = U.keyName(name)
+		if #text > longest then longest, which = #text, name .. " → " .. text end
+	end
+	check("en uzun etiket 8 harfi geçmiyor", longest <= 8, which)
+end)
+
+test("Toggle tuş etiketi kesilmiyor, başlık ona yer açıyor", function()
+	local card = Page:Card({ Title = "Bind room" })
+	local toggle = card:Toggle({ Title = string.rep("Long title ", 6), Bind = Enum.KeyCode.KeypadEnter })
+	local tag = toggle.Row:FindFirstChild("Bind")
+	local title = toggle.Row:FindFirstChild("Title")
+	check("yazı kesilmez", tag.TextTruncate == Enum.TextTruncate.None)
+	local short = -title.Size.X.Offset
+	toggle:SetBind(Enum.KeyCode.F)
+	check("uzun tuşta başlık daha çok yer bırakıyor", short > -title.Size.X.Offset, short .. " / " .. -title.Size.X.Offset)
+	toggle:SetBind(nil)
+end)
+
 test("Toggle tuş etiketi baştan tam boy (yazı kesilmiyor)", function()
 	local card = Page:Card({ Title = "Bind tag" })
 	local toggle = card:Toggle({ Title = "Tag", Bind = Enum.KeyCode.KeypadFive })
