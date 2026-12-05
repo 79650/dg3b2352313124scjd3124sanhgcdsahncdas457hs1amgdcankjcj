@@ -236,8 +236,16 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	if gallery then
 		local names = {}
 		for _, c in ipairs(gallery:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
-		local want = "Ash,Charcoal,Midnight,Onyx,Charcoal Rose,Forest,Wine,Amethyst,Peach,ScriptBlox,New"
-		check("12 hazır tema + New (Ash ilk)", table.concat(names, ",") == want, table.concat(names, ","))
+		local want = "Ash,Charcoal,Midnight,Onyx,Forest,Wine,Amethyst,Peach,ScriptBlox,New"
+		check("9 hazır tema + New (Ash ilk)", table.concat(names, ",") == want, table.concat(names, ","))
+		-- Plain selection: the selected sidebar row grey instead of the accent's tint, with any theme
+		local T = Lib.Theme
+		check("Plain selection kapalı: seçili satır vurgu tonunda", T.colors.dockSelected == T.colors.accentDeep)
+		W:SetFlag("__ui_plain_selection", true)
+		check("Plain selection açık: seçili satır gri", T.plainSelection == true and T.colors.dockSelected == T.colors.selected
+			and T.colors.dockSelected ~= T.colors.accentDeep)
+		W:SetFlag("__ui_plain_selection", false)
+		check("Plain selection kapanınca vurgu tonu geri", T.colors.dockSelected == T.colors.accentDeep)
 		local midnight = Lib.Theme.packs.Midnight
 		check("Midnight Charcoal'ın durum renklerini alıyor", midnight and midnight.success == Lib.Theme.packs.Charcoal.success and midnight.accent ~= nil)
 		check("Forest yeni zümrüt görünüşünde", Lib.Theme.packs.Forest.accent == Color3.fromRGB(52, 224, 161))
