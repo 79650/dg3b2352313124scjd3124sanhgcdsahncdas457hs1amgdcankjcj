@@ -141,6 +141,34 @@ game_("blocks", "Block Hunt", function(keep)
 	team:Destroy()
 end)
 
+local function find(root, pred)
+	for _, d in ipairs(root:GetDescendants()) do if pred(d) then return d end end
+end
+test("Settings › Interface: bildirim Behaviour'da, Unload basılı tutmalı, Appearance'ta Reset", function()
+	local toasts = W.flags.startToasts
+	local section = toasts and toasts.Row and toasts.Row.Parent
+	local resetLayout = section and find(section, function(d) return d:IsA("TextLabel") and d.Text == "Reset layout" end)
+	local actionsRow
+	for _, child in ipairs(section and section:GetChildren() or {}) do
+		if resetLayout and resetLayout:IsDescendantOf(child) then actionsRow = child end
+	end
+	check("bildirim satırı Behaviour'da, butonlardan önce", actionsRow ~= nil and toasts.Row.LayoutOrder < actionsRow.LayoutOrder,
+		tostring(actionsRow and actionsRow.LayoutOrder) .. " / " .. tostring(toasts.Row.LayoutOrder))
+	check("ayrı Notifications kartı yok", find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Notifications" end) == nil)
+	local unload = find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Unload" end)
+	local unloadButton = unload and unload:FindFirstAncestorWhichIsA("TextButton")
+	unloadButton.Activated:Fire()
+	mock.advance(0.5)
+	check("Unload tek tıkla kapatmıyor, onay penceresi de yok", W.gui.Parent ~= nil and W._dialog == nil)
+	local reset = find(W.gui, function(d) return d.Name == "HeaderButton" and d:FindFirstChild("Title") and d.Title.Text == "Reset" end)
+	check("Appearance kartının başlığında Reset", reset ~= nil)
+	reset.Activated:Fire()
+	mock.advance(0.3)
+	check("Reset onay soruyor", W._dialog ~= nil)
+	if W._dialog then W._dialog:Close() end
+	mock.advance(0.3)
+end)
+
 test("Settings › Notifications: oyun başlama bildirimi kapatılabiliyor", function()
 	local started = 0
 	local original = W.Notify
