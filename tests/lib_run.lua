@@ -318,6 +318,7 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("Default satırı ACTIVE + LOCKED", tags(row("Default")) == "ACTIVE,LOCKED", tags(row("Default")))
 	local shareTitle = find(root, function(d) return d.Name == "Title" and d:IsA("TextLabel") and d.Text:find("^Share code") ~= nil end)
 	check("paylaşım kodunun başlığı profili söylüyor", shareTitle and shareTitle.Text == "Share code · Default", shareTitle and shareTitle.Text)
+	check("paylaşım kodunda <> ikonu yok", shareTitle and #shareTitle.Parent:GetChildren() > 0 and find(shareTitle.Parent, function(d) return d:IsA("ImageLabel") and d.Position.X.Offset == 10 end) == nil and shareTitle.Position.X.Offset == 10)
 	check("eski kartlar yok (Saved, New profile)", find(root, function(d) return d.Name == "ProfileList" end) == nil)
 
 	local emptyLine = rows:FindFirstChild("Empty")
