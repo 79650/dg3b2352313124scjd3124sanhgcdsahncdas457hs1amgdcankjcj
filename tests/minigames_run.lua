@@ -144,7 +144,7 @@ end)
 local function find(root, pred)
 	for _, d in ipairs(root:GetDescendants()) do if pred(d) then return d end end
 end
-test("Settings › Interface: bildirim Behaviour'da, Unload basılı tutmalı, Appearance'ta Reset", function()
+test("Settings › Interface: bildirim Behaviour'da, Unload basılı tutmalı, Style'da Reset look", function()
 	local toasts = W.flags.startToasts
 	local section = toasts and toasts.Row and toasts.Row.Parent
 	local resetLayout = section and find(section, function(d) return d:IsA("TextLabel") and d.Text == "Reset layout" end)
@@ -160,8 +160,10 @@ test("Settings › Interface: bildirim Behaviour'da, Unload basılı tutmalı, A
 	unloadButton.Activated:Fire()
 	mock.advance(0.5)
 	check("Unload tek tıkla kapatmıyor, onay penceresi de yok", W.gui.Parent ~= nil and W._dialog == nil)
-	local reset = find(W.gui, function(d) return d.Name == "HeaderButton" and d:FindFirstChild("Title") and d.Title.Text == "Reset" end)
-	check("Appearance kartının başlığında Reset", reset ~= nil)
+	check("Appearance başlığında buton yok (sekmeler orada)", find(W.gui, function(d) return d.Name == "HeaderButton" end) == nil)
+	local resetText = find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Reset look" end)
+	local reset = resetText and resetText:FindFirstAncestorWhichIsA("TextButton")
+	check("Reset look, Appearance › Style'ın sonunda", reset ~= nil and resetText:FindFirstAncestor("Section_Style") ~= nil)
 	reset.Activated:Fire()
 	mock.advance(0.3)
 	check("Reset onay soruyor", W._dialog ~= nil)
