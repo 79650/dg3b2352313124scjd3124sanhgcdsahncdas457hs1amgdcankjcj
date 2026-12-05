@@ -995,9 +995,28 @@ game_("shark", "Sharkbait", function(keep)
 	humanoid.SeatPart = seat
 	mock.advance(1)
 	local moved = seat.Position - before
-	check("Sharkbait: teknede %20 fazla gidiyor (1 sn: +6 st)", math.abs(moved.X - 6) < 0.5 and math.abs(moved.Z) < 0.01, moved)
+	check("Sharkbait: hız ayarı olmayan tekne %20 fazla itiliyor (1 sn: +6 st)", math.abs(moved.X - 6) < 0.5 and math.abs(moved.Z) < 0.01, moved)
 	seat.AssemblyLinearVelocity = V3(0, 0, 0)
 	humanoid.SeatPart = false
+	mock.advance(0.5)
+	-- a boat with a VehicleSeat and a mover: their own speed is raised, also when the game writes it again
+	local fast = mk("Model", "boat_Me", sb.boats)
+	boat:Destroy()
+	local driver = mk("VehicleSeat", "Seat", fast, { MaxSpeed = 40 })
+	local motor = mk("BodyVelocity", "Drive", mk("Part", "MainMotor1", fast), { Velocity = V3(10, 0, 0) })
+	humanoid.SeatPart = driver
+	mock.advance(0.5)
+	check("Sharkbait: VehicleSeat hızı %20 artıyor (40 → 48)", math.abs(driver.MaxSpeed - 48) < 0.01, driver.MaxSpeed)
+	check("Sharkbait: motorun hızı da %20 (10 → 12)", math.abs(motor.Velocity.X - 12) < 0.01, motor.Velocity)
+	motor.Velocity = V3(0, 0, 20) -- (the game steers)
+	mock.advance(0.1)
+	check("Sharkbait: oyun yeni hız yazınca o da %20 artıyor (20 → 24)", math.abs(motor.Velocity.Z - 24) < 0.01, motor.Velocity)
+	W:SetFlag("sharkBoost", 50)
+	mock.advance(0.1)
+	check("Sharkbait: slider değişince hemen (40 → 60)", math.abs(driver.MaxSpeed - 60) < 0.01, driver.MaxSpeed)
+	humanoid.SeatPart = false
+	mock.advance(0.1)
+	check("Sharkbait: tekneden inince eski hızlar", driver.MaxSpeed == 40 and motor.Velocity == V3(0, 0, 20), driver.MaxSpeed)
 	W:SetFlag("sharkBoost", 15)
 end)
 
