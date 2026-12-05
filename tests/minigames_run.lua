@@ -58,6 +58,11 @@ local W = mock.genv.QustahMinigames
 check("pencere açıldı", W ~= nil)
 if not W then finish() end
 check("yüklenirken hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
+do -- the hitbox starts off (the switch's default) and draws nothing until it is turned on
+	local boxes = 0
+	for _, d in ipairs(game:GetDescendants()) do if d.Name == "QustahHitbox" then boxes = boxes + 1 end end
+	check("Hitbox: açılışta kapalı, kutu yok", Players.Kaan.Character.HumanoidRootPart.Size.X < 5 and boxes == 0, boxes)
+end
 W:SetFlag("enabled", false) -- (the hitbox boxes would count as marks below)
 mock.advance(1)
 
