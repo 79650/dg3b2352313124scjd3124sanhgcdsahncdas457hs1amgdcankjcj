@@ -661,6 +661,26 @@ game_("rhythm", "Rampant Rhythms", function(keep)
 	local t1 = mock.now
 	mock.advance(1.5)
 	check("Rhythm: round bitince duruyor", #mock.remotesSince(t1 + 0.01, "SubmitResult") == 0)
+	-- the best score ever is the ceiling, the random few points included
+	W:SetFlag("rhythmScore", 1395)
+	W:SetFlag("rhythm", false)
+	mock.advance(1)
+	W:SetFlag("rhythm", true)
+	mock.advance(1)
+	local highest = 0
+	for _ = 1, 20 do
+		local t2 = mock.now
+		inround.Value = true
+		mock.advance(0.6)
+		local fired = mock.remotesSince(t2, "SubmitResult")
+		if fired[1] then highest = math.max(highest, fired[1].args[1]) end
+		inround.Value = false
+		W:SetFlag("rhythm", false)
+		mock.advance(0.6)
+		W:SetFlag("rhythm", true)
+		mock.advance(0.6)
+	end
+	check("Rhythm: skor hiçbir zaman 1395'i geçmiyor", highest > 1300 and highest <= 1395, highest)
 	W:SetFlag("rhythmScore", 950)
 	if not hadInround then inround:Destroy() end
 end)
