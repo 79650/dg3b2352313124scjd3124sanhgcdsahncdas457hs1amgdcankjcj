@@ -80,6 +80,30 @@ test("ColorChoice: noktalar ve seçici aynı rengi tutuyor", function()
 	check("seçiciden beyaz → nokta White", choice.Swatches.Value == "White", tostring(choice.Swatches.Value))
 end)
 
+test("ThemeGallery: Show'dan fazlası katlı, Show N more / Show less", function()
+	local card = Page:Card({ Title = "Gallery", Icon = "palette" })
+	local g = card:ThemeGallery({ Flag = "t_gallery", Default = "Ash", Show = 4 })
+	local holder = g.Row or card.body:FindFirstChild("ThemeGallery")
+	local grid, more = holder.Grid, holder.More
+	local function visible()
+		local list = {}
+		for _, c in ipairs(grid:GetChildren()) do if c.ClassName == "TextButton" and c.Visible then list[#list + 1] = c.Name end end
+		table.sort(list)
+		return #list
+	end
+	check("ilk 4 tema görünüyor, kalan 5 gizli", visible() == 4 and grid.Onyx.Visible and not grid.Forest.Visible, visible())
+	check("buton \"Show 5 more\"", more.Visible and more.Label.Text == "Show 5 more", more.Label.Text)
+	local folded = holder.Size.Y.Offset
+	more.Activated:Fire()
+	check("basınca hepsi görünüyor, buton \"Show less\"", visible() == 9 and more.Label.Text == "Show less" and g.Expanded == true)
+	check("açılınca galeri uzuyor", holder.Size.Y.Offset > folded, holder.Size.Y.Offset .. " / " .. folded)
+	more.Activated:Fire()
+	check("Show less ile geri katlanıyor", visible() == 4 and holder.Size.Y.Offset == folded)
+	g:Set("ScriptBlox")
+	check("gizli tema seçilince liste kendiliğinden açılıyor", g.Expanded == true and grid.ScriptBlox.Visible)
+	holder:Destroy() -- (the Settings gallery is looked up by name further down)
+end)
+
 test("Swatches Dots: çok renkli öğe geçişle dolu", function()
 	local card = Page:Card({ Title = "Dots", Icon = "palette" })
 	local sw = card:Swatches({ Title = "Bars", Style = "Dots", Default = "Ice", Items = {
@@ -235,9 +259,10 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	check("tema galerisi var", gallery ~= nil)
 	if gallery then
 		local names = {}
-		for _, c in ipairs(gallery:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
+		for _, c in ipairs(gallery.Grid:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
 		local want = "Ash,Charcoal,Midnight,Onyx,Forest,Wine,Amethyst,Peach,ScriptBlox,New"
 		check("9 hazır tema + New (Ash ilk)", table.concat(names, ",") == want, table.concat(names, ","))
+		check("9 temada Show more butonu yok", gallery.More.Visible == false)
 		-- Plain selection: the selected sidebar row grey instead of the accent's tint, with any theme
 		local T = Lib.Theme
 		check("Plain selection kapalı: seçili satır vurgu tonunda", T.colors.dockSelected == T.colors.accentDeep)
@@ -250,7 +275,7 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 		check("Midnight Charcoal'ın durum renklerini alıyor", midnight and midnight.success == Lib.Theme.packs.Charcoal.success and midnight.accent ~= nil)
 		check("Forest yeni zümrüt görünüşünde", Lib.Theme.packs.Forest.accent == Color3.fromRGB(52, 224, 161))
 		check("varsayılan theme Ash", Lib.Theme.defaultPack == "Ash")
-		local forest = gallery:FindFirstChild("Forest")
+		local forest = gallery.Grid:FindFirstChild("Forest")
 		forest.Activated:Fire()
 		mock.advance(0.1)
 		check("Forest kutusuna basınca tema Forest", Lib.Flags.__ui_theme == "Forest" and Lib.Theme.pack == "Forest", tostring(Lib.Flags.__ui_theme))
