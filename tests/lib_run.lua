@@ -1062,7 +1062,10 @@ test("Ripple butonun içinde değil, ekran katmanında (sayfa boyunu etkilemiyor
 	target.Activated:Fire()
 	local layer
 	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then layer = d end end
-	check("dalga ScreenGui'de, butonun kutusu kadar", layer and layer.ClipsDescendants and layer.Size.X.Offset == target.AbsoluteSize.X)
+	check("dalga ScreenGui'de, butonun kutusu kadar", layer and layer.Size.X.Offset == target.AbsoluteSize.X)
+	check("dalga katmanı butonun köşesine göre kırpılıyor", layer:IsA("CanvasGroup")
+		and layer:FindFirstChildOfClass("UICorner") ~= nil and target:FindFirstChildOfClass("UICorner") ~= nil
+		and layer:FindFirstChildOfClass("UICorner").CornerRadius == target:FindFirstChildOfClass("UICorner").CornerRadius)
 	check("butonun içinde dalga yok", target:FindFirstChild("Ripple", true) == nil and target:FindFirstChild("RippleClip") == nil)
 	-- the button moves while the wave plays (a sidebar row going up as the open tab's pages fold): the wave goes along
 	local before = layer.Position.Y.Offset
