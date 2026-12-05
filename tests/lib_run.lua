@@ -589,6 +589,80 @@ test("Fontlar ve ikonlar: repodan indirilip getcustomasset ile", function()
 	house:Destroy()
 end)
 
+test("İkon modülü: filtre, geç gelen resim, bağlantılar, iki ton, bozuk dosya, dönen ikon", function()
+	local Icons, U = Lib.Icons, Lib.Util
+	local function icon()
+		local image = Instance.new("ImageLabel")
+		image.Size = UDim2.fromOffset(16, 16)
+		image.AbsoluteSize = Vector2.new(16, 16)
+		image.Parent = W.gui
+		return image
+	end
+	-- 1. a sheet icon, then an asset id one: the smooth filter comes back
+	local a = icon()
+	Icons.Apply(a, "house")
+	local wasSharp = a.ResampleMode == Enum.ResamplerMode.Pixelated
+	Icons.Apply(a, "anchor")
+	check("sayfa ikonundan normale geçince filtre Default", wasSharp and a.ResampleMode == Enum.ResamplerMode.Default, tostring(a.ResampleMode))
+	-- 2. two web images, the first one arriving last: the newer stays
+	local pending = {}
+	local real = U.cacheFiles
+	U.cacheFiles = function(files, done) pending[#pending + 1] = { files = files, done = done } end
+	local web = icon()
+	Icons.Apply(web, "https://example.com/a.png")
+	Icons.Apply(web, "https://example.com/b.png")
+	U.cacheFiles = real
+	pending[2].done({ [pending[2].files[1].path] = "asset-b" })
+	pending[1].done({ [pending[1].files[1].path] = "asset-a" })
+	check("geç gelen eski resim yenisini ezmiyor", web.Image == "asset-b", tostring(web.Image))
+	Icons._urls["https://example.com/a.png"], Icons._urls["https://example.com/b.png"] = nil, nil
+	-- 3. sheet icon -> unknown name -> sheet icon: still one size watch
+	local c = icon()
+	Icons.Apply(c, "house")
+	local watches = c:GetPropertyChangedSignal("AbsoluteSize"):Count()
+	Icons.Apply(c, "no-such-icon-anywhere")
+	Icons.Apply(c, "house")
+	check("bilinmeyen isimden sonra boyut bağlantısı çoğalmıyor", c:GetPropertyChangedSignal("AbsoluteSize"):Count() == watches,
+		watches .. " → " .. c:GetPropertyChangedSignal("AbsoluteSize"):Count())
+	-- 4. a two-tone icon put on again and again: one colour link
+	Icons.Add("duotest", { Spritesheets = { ["1"] = 101 }, Icons = {
+		pair = { Image = 1, ImageRectPosition = Vector2.new(0, 0), ImageRectSize = Vector2.new(16, 16), Parts = { "pair-tone" } },
+		["pair-tone"] = { Image = 1, ImageRectPosition = Vector2.new(16, 0), ImageRectSize = Vector2.new(16, 16) },
+	} })
+	local d = icon()
+	d.ImageColor3 = Color3.new(1, 1, 1) -- (the mock has no default for it)
+	local before = d:GetPropertyChangedSignal("ImageColor3"):Count()
+	for _ = 1, 4 do Icons.Apply(d, "duotest:pair") end
+	check("iki tonlu ikon: renk bağlantısı birikmiyor", d:GetPropertyChangedSignal("ImageColor3"):Count() == before + 1,
+		before .. " → " .. d:GetPropertyChangedSignal("ImageColor3"):Count())
+	d.ImageColor3 = Color3.new(1, 0, 0)
+	check("ikinci ton rengi izliyor", d.IconPart.ImageColor3 == Color3.new(1, 0, 0))
+	Icons.Apply(d, "house")
+	check("başka ikona geçince bağlantı kopuyor", d:GetPropertyChangedSignal("ImageColor3"):Count() == before)
+	-- 5. a broken file already on disk is fetched again
+	mock.files["QustahUI/test/broken.png"] = "not a png"
+	local asked = false
+	local oldRequest, oldAsset = request, getcustomasset
+	getcustomasset = function(path) return "rbxasset://custom/" .. path end
+	request = function() asked = true return { StatusCode = 200, Body = "\137PNG fine" } end
+	http_request = request
+	local got
+	U.cacheFiles({ { path = "QustahUI/test/broken.png", url = "https://example.com/broken.png", check = function(body) return body:sub(2, 4) == "PNG" end } },
+		function(ids) got = ids end)
+	mock.advance(0.5)
+	request, http_request, getcustomasset = oldRequest, oldRequest, oldAsset
+	check("diskteki bozuk dosya yeniden indiriliyor", asked and got ~= nil and mock.files["QustahUI/test/broken.png"]:sub(2, 4) == "PNG")
+	-- 6. a turning spinner uses the smooth filter
+	local card = Page:Card({ Title = "Spin" })
+	local button = card:Button({ Title = "Load" })
+	button:SetLoading(true)
+	mock.advance(0.2)
+	local spinner = find(card.frame, function(x) return x.Name == "Spinner" end)
+	check("dönen yükleme ikonu Default filtrede", spinner and spinner.ResampleMode == Enum.ResamplerMode.Default, spinner and tostring(spinner.ResampleMode))
+	button:SetLoading(false)
+	for _, x in ipairs({ a, web, c, d }) do x:Destroy() end
+end)
+
 test("Dock: sağ / alt / kenar çubuğu (Side)", function()
 	local tab = W.Tabs[1]
 	local width = W.width
