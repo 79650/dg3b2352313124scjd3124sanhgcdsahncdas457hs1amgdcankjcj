@@ -174,29 +174,35 @@ game_("balloon", "Balloon Platoon", function(keep)
 	colour.Value = "Red"
 	mock.advance(0.1)
 	check("Balloon: renk değişince hemen güncelleniyor", panel("Red"))
+	local bloons = bp.E1.Bloons
+	local secondRed = mk("Part", "Red", bloons, { Position = root.Position + V3(5, 10, -20) })
+	mock.advance(1)
+	check("Balloon: çağrılan renkteki bütün balonlar parlıyor", drawn(bloons.Red).highlight ~= nil and drawn(secondRed).highlight ~= nil
+		and drawn(bloons.Blue).highlight == nil)
 	colour.Value = ""
-	mock.advance(0.1)
+	mock.advance(1)
 	check("Balloon: renk boşken bekliyor", panel("Waiting for color"))
+	check("Balloon: renk yokken parlayan yok", drawn(secondRed).highlight == nil)
 	room:Destroy()
 end)
 
 game_("ring", "Ring Diver", function(keep)
 	local rd = keep(map("Ring Diver"))
 	local rings = mk("Folder", "Rings", rd)
-	local near = mk("Part", "RingGold", rings, { Position = root.Position + V3(5, 0, 0) })
-	local far = mk("Part", "RingGold", rings, { Position = root.Position + V3(80, 0, 0) })
-	local plain = mk("Part", "Ring", rings)
+	local gold = mk("Part", "RingGold", rings, { Transparency = 1 })
+	local plain = mk("Part", "Ring", rings, { Transparency = 1 })
 	rd.Parent = workspace
 	W:SetFlag("ring", true)
 	mock.advance(2)
-	local a, b = drawn(near).box, drawn(far).box
-	check("Ring Diver: altın halkalar kutulu", a ~= nil and b ~= nil)
-	check("Ring Diver: en yakını ayrı renkte", a and b and a.Color3 ~= b.Color3)
-	check("Ring Diver: normal halka kutusuz", drawn(plain).box == nil)
+	check("Ring Diver: altın halka görünür (kutu yok)", gold.Transparency == 0 and drawn(gold).box == nil)
+	check("Ring Diver: normal halkaya dokunmuyor", plain.Transparency == 1)
 	local late = mk("Model", "RingGold", rings)
-	local latePart = mk("Part", "Edge", late, { Position = root.Position + V3(40, 0, 0) })
+	local edge = mk("Part", "Edge", late, { Transparency = 0.8 })
 	mock.advance(1)
-	check("Ring Diver: sonradan gelen halka da kutulu", drawn(latePart).box ~= nil)
+	check("Ring Diver: sonradan gelen halkanın parçaları da görünür", edge.Transparency == 0)
+	W:SetFlag("ring", false)
+	mock.advance(1)
+	check("Ring Diver: kapatınca eski şeffaflık", gold.Transparency == 1 and edge.Transparency == 0.8)
 end)
 
 game_("hide", "Hide Hunt", function(keep)
@@ -210,6 +216,7 @@ game_("hide", "Hide Hunt", function(keep)
 	check("Hide Hunt: listedeki saklanan parlıyor", drawn(kaan).highlight ~= nil)
 	check("Hide Hunt: diğerleri parlamıyor", drawn(Players:FindFirstChild("Mert").Character).highlight == nil)
 	check("Hide Hunt: başında mesafe", labelText(kaan.Head) == "10 st", labelText(kaan.Head))
+	check("Hide Hunt: en yakın saklanana çizgi", drawn(kaan.Head).line ~= nil)
 	listed:Destroy()
 	mock.advance(1)
 	check("Hide Hunt: liste boşsa seeker olmayan herkes", drawn(Players:FindFirstChild("Mert").Character).highlight ~= nil)
@@ -259,6 +266,7 @@ game_("cake", "Cake Delivery", function(keep)
 	mock.advance(2)
 	check("Cake: pastanın kapısı parlıyor + çizgi", drawn(door3).highlight ~= nil and drawn(door3).line ~= nil)
 	check("Cake: diğer kapı parlamıyor", drawn(door4).highlight == nil)
+	check("Cake: kapıda numara ve mesafe", (labelText(door3) or ""):match("^Door 3 · %d+ st$") ~= nil, labelText(door3))
 	-- the cake in hand is a Tool named after its door: it wins over the counter
 	local tool = mk("Tool", "4", me.Character)
 	mock.advance(1)
@@ -295,6 +303,11 @@ game_("sprint", "Expedition Sprint", function(keep)
 	mock.advance(1)
 	check("Sprint: geçilen boost'a çizgi yok, öndekine var", drawn(passed).line == nil and drawn(passed).highlight == nil
 		and drawn(boost).line ~= nil)
+	boost.Touched:Fire(root)
+	far.Touched:Fire(root)
+	mock.advance(0.5)
+	check("Sprint: boost kalmayınca çizgi bitişe", drawn(goal).line ~= nil and (labelText(goal) or ""):match("^Finish · ") ~= nil,
+		labelText(goal))
 end)
 
 game_("forest", "Deforestation Dash", function(keep)
@@ -317,6 +330,26 @@ game_("forest", "Deforestation Dash", function(keep)
 	redHits.Value = 5
 	mock.advance(1)
 	check("Forest: vurdukça sayı düşüyor", labelText(red) == "5 hits", labelText(red))
+	-- Double hit: a swing of your axe touches your team's nearest tree once more
+	local touched = {}
+	firetouchinterest = function(a, b, state) touched[#touched + 1] = { a, b, state } end
+	local team = mk("StringValue", "team", me, { Value = "red" })
+	red.Position, blue.Position = root.Position + V3(3, 0, 0), root.Position + V3(2, 0, 0)
+	local axe = mk("Tool", "Axe", me.Character)
+	local handle = mk("Part", "Handle", axe, { Position = root.Position + V3(1, 0, 0) })
+	W:SetFlag("forestDouble", true)
+	mock.advance(1)
+	axe.Activated:Fire()
+	mock.advance(0.5)
+	check("Forest: Double hit kendi takımının ağacına bir dokunuş daha", #touched == 2 and touched[1][1] == handle
+		and touched[1][2] == red and touched[1][3] == 0 and touched[2][3] == 1, #touched)
+	W:SetFlag("forestDouble", false)
+	mock.advance(1)
+	axe.Activated:Fire()
+	mock.advance(0.5)
+	check("Forest: kapalıyken ekstra dokunuş yok", #touched == 2, #touched)
+	axe:Destroy() team:Destroy()
+	firetouchinterest = nil
 end)
 
 game_("bomber", "Bomberblox", function(keep)
@@ -530,7 +563,7 @@ game_("pressed", "Hard-Pressed", function(keep)
 	mock.advance(1)
 	local down, up = drawn(one).highlight, drawn(two).highlight
 	check("Hard-Pressed: inen pres kırmızı", down ~= nil and down.FillColor.G < 0.5 and down.FillColor.R > 0.9)
-	check("Hard-Pressed: kalkan pres turuncu", up ~= nil and up.FillColor.G > 0.5 and up.FillColor.B < 0.3)
+	check("Hard-Pressed: kalkan pres işaretsiz (sadece inen)", up == nil)
 	check("Hard-Pressed: hazır pres işaretsiz", drawn(three).highlight == nil)
 end)
 
@@ -861,9 +894,12 @@ game_("undead", "Undead Aboard", function(keep)
 	check("Undead: zombilerin root'u büyüyor (12)", root1.Size == V3(12, 12, 12) and root2.Size == V3(12, 12, 12))
 	check("Undead: içinden geçiliyor, görünür", root1.CanCollide == false and root1.Transparency < 1)
 	check("Undead: zombi olmayan NPC'ye dokunmuyor", spiderRoot.Size == V3(2, 2, 1))
+	check("Undead: zombiler parlıyor, NPC parlamıyor", drawn(one).highlight ~= nil and drawn(two).highlight ~= nil
+		and drawn(spider).highlight == nil)
 	humanoid1.Health = 0
 	mock.advance(1)
 	check("Undead: ölen zombi eski haline", root1.Size == V3(2, 2, 1) and root1.CanCollide == true and root1.Transparency == 1)
+	check("Undead: ölen zombi parlamıyor", drawn(one).highlight == nil)
 	two.LowerTorso.Root:Destroy()
 	mock.advance(1)
 	check("Undead: dağılan zombi eski haline", root2.Size == V3(2, 2, 1))
@@ -945,6 +981,24 @@ game_("shark", "Sharkbait", function(keep)
 	mock.advance(1)
 	check("Sharkbait: köpekbalığı sensen hiçbir şey yok", drawn(shark).highlight == nil and drawn(shark).label == nil)
 	script:Destroy()
+	-- your boat goes the picked share faster while you sit in it and it moves
+	local boat = mk("Model", "boat_Me", mk("Model", "boats", sb))
+	local seat = mk("Part", "Seat", boat, { Position = V3(0, 0, 0) })
+	boat.PrimaryPart = seat
+	local humanoid = me.Character:FindFirstChildOfClass("Humanoid")
+	W:SetFlag("sharkBoost", 20)
+	mock.advance(0.5)
+	local before = seat.Position
+	seat.AssemblyLinearVelocity = V3(30, 0, 0)
+	mock.advance(1)
+	check("Sharkbait: oturmuyorken tekneye dokunmuyor", seat.Position == before)
+	humanoid.SeatPart = seat
+	mock.advance(1)
+	local moved = seat.Position - before
+	check("Sharkbait: teknede %20 fazla gidiyor (1 sn: +6 st)", math.abs(moved.X - 6) < 0.5 and math.abs(moved.Z) < 0.01, moved)
+	seat.AssemblyLinearVelocity = V3(0, 0, 0)
+	humanoid.SeatPart = false
+	W:SetFlag("sharkBoost", 15)
 end)
 
 game_("emerald", "Manic Mining", function(keep)
@@ -955,6 +1009,7 @@ game_("emerald", "Manic Mining", function(keep)
 	local emerald = mk("Part", "emerald", mm) -- placed later, like the game's emplace script
 	mock.advance(1)
 	check("Manic Mining: zümrüt kutulu + çizgi", drawn(emerald).box ~= nil and drawn(emerald).line ~= nil)
+	check("Manic Mining: mesafe yazısı", (labelText(emerald) or ""):match("^Emerald · %d+ st$") ~= nil, labelText(emerald))
 end)
 
 game_("fishing", "Fishing Frenzy", function(keep)
@@ -1017,6 +1072,36 @@ game_("path", "Only One Path", function(keep)
 	mock.advance(2)
 	check("Only One Path: gerçek taş kutulu", drawn(good).box ~= nil)
 	check("Only One Path: sahte taş kutusuz", drawn(bad).box == nil)
+	-- an L-shaped path, laid out of order: the line goes along it tile by tile from the end nearest you
+	good:Destroy()
+	local spots = { V3(0, 0, 8), V3(0, 0, 16), V3(0, 0, 24), V3(8, 0, 24), V3(16, 0, 24) }
+	local made = {}
+	for i, at in ipairs({ spots[3], spots[5], spots[1], spots[4], spots[2] }) do
+		made[i] = mk("Part", "P" .. i, tiles, { Position = root.Position + at, Size = V3(6, 1, 6) })
+	end
+	local decoy = mk("Part", "D", tiles, { Position = root.Position + V3(8, 0, 8), Size = V3(6, 1, 6) })
+	mk("Script", "Script", decoy)
+	mock.advance(1)
+	local function tileAt(at) for _, t in ipairs(made) do if t.Position == root.Position + at then return t end end end
+	local joins = {}
+	for _, d in ipairs(game:GetDescendants()) do
+		if d.ClassName == "Beam" and d.Name == "QustahPath" then
+			joins[#joins + 1] = { d.Attachment0.Parent, d.Attachment1.Parent }
+		end
+	end
+	local walked = #joins == 4
+	for i = 1, 4 do
+		local a, b = tileAt(spots[i]), tileAt(spots[i + 1])
+		local found = false
+		for _, j in ipairs(joins) do if j[1] == a and j[2] == b then found = true end end
+		walked = walked and found
+	end
+	check("Only One Path: çizgi karoları yol sırasıyla, köşede kırılarak bağlıyor", walked, #joins)
+	W:SetFlag("path", false)
+	mock.advance(1)
+	local left = 0
+	for _, d in ipairs(game:GetDescendants()) do if d.Name == "QustahPath" then left = left + 1 end end
+	check("Only One Path: kapatınca çizgi gidiyor", left == 0, left)
 end)
 
 game_("haunted", "Haunted Hallways", function(keep)

@@ -627,6 +627,7 @@ end
 DEFAULTS.UIStroke = { Enabled = true, Thickness = 1, Transparency = 0, Color = function() return Color3.new(0, 0, 0) end }
 DEFAULTS.Highlight = { Enabled = true, FillTransparency = 0.5, OutlineTransparency = 0, FillColor = function() return Color3.new(1, 0, 0) end, OutlineColor = function() return Color3.new(1, 1, 1) end }
 DEFAULTS.Humanoid = { Health = 100, MaxHealth = 100, WalkSpeed = 16, JumpPower = 50, UseJumpPower = false, AutoRotate = true,
+	SeatPart = false,
 	MoveDirection = function() return v3(0, 0, 0) end }
 -- as in Roblox: Humanoid.Health is clamped between 0 and MaxHealth (negative values become 0)
 SETTERS.Humanoid = SETTERS.Humanoid or {}
@@ -647,7 +648,15 @@ METHODS.RemoteFunction = { InvokeServer = function(self, ...) M.remotes[#M.remot
 METHODS.BindableEvent = { Fire = function(self, ...) self.Event:Fire(...) end }
 METHODS.Model = {
 	GetPivot = function(self) local r = self:FindFirstChild("HumanoidRootPart") or self.PrimaryPart return r and r.CFrame or cf(0, 0, 0) end,
-	PivotTo = function(self, c) local r = self:FindFirstChild("HumanoidRootPart") if r then r.CFrame = c end end,
+	PivotTo = function(self, c)
+		local r = self:FindFirstChild("HumanoidRootPart")
+		if r then r.CFrame = c return end
+		-- (a model without a root: every part moves by the same offset as its pivot)
+		local shift = c.Position - self:GetPivot().Position
+		for _, d in ipairs(self:GetDescendants()) do
+			if d.Position ~= nil and d.Size ~= nil and d:IsA("BasePart") then d.Position = d.Position + shift end
+		end
+	end,
 	GetBoundingBox = function(self) return self:GetPivot(), v3(4, 5, 2) end,
 	GetExtentsSize = function() return v3(4, 5, 2) end,
 }
