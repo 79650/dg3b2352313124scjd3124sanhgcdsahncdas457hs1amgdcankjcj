@@ -1054,6 +1054,17 @@ test("Kullanılan tuş seçilemiyor, bildirim veriliyor", function()
 	other:Set(nil)
 end)
 
+test("Toggle tuş etiketi baştan tam boy (yazı kesilmiyor)", function()
+	local card = Page:Card({ Title = "Bind tag" })
+	local toggle = card:Toggle({ Title = "Tag", Bind = Enum.KeyCode.KeypadFive })
+	local tag = toggle.Row:FindFirstChild("Bind")
+	local need = Lib.Util.textWidth("NUM 5", 9, Enum.Font.GothamMedium) + 10
+	check("ilk açılışta yazı sığıyor", tag.Text == "NUM 5" and tag.Size.X.Offset >= need, tag.Size.X.Offset .. " / " .. need)
+	toggle:SetBind(Enum.KeyCode.F)
+	check("kısa tuşta daralıyor", tag.Size.X.Offset < need)
+	toggle:SetBind(nil)
+end)
+
 test("Ripple butonun içinde değil, ekran katmanında (sayfa boyunu etkilemiyor)", function()
 	local card = Page:Card({ Title = "Ripple" })
 	local button = card:Button({ Title = "Reset layout" })
