@@ -261,6 +261,20 @@ test("zaman çizelgesi ve oyun dosyası", function()
 	map:Destroy()
 end)
 
+test("round ortası probe (Big Bomb Boom detonatörleri)", function()
+	local map = mk("Model", "Big Bomb Boom", workspace)
+	local ds = mk("Model", "Ds", mk("Model", "Map1", map))
+	local real = mk("Model", "D1", ds)
+	mk("Part", "Button", real)
+	real:SetAttribute("Real", true)
+	mk("Part", "Button", mk("Model", "D2", ds))
+	play("Big Bomb Boom", 14)
+	local t = saved()["Big Bomb Boom"] and saved()["Big Bomb Boom"].timeline or ""
+	check("probe: detonatörün özellikleri çizelgede", t:find("probe: Map1.Ds.D1 attributes {Real=true} made of Part 1", 1, true) ~= nil
+		and t:find("probe: Map1.Ds.D2 attributes {} made of Part 1", 1, true) ~= nil, t)
+	map:Destroy()
+end)
+
 test("yeşil çizgi, Stop ve sınırsız çizelge", function()
 	local function shown(prefix)
 		for _, d in ipairs(W.gui:GetDescendants()) do
@@ -343,7 +357,7 @@ test("Copy all ve Forget all", function()
 	mock.clipboard = nil
 	check("Copy all butonu var", press("Copy all"))
 	mock.advance(0.2)
-	check("Copy all altı raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 5
+	check("Copy all yedi raporu kopyaladı", mock.clipboard and select(2, mock.clipboard:gsub("\n== ", "")) == 6
 		and mock.clipboard:find("^== ") ~= nil, mock.clipboard and #mock.clipboard)
 	check("Forget all butonu var", press("Forget all"))
 	mock.advance(0.2)

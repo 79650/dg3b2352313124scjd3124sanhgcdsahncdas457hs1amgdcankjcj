@@ -418,20 +418,18 @@ game_("gear", "Gear Battle", function(keep)
 	local ignore = mk("Folder", "ignore", mk("Model", "map", gb))
 	local coil = mk("Part", "SpeedCoil", ignore)
 	mk("TouchTransmitter", "TouchInterest", coil) mk("SpecialMesh", "Mesh", coil)
-	local rock = mk("Part", "Rock", ignore)
-	gb.Parent = workspace
-	W:SetFlag("gear", true)
-	mock.advance(2)
+	-- the map's own folders in map.ignore (gearspawns, parts) and what shots leave there
+	local rock = mk("Part", "Rock", mk("Model", "parts", ignore))
 	local shot = mk("Part", "Projectile", ignore)
 	mk("TouchTransmitter", "TouchInterest", shot)
-	local strike = mk("Part", "TacticalAirstrike", ignore, { Position = root.Position + V3(80, 0, 0) })
-	mk("TouchTransmitter", "TouchInterest", strike)
+	local effect = mk("Part", "effect", ignore)
+	local strike = mk("Part", "Tactical Airstrike", ignore, { Position = root.Position + V3(80, 0, 0) })
 	gb.Parent = workspace
 	W:SetFlag("gear", true)
 	mock.advance(2)
 	check("Gear: eşyanın adı ve uzaklığı yazıyor", (labelText(coil) or ""):match("^Speed Coil · %d+ st$") ~= nil, labelText(coil))
-	check("Gear: meshsiz dokunulan eşya da", (labelText(strike) or ""):match("^Tactical Airstrike") ~= nil, labelText(strike))
-	check("Gear: dekor ve mermi işaretlenmiyor", drawn(rock).box == nil and drawn(rock).label == nil and drawn(shot).label == nil)
+	check("Gear: meshsiz, dokunmasız eşya da (adı boşluklu)", (labelText(strike) or ""):match("^Tactical Airstrike · ") ~= nil, labelText(strike))
+	check("Gear: dekor, mermi, efekt işaretlenmiyor", drawn(rock).label == nil and drawn(shot).label == nil and drawn(effect).label == nil)
 	check("Gear: en yakına çizgi", drawn(coil).line ~= nil and drawn(strike).line == nil)
 end)
 
@@ -560,18 +558,30 @@ end)
 
 game_("cola", "Desert Dehydration", function(keep)
 	local dd = keep(map("Desert Dehydration"))
-	local folder = mk("Folder", "bloxycolas", dd)
+	local folder = mk("Model", "bloxycolas", dd)
+	local keepPart = mk("Part", "mkeep", folder, { Transparency = 1 })
 	local can = mk("Tool", "BloxyCola", folder)
 	local handle = mk("Part", "Handle", can, { Position = root.Position + V3(0, 0, 30) })
 	dd.Parent = workspace
 	W:SetFlag("cola", true)
 	mock.advance(1)
 	check("Desert: kola parlıyor + çizgi", drawn(handle).highlight ~= nil and drawn(handle).line ~= nil)
+	check("Desert: haritanın mkeep parçası kola sayılmıyor", drawn(keepPart).highlight == nil)
 	local backpack = me:FindFirstChildOfClass("Backpack") or mk("Backpack", "Backpack", me)
 	local mine = mk("Tool", "BloxyCola", backpack)
 	mock.advance(1)
 	check("Desert: kola alınca işaret gidiyor", drawn(handle).highlight == nil and drawn(handle).line == nil)
 	mine:Destroy()
+	-- the ground colas taken: someone holding one glows orange, a line to them
+	can.Parent = nil
+	local thief = mock.player("Thief", V3(0, 5, 60), { silent = true })
+	local held = mk("Tool", "BloxyCola", thief.Character)
+	local heldHandle = mk("Part", "Handle", held, { Position = V3(0, 5, 60) })
+	mock.advance(1)
+	local mark = drawn(heldHandle).highlight
+	check("Desert: yerde kola kalmayınca elinde kola olan turuncu + çizgi", mark ~= nil and mark.FillColor.G > 0.4
+		and drawn(heldHandle).line ~= nil and (labelText(heldHandle) or ""):find("has one", 1, true) ~= nil, labelText(heldHandle))
+	held:Destroy()
 end)
 
 -- the path line of a bullet: the Beam whose first attachment sits on it
