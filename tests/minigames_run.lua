@@ -572,16 +572,18 @@ game_("cola", "Desert Dehydration", function(keep)
 	mock.advance(1)
 	check("Desert: kola alınca işaret gidiyor", drawn(handle).highlight == nil and drawn(handle).line == nil)
 	mine:Destroy()
-	-- the ground colas taken: someone holding one glows orange, a line to them
+	-- one dropped in the workspace is on the ground too; one in another player's hands is not
 	can.Parent = nil
 	local thief = mock.player("Thief", V3(0, 5, 60), { silent = true })
 	local held = mk("Tool", "BloxyCola", thief.Character)
 	local heldHandle = mk("Part", "Handle", held, { Position = V3(0, 5, 60) })
+	local dropped = mk("Tool", "BloxyCola", workspace)
+	local droppedHandle = mk("Part", "Handle", dropped, { Position = root.Position + V3(0, 0, 40) })
 	mock.advance(1)
-	local mark = drawn(heldHandle).highlight
-	check("Desert: yerde kola kalmayınca elinde kola olan turuncu + çizgi", mark ~= nil and mark.FillColor.G > 0.4
-		and drawn(heldHandle).line ~= nil and (labelText(heldHandle) or ""):find("has one", 1, true) ~= nil, labelText(heldHandle))
+	check("Desert: yere düşen kola parlıyor + çizgi", drawn(droppedHandle).highlight ~= nil and drawn(droppedHandle).line ~= nil)
+	check("Desert: başkasının elindeki kola gösterilmiyor", drawn(heldHandle).highlight == nil)
 	held:Destroy()
+	dropped:Destroy()
 end)
 
 -- the path line of a bullet: the Beam whose first attachment sits on it
@@ -638,63 +640,88 @@ game_("dryer", "Blow Dryer Battle", function(keep)
 end)
 
 game_("rhythm", "Rampant Rhythms", function(keep)
-	local pressed = {}
-	keypress = function(code) pressed[#pressed + 1] = code return true end
-	keyrelease = function() return true end
 	local rr = keep(map("Rampant Rhythms"))
-	local far = mk("Model", "Cubicle2", rr)
-	for lane = 1, 4 do mk("Part", "Base" .. lane, far, { Position = root.Position + V3(lane * 5, 0, 0), Size = V3(4, 1, 4) }) end
-	local mine = mk("Model", "Cubicle7", rr)
-	local bases = {}
-	for lane = 1, 4 do
-		bases[lane] = mk("Part", "Base" .. lane, mine, { Position = root.Position + V3(lane * 5, 0, 200), Size = V3(4, 1, 4) })
-	end
-	mk("SurfaceGui", "SubtleGuide", bases[1], { Enabled = true })
-	mk("TextLabel", "Key", mk("BillboardGui", "Guide", bases[1]), { Text = "q" })
-	local nodes = mk("Folder", "Nodes", rr)
+	mk("RemoteEvent", "SubmitResult", rr)
+	local hadInround = me:FindFirstChild("inround")
+	local inround = hadInround or mk("BoolValue", "inround", me, { Value = false })
 	rr.Parent = workspace
-	W:SetFlag("rhythmRate", 100)
+	W:SetFlag("rhythmScore", 1000)
 	W:SetFlag("rhythm", true)
 	mock.advance(1)
-	-- a lane-2 note coming down onto your base 2 (Cubicle7, lit), one onto the other cubicle's base 2
-	local note = mk("Part", "n2", nodes, { Position = bases[2].Position + V3(0, 0, -20) })
-	local stray = mk("Part", "n3", nodes, { Position = far.Base3.Position + V3(0, 0, -20) })
-	for _ = 1, 20 do
-		note.Position = note.Position + V3(0, 0, 1)
-		mock.advance(1 / 30)
+	check("Rhythm: round dışında göndermiyor", #mock.remotesSince(0, "SubmitResult") == 0)
+	local t0 = mock.now
+	inround.Value = true
+	mock.advance(2.1)
+	local sent = mock.remotesSince(t0, "SubmitResult")
+	local score = sent[1] and sent[1].args[1]
+	check("Rhythm: round'dayken skoru yarım saniyede bir gönderiyor", #sent >= 4 and #sent <= 5, #sent)
+	check("Rhythm: skor seçilenin ±25'i, hep aynı", type(score) == "number" and math.abs(score - 1000) <= 25
+		and sent[#sent].args[1] == score, score)
+	inround.Value = false
+	local t1 = mock.now
+	mock.advance(1.5)
+	check("Rhythm: round bitince duruyor", #mock.remotesSince(t1 + 0.01, "SubmitResult") == 0)
+	W:SetFlag("rhythmScore", 950)
+	if not hadInround then inround:Destroy() end
+end)
+
+game_("pivot", "Pivot Paintings", function(keep)
+	local pp = keep(map("Pivot Paintings"))
+	local areas = mk("Model", "Areas", pp)
+	local function area(name, offset)
+		local tiles = mk("Model", "Tiles", mk("Model", "D2", mk("Model", name, areas)))
+		local list = {}
+		for i = 1, 4 do
+			local tile = mk("Part", tostring(i), tiles, { Position = root.Position + offset + V3(i * 4, 0, 0) })
+			mk("ClickDetector", "ClickDetector", tile)
+			list[i] = mk("IntValue", "rotations", tile, { Value = ({ 1, 4, 2, 3 })[i] })
+		end
+		return list
 	end
-	mock.advance(0.1)
-	check("Rhythm: notaya F basıyor (Auto, guide'sız şerit = D F J K)", #pressed == 1 and pressed[1] == 0x46, table.concat(pressed, ","))
-	check("Rhythm: başka kabinin notasına basmıyor", stray.Parent ~= nil and #pressed == 1)
-	local first = mk("Part", "n1", nodes, { Position = bases[1].Position + V3(0, 0, -6) })
-	for _ = 1, 8 do
-		first.Position = first.Position + V3(0, 0, 1)
-		mock.advance(1 / 30)
+	local mine, far = area("1", V3(0, 0, 10)), area("2", V3(0, 0, 300))
+	local clicks = 0
+	local original = fireclickdetector
+	fireclickdetector = function(detector)
+		clicks = clicks + 1
+		local turns = detector.Parent.rotations
+		task.delay(0.05, function() turns.Value = turns.Value + 1 end) -- (the server turns it a moment later)
 	end
-	mock.advance(0.1)
-	check("Rhythm: guide'da harf varsa onu basıyor (Q)", pressed[2] == ("Q"):byte(), pressed[2])
-	W:SetFlag("rhythmKeys", "1 2 3 4")
-	local third = mk("Part", "n3", nodes, { Position = bases[3].Position + V3(0, 0, -6) })
-	for _ = 1, 8 do
-		third.Position = third.Position + V3(0, 0, 1)
-		mock.advance(1 / 30)
+	pp.Parent = workspace
+	W:SetFlag("pivot", true)
+	mock.advance(8)
+	local solved = true
+	for _, turns in ipairs(mine) do if turns.Value % 4 ~= 0 then solved = false end end
+	check("Pivot: kendi alanındaki her karo düzeldi", solved, mine[1].Value .. " " .. mine[3].Value .. " " .. mine[4].Value)
+	check("Pivot: gerektiği kadar tıkladı (3 + 2 + 1)", clicks == 6, clicks)
+	check("Pivot: başka alana dokunmadı", far[1].Value == 1 and far[3].Value == 2)
+	fireclickdetector = original
+end)
+
+game_("nudge", "Nudge and Budge", function(keep)
+	local nb = keep(map("Nudge and Budge"))
+	local running = mk("BoolValue", "running", nb, { Value = false })
+	local bar = mk("ScreenGui", "BarGui", me.PlayerGui)
+	local left = mk("TextButton", "Left", bar)
+	local right = mk("TextButton", "Right", bar)
+	local fired = {}
+	getconnections = function(signal) return { { Fire = function() fired[#fired + 1] = signal end } } end
+	nb.Parent = workspace
+	W:SetFlag("nudgeRate", 10)
+	W:SetFlag("nudge", true)
+	mock.advance(1)
+	check("Nudge: round başlamadan basmıyor", #fired == 0)
+	running.Value = true
+	mock.advance(2)
+	local lefts, rights, order = 0, 0, {}
+	for _, signal in ipairs(fired) do
+		if signal == left.MouseButton1Down then lefts = lefts + 1 order[#order + 1] = "L" end
+		if signal == right.MouseButton1Down then rights = rights + 1 order[#order + 1] = "R" end
 	end
-	mock.advance(0.1)
-	check("Rhythm: elle seçilen tuş seti (3)", pressed[3] == 0x33, pressed[3])
-	W:SetFlag("rhythmKeys", "Auto")
-	W:SetFlag("rhythmRate", 50)
-	local tries = 0
-	for i = 1, 40 do
-		local n = mk("Part", "n4", nodes, { Position = bases[4].Position })
-		mock.advance(1 / 30)
-		n:Destroy()
-		tries = tries + 1
-	end
-	mock.advance(0.1)
-	local presses = #pressed - 3
-	check("Rhythm: %50'de bazılarını bilerek kaçırıyor", presses > 5 and presses < 35, presses)
-	W:SetFlag("rhythmRate", 92)
-	keypress, keyrelease = nil, nil
+	check("Nudge: saniyede ~10 basış", lefts + rights >= 16 and lefts + rights <= 26, lefts + rights)
+	check("Nudge: sırayla sol / sağ", table.concat(order):sub(1, 6) == "LRLRLR", table.concat(order):sub(1, 10))
+	running.Value = false
+	getconnections = nil
+	bar:Destroy()
 end)
 
 game_("shark", "Sharkbait", function(keep)
