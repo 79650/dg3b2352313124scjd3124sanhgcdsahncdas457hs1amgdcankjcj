@@ -144,30 +144,37 @@ end)
 local function find(root, pred)
 	for _, d in ipairs(root:GetDescendants()) do if pred(d) then return d end end
 end
-test("Settings › Interface: bildirim Behaviour'da, Unload basılı tutmalı, Style'da Reset look", function()
+test("Settings › Interface: bildirim Behaviour'da, Reset look + Unload basılı tutmalı", function()
 	local toasts = W.flags.startToasts
 	local section = toasts and toasts.Row and toasts.Row.Parent
-	local resetLayout = section and find(section, function(d) return d:IsA("TextLabel") and d.Text == "Reset layout" end)
+	local function button(word)
+		local text = section and find(section, function(d) return d:IsA("TextLabel") and d.Text == word end)
+		return text and text:FindFirstAncestorWhichIsA("TextButton"), text
+	end
+	local reset, resetText = button("Reset look")
+	local unload = button("Unload")
 	local actionsRow
 	for _, child in ipairs(section and section:GetChildren() or {}) do
-		if resetLayout and resetLayout:IsDescendantOf(child) then actionsRow = child end
+		if resetText and resetText:IsDescendantOf(child) then actionsRow = child end
 	end
-	check("bildirim satırı Behaviour'da, butonlardan önce", actionsRow ~= nil and toasts.Row.LayoutOrder < actionsRow.LayoutOrder,
-		tostring(actionsRow and actionsRow.LayoutOrder) .. " / " .. tostring(toasts.Row.LayoutOrder))
-	check("ayrı Notifications kartı yok", find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Notifications" end) == nil)
-	local unload = find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Unload" end)
-	local unloadButton = unload and unload:FindFirstAncestorWhichIsA("TextButton")
-	unloadButton.Activated:Fire()
+	check("Reset look ve Unload aynı satırda, bildirim satırı onlardan önce", actionsRow ~= nil and unload and unload:IsDescendantOf(actionsRow)
+		and toasts.Row.LayoutOrder < actionsRow.LayoutOrder)
+	check("Reset layout yok", button("Reset layout") == nil)
+	check("ayrı Notifications kartı ve Style'da ikinci reset yok", find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Notifications" end) == nil
+		and find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Reset look" and d:FindFirstAncestor("Section_Style") ~= nil end) == nil)
+	unload.Activated:Fire()
 	mock.advance(0.5)
 	check("Unload tek tıkla kapatmıyor, onay penceresi de yok", W.gui.Parent ~= nil and W._dialog == nil)
-	check("Appearance başlığında buton yok (sekmeler orada)", find(W.gui, function(d) return d.Name == "HeaderButton" end) == nil)
-	local resetText = find(W.gui, function(d) return d:IsA("TextLabel") and d.Text == "Reset look" end)
-	local reset = resetText and resetText:FindFirstAncestorWhichIsA("TextButton")
-	check("Reset look, Appearance › Style'ın sonunda", reset ~= nil and resetText:FindFirstAncestor("Section_Style") ~= nil)
+	-- Reset look: a tap does nothing, half a second held puts the look back (no dialog)
+	W:SetFlag("__ui_corners", "Sharp")
 	reset.Activated:Fire()
 	mock.advance(0.3)
-	check("Reset onay soruyor", W._dialog ~= nil)
-	if W._dialog then W._dialog:Close() end
+	check("Reset look tek tıkla bir şey yapmıyor", W.Flags.__ui_corners == "Sharp" and W._dialog == nil, tostring(W.Flags.__ui_corners))
+	local press = { UserInputType = Enum.UserInputType.MouseButton1, UserInputState = Enum.UserInputState.Begin, Position = Vector3.new(0, 0, 0) }
+	reset.InputBegan:Fire(press)
+	mock.advance(0.7)
+	check("0.5 sn basılı tutunca görünüm sıfırlanıyor", W.Flags.__ui_corners ~= "Sharp" and W._dialog == nil, tostring(W.Flags.__ui_corners))
+	reset.InputEnded:Fire(press)
 	mock.advance(0.3)
 end)
 
