@@ -236,7 +236,7 @@ test("Settings: tema kutuları, Text / Behaviour / Window, oyun başına profil 
 	if gallery then
 		local names = {}
 		for _, c in ipairs(gallery:GetChildren()) do if c.ClassName == "TextButton" then names[#names + 1] = c.Name end end
-		local want = "Ash,Charcoal,Midnight,Onyx,Charcoal Rose,Ice,Forest,Wine,Amethyst,Peach,Latte,Rust,New"
+		local want = "Ash,Charcoal,Midnight,Onyx,Charcoal Rose,Forest,Wine,Amethyst,Peach,ScriptBlox,New"
 		check("12 hazır tema + New (Ash ilk)", table.concat(names, ",") == want, table.concat(names, ","))
 		local midnight = Lib.Theme.packs.Midnight
 		check("Midnight Charcoal'ın durum renklerini alıyor", midnight and midnight.success == Lib.Theme.packs.Charcoal.success and midnight.accent ~= nil)
