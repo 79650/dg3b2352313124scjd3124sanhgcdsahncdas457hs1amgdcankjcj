@@ -963,13 +963,13 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	check("kartların arkasında (ZIndex 0)", layers()[1].ZIndex == 0)
 	check("üst barın çizgisinin hemen altından başlıyor (body'de)", layers()[1].Parent == W.body and layers()[1].Position.Y.Offset == 0)
 	local all, broken = 0, {}
-	for _, name in ipairs({ "Checker", "Zigzag", "Topo", "Dunes", "Marble" }) do
+	for _, name in ipairs({ "Checker", "Zigzag", "Topo", "Dunes", "Marble", "Ripples" }) do
 		all = all + 1
 		local ok = W:SetTexture(name) and #layers() == 1
 		local file = written["QustahUI/textures/" .. name:lower() .. "-v1.png"]
 		if not ok or not file or file:sub(2, 4) ~= "PNG" then broken[#broken + 1] = name end
 	end
-	check("Checker, Zigzag, Topo, Dunes, Marble: birer katman, dosyası PNG", #broken == 0, table.concat(broken, ","))
+	check("Checker, Zigzag, Topo, Dunes, Marble, Ripples: birer katman, dosyası PNG", #broken == 0, table.concat(broken, ","))
 	W:SetTexture("Topo")
 	check("Topo büyük karede döşeniyor (160)", layers()[1].TileSize.X.Offset == 160)
 	W:SetTexture("Zigzag")
