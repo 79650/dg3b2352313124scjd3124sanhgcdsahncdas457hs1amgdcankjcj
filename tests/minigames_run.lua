@@ -685,6 +685,81 @@ game_("rhythm", "Rampant Rhythms", function(keep)
 	if not hadInround then inround:Destroy() end
 end)
 
+game_("eagle", "Eagle Observation", function(keep)
+	local function shows(text)
+		for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text then return true end end
+		return false
+	end
+	local pressed = 0
+	keypress = function(code) if code == 0x20 then pressed = pressed + 1 end return true end
+	keyrelease = function() return true end
+	local eo = keep(map("Eagle Observation"))
+	local running = mk("BoolValue", "running", eo, { Value = false })
+	local count = mk("TextLabel", "Count", mk("SurfaceGui", "SGUI", mk("Part", "Counter", eo)), { Text = "0" })
+	eo.Parent = workspace
+	W:SetFlag("eaglePress", true)
+	W:SetFlag("eagle", true)
+	mock.advance(1)
+	running.Value = true
+	local function fly(wings)
+		local animal = Instance.new("Model")
+		animal.Name = "Clone"
+		local body = mk("Part", "Body", animal)
+		if wings then mk("Part", "RightWing", body) end
+		animal.Parent = eo
+		mock.advance(0.2)
+		animal:Destroy()
+	end
+	fly(true) fly(true) fly(false) fly(true)
+	count.Text = "3"
+	mock.advance(1)
+	check("Eagle: kartalları sayıyor, kurtları değil (3)", shows("Eagles: 3 · ur count 3"))
+	check("Eagle: Auto count kartal başına bir Space", pressed == 3, pressed)
+	W:SetFlag("eaglePress", false)
+	fly(true)
+	mock.advance(0.5)
+	check("Eagle: Auto count kapalıyken basmıyor", pressed == 3 and shows("Eagles: 4 · ur count 3"))
+	keypress, keyrelease = nil, nil
+end)
+
+game_("castle", "Castle Clash", function(keep)
+	local cc = keep(map("Castle Clash"))
+	local red, blue = mk("BoolValue", "teamred", cc), mk("BoolValue", "teamblue", cc)
+	for _, name in ipairs({ "Me", "Kaan" }) do mk("BoolValue", name, red, { Value = true }) end
+	for _, name in ipairs({ "Mert", "Zeynep" }) do mk("BoolValue", name, blue, { Value = true }) end
+	cc.Parent = workspace
+	W:SetFlag("castle", true)
+	mock.advance(1)
+	local kaan, mert = Players.Kaan.Character, Players.Mert.Character
+	local mate, enemy = drawn(kaan).highlight, drawn(mert).highlight
+	check("Team ESP: rakip kırmızı", enemy ~= nil and enemy.FillColor.R > 0.9 and enemy.FillColor.B < 0.5)
+	check("Team ESP: takım arkadaşı mavi", mate ~= nil and mate.FillColor.B > 0.9 and mate.FillColor.R < 0.5)
+	check("Team ESP: kendine işaret yok, takımsız oyuncu işaretsiz", drawn(me.Character).highlight == nil
+		and drawn(Players.Arda.Character).highlight == nil)
+	blue.Mert.Value = false
+	mock.advance(1)
+	check("Team ESP: elenen rakip gidiyor", drawn(mert).highlight == nil)
+	W:SetFlag("castle", false)
+	mock.advance(1)
+	check("Team ESP: kapatınca hepsi gidiyor", drawn(kaan).highlight == nil and drawn(Players.Zeynep.Character).highlight == nil)
+end)
+
+game_("freeze", "Freeze Affray", function(keep)
+	local fa = keep(map("Freeze Affray"))
+	local red, blue = mk("BoolValue", "teamred", fa), mk("BoolValue", "teamblue", fa)
+	for _, name in ipairs({ "Me", "Kaan" }) do mk("BoolValue", name, red, { Value = true }) end
+	mk("BoolValue", "Mert", blue, { Value = true })
+	red.Kaan.Value = false
+	fa.Parent = workspace
+	W:SetFlag("freeze", true)
+	mock.advance(1)
+	local iced = drawn(Players.Kaan.Character).highlight
+	check("Freeze: donmuş takım arkadaşı turuncu + Frozen", iced ~= nil and iced.FillColor.G > 0.4 and iced.FillColor.B < 0.3
+		and (labelText(Players.Kaan.Character.Head) or ""):find("^Frozen") ~= nil, labelText(Players.Kaan.Character.Head))
+	check("Freeze: rakip kırmızı", drawn(Players.Mert.Character).highlight ~= nil)
+	W:SetFlag("freeze", false)
+end)
+
 game_("train", "Train Trouble", function(keep)
 	local function shows(text)
 		for _, d in ipairs(game:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == text then return true end end
