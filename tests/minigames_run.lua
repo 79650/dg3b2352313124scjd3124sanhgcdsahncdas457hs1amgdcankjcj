@@ -1262,6 +1262,35 @@ test("Hitbox: sunucuda kimse yokken sayaç ve nokta gri", function()
 	mock.advance(0.5)
 end)
 
+test("Hitbox: sidebar noktasının açıklaması ve sayfa düzeni", function()
+	local tab
+	for _, t in ipairs(W.Tabs) do if t.Title == "Hitbox" then tab = t end end
+	W:SetFlag("mode", "Picked") -- (no one picked: on, but no one gets a hitbox)
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	check("menzilde kimse yok: turuncu + açıklama", tab.ActiveTip and tab.ActiveTip:find("no one in range", 1, true) ~= nil, tostring(tab.ActiveTip))
+	W:SetFlag("mode", "Everyone")
+	W:SetFlag("range", 1000)
+	mock.advance(1)
+	check("menzilde biri var: kaç kişi", tab.ActiveTip and tab.ActiveTip:find("in range", 1, true) ~= nil and tab.ActiveTip:find("On · %d") ~= nil, tostring(tab.ActiveTip))
+	local rangeBox
+	for _, d in ipairs(W.gui:GetDescendants()) do if d.Name == "Value" and d:IsA("TextBox") and d.Text == "No limit" then rangeBox = d end end
+	check("Range 1000 → 'No limit'", rangeBox ~= nil)
+	W:SetFlag("range", 500)
+	W:SetFlag("enabled", false)
+	mock.advance(1)
+	check("kapalıyken açıklama yok", tab.ActiveTip == nil)
+	local function side(title)
+		for _, d in ipairs(W.gui:GetDescendants()) do
+			if d:IsA("TextLabel") and d.Text == title and d.Parent and d.Parent.Parent then
+				local column = d:FindFirstAncestor("Left") or d:FindFirstAncestor("Right")
+				if column then return column.Name end
+			end
+		end
+	end
+	check("Parts solda, Hitbox'ın altında", side("Parts") == "Left" and side("Targets") == "Right", tostring(side("Parts")) .. "/" .. tostring(side("Targets")))
+end)
+
 test("Hitbox teammates", function()
 	local vals = mk("Folder", "WorkspaceVals", workspace)
 	local teamGame = mk("BoolValue", "teamGame", vals, { Value = true })
