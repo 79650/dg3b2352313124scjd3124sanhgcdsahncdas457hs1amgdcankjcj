@@ -1230,6 +1230,33 @@ game_("sword", "Highlight extras", function(keep)
 end)
 
 ----- Hitbox: teammates -----
+test("Hitbox: sunucuda kimse yokken sayaç ve nokta gri", function()
+	local header = function()
+		for _, d in ipairs(W.gui:GetDescendants()) do if d.Name == "HeaderText" and (d.Text:find("range") or d.Text:find("here")) then return d end end
+	end
+	W:SetFlag("enabled", true)
+	mock.advance(1)
+	local others = {}
+	for _, p in ipairs(Players:GetPlayers()) do if p ~= me then others[#others + 1] = p end end
+	for _, p in ipairs(others) do p.Parent = nil end
+	Players.PlayerRemoving:Fire(others[1])
+	mock.advance(0.5)
+	local text = header()
+	-- (grey: the same colour as the "0 players" line under it, which is always muted)
+	local muted
+	for _, d in ipairs(W.gui:GetDescendants()) do if d:IsA("TextLabel") and d.Text == "Right click to set a key" then muted = d.TextColor3 end end
+	check("tek başına: 'No one here', gri", text and text.Text == "No one here" and muted and text.TextColor3 == muted, text and text.Text)
+	local tab
+	for _, t in ipairs(W.Tabs) do if t.Title == "Hitbox" then tab = t end end
+	check("tek başına: sidebar noktası yanmıyor", tab and tab._qState == nil, tab and tostring(tab._qState))
+	for _, p in ipairs(others) do p.Parent = Players end
+	Players.PlayerAdded:Fire(others[1])
+	mock.advance(1)
+	check("biri gelince yine sayıyor", header() and header().Text:find("in range") ~= nil, header() and header().Text)
+	W:SetFlag("enabled", false)
+	mock.advance(0.5)
+end)
+
 test("Hitbox teammates", function()
 	local vals = mk("Folder", "WorkspaceVals", workspace)
 	local teamGame = mk("BoolValue", "teamGame", vals, { Value = true })
