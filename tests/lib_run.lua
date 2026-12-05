@@ -1064,6 +1064,13 @@ test("Ripple butonun içinde değil, ekran katmanında (sayfa boyunu etkilemiyor
 	for _, d in ipairs(W.gui:GetChildren()) do if d.Name == "Ripple" then layer = d end end
 	check("dalga ScreenGui'de, butonun kutusu kadar", layer and layer.ClipsDescendants and layer.Size.X.Offset == target.AbsoluteSize.X)
 	check("butonun içinde dalga yok", target:FindFirstChild("Ripple", true) == nil and target:FindFirstChild("RippleClip") == nil)
+	-- the button moves while the wave plays (a sidebar row going up as the open tab's pages fold): the wave goes along
+	local before = layer.Position.Y.Offset
+	target.AbsolutePosition = Vector2.new(target.AbsolutePosition.X, target.AbsolutePosition.Y - 56)
+	check("buton kayınca dalga da kayıyor", layer.Position.Y.Offset == before - 56, layer.Position.Y.Offset .. " / " .. before)
+	target.Visible = false
+	check("buton gizlenince dalga da gizleniyor", layer.Visible == false)
+	target.Visible = true
 	mock.advance(0.6)
 	check("bitince siliniyor", layer.Parent == nil)
 end)
