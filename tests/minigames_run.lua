@@ -697,7 +697,6 @@ game_("eagle", "Eagle Observation", function(keep)
 	local running = mk("BoolValue", "running", eo, { Value = false })
 	local count = mk("TextLabel", "Count", mk("SurfaceGui", "SGUI", mk("Part", "Counter", eo)), { Text = "0" })
 	eo.Parent = workspace
-	W:SetFlag("eaglePress", true)
 	W:SetFlag("eagle", true)
 	mock.advance(1)
 	running.Value = true
@@ -714,11 +713,11 @@ game_("eagle", "Eagle Observation", function(keep)
 	count.Text = "3"
 	mock.advance(1)
 	check("Eagle: kartalları sayıyor, kurtları değil (3)", shows("Eagles: 3 · ur count 3"))
-	check("Eagle: Auto count kartal başına bir Space", pressed == 3, pressed)
-	W:SetFlag("eaglePress", false)
-	fly(true)
+	check("Eagle: kartal başına bir Space, kurtta yok", pressed == 3, pressed)
+	W:SetFlag("eagle", false)
 	mock.advance(0.5)
-	check("Eagle: Auto count kapalıyken basmıyor", pressed == 3 and shows("Eagles: 4 · ur count 3"))
+	fly(true)
+	check("Eagle: kapalıyken basmıyor", pressed == 3, pressed)
 	keypress, keyrelease = nil, nil
 end)
 
