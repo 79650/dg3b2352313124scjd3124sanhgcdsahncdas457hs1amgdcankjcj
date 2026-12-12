@@ -1639,6 +1639,33 @@ test("Dropdown: büyük/küçük harf ve virgüllü metin (eski config)", functi
 	check("çoklu: tek isim", #multi.Value == 1 and multi.Value[1] == "Dragon")
 end)
 
+test("Kenar çubuğu: sekmeler profil kartının üstünde biter, sığmazsa kayar; Dashboard ikonsuz", function()
+	local W3 = Lib:CreateWindow({ Title = "Side", Folder = "QustahSideTest", DockSide = "Side", PageTabs = "Sidebar", Size = Vector2.new(520, 300) })
+	local dash = W3:DashboardTab({ Icon = false })
+	for i = 1, 6 do W3:Tab({ Title = "Tab" .. i }) end
+	local settings = W3:SettingsTab({ Simple = true, Icon = false })
+	mock.advance(0.3)
+	local list = W3.sideList
+	check("Dashboard Icon = false: ikon yok", dash.icon.Visible == false or dash.icon.ClassName ~= "ImageLabel", dash.icon.ClassName)
+	check("sekmeler kaydırılabilir listede", dash.button.Parent == list and settings.button.Parent == list)
+	check("liste profil kartının üstünde bitiyor (56 px boşluk)", list.Size.Y.Scale == 1 and list.Size.Y.Offset == -56, tostring(list.Size))
+	settings:Select()
+	mock.advance(0.3)
+	local visible = W3.height - 44 - 1 - 30 - 56
+	local last = settings.Pages[#settings.Pages]._side.button
+	local bottom = last.Position.Y.Offset + last.Size.Y.Offset - list.CanvasPosition.Y
+	check("Settings sayfaları açılınca liste uzadı", list.CanvasSize.Y.Offset > visible, list.CanvasSize.Y.Offset .. " / " .. visible)
+	check("açık sekmenin son sayfası görünür alanda (kartın altında kalmıyor)", bottom <= visible and list.CanvasPosition.Y > 0,
+		("alt %d, görünür %d, kaydırma %d"):format(bottom, visible, list.CanvasPosition.Y))
+	dash:Select()
+	mock.advance(0.3)
+	check("üstteki sekmeye dönünce liste başa kaydı", list.CanvasPosition.Y <= dash.button.Position.Y.Offset, list.CanvasPosition.Y)
+	W3:SetDockSide("Right")
+	mock.advance(0.1)
+	check("Right: sekmeler yine dock'ta, liste gizli", dash.button.Parent == W3.dock and list.Visible == false)
+	W3:Destroy()
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
