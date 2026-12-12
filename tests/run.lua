@@ -1366,6 +1366,60 @@ if SCENARIO == "map" then
 		refreshPanels()
 	end)
 
+	test("Kart başlığında canlı durum, Dashboard modülleri, oturum kutuları", function()
+		local function head(cardTitle)
+			for _, e in ipairs(L.elements) do
+				if e.Kind == "HeaderText" and e.card and e.card.Title == cardTitle then return e end
+			end
+		end
+		mock.advance(1)
+		for _, t in ipairs({ "Auto Farm", "Auto rank", "Auto stats", "Mentor", "Auto daily" }) do
+			check(t .. ": başlıkta durum var, kapalıyken Off", head(t) ~= nil and head(t).Value == "Off", head(t) and tostring(head(t).Value))
+		end
+		check("Dashboard: Auto Farm / Mentor / Daily modülleri Off", L.modules["Auto Farm"] == "Off" and L.modules.Mentor == "Off" and L.modules.Daily == "Off",
+			tostring(L.modules["Auto Farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
+		W:SetFlag("rank_on", true)
+		mock.advance(1)
+		check("Auto rank açık: seviye başlıkta, nokta yeşil", head("Auto rank").Value == "Lv " .. tostring(statz.lvl.lvl.Value) .. " / 1000"
+			and rawget(head("Auto rank").card, "Dot") == "success", tostring(head("Auto rank").Value))
+		W:SetFlag("rank_on", false)
+		mock.advance(1)
+		check("Auto rank kapandı: Off, nokta normal", head("Auto rank").Value == "Off" and rawget(head("Auto rank").card, "Dot") == nil,
+			tostring(head("Auto rank").Value) .. " " .. tostring(rawget(head("Auto rank").card, "Dot")))
+		W:SetFlag("dl_tree", true)
+		mock.advance(2.5)
+		check("Daily açık: modül On, başlıkta ilerleme", L.modules.Daily == "On" and tostring(head("Auto daily").Value):find("done", 1, true) ~= nil,
+			tostring(head("Auto daily").Value))
+		W:SetFlag("dl_tree", false)
+		mock.advance(1)
+		local boxes = L.find(nil, "Metrics", "Farm")
+		for _, e in ipairs(L.elements) do if e.Kind == "Metrics" and e.card and e.card.Title == "Auto Farm" then boxes = e end end
+		check("Auto Farm kartında oturum kutuları", boxes ~= nil and boxes.Values and tonumber(boxes.Values.Missions) ~= nil
+			and tonumber(boxes.Values.Bosses) ~= nil and tostring(boxes.Values["Farm time"]):match("^%d+:%d%d$") ~= nil,
+			boxes and boxes.Values and (tostring(boxes.Values.Missions) .. " " .. tostring(boxes.Values["Farm time"])))
+		local ranks0 = tonumber(boxes.Values.Ranks)
+		statz.lvl.lvl.Value = 1000
+		mock.advance(1.1)
+		statz.lvl.lvl.Value = 1
+		mock.advance(1.1)
+		check("seviye 1000'den düşünce Ranks +1", tonumber(boxes.Values.Ranks) == ranks0 + 1, tostring(ranks0) .. " → " .. tostring(boxes.Values.Ranks))
+		statz.lvl.lvl.Value = 500
+		mock.advance(1.1)
+	end)
+
+	test("Settings › Behaviour: bildirimler kapatılabiliyor", function()
+		check("Hub notifications ve Load notification satırları var", L.flag("sh_toasts") ~= nil and L.flag("sh_loadtoast") ~= nil)
+		W:SetFlag("sh_toasts", false)
+		local n0 = #L.notifications
+		L.find("Claim all"):Press()
+		mock.advance(0.2)
+		check("kapalıyken normal bildirim gelmiyor", #L.notifications == n0, tostring(#L.notifications - n0))
+		W:SetFlag("sh_toasts", true)
+		L.find("Claim all"):Press()
+		mock.advance(0.2)
+		check("açınca yine geliyor", #L.notifications > n0)
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
@@ -1517,6 +1571,11 @@ if SCENARIO == "menu" then
 			statz.spins.Value = 212
 		end)
 	end
+
+	test("Inf Spin: Settings kartında durum, Dashboard modülü", function()
+		mock.advance(1)
+		check("Inf Spin modülü var (kapalı)", L.modules["Inf Spin"] == "Off", tostring(L.modules["Inf Spin"]))
+	end)
 
 	test("Menüde hata yok", function()
 		local bad = {}

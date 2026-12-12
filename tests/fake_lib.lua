@@ -19,6 +19,11 @@ ElementMT.__index = function(self, k)
 	return nil
 end
 function ElementMT:Set(v, ...)
+	if self.Kind == "Metrics" then                                  -- as in the lib: Set(title or index, value[, colour])
+		self.Values = self.Values or {}
+		self.Values[v] = tostring((...))
+		return self
+	end
 	if self.Kind == "Swatches" then                                 -- as in the lib: Set(name, silent), Callback(color, name)
 		local silent = ...
 		local color
@@ -78,6 +83,7 @@ end
 local Container = {}
 local function newElement(card, kind, cfg)
 	if type(cfg) == "string" then cfg = { Title = cfg } end
+	if type(cfg) == "number" then cfg = { Height = cfg } end           -- Spacer(px)
 	cfg = cfg or {}
 	local e = setmetatable({ Kind = kind, cfg = cfg, Title = cfg.Title, Flag = cfg.Flag, Value = cfg.Default, card = card, _changed = {},
 		Items = cfg.Items, Desc = cfg.Desc, Visible = true }, ElementMT)
@@ -131,6 +137,8 @@ local function newContainer(window, tab, page, cfg, parentCard)
 	return c
 end
 function CardMT:_order() orderN = orderN + 1 return orderN end
+function CardMT:SetDot(role) self.Dot = role end
+function CardMT:SetRule(on) self.Rule = on end
 function CardMT:Row(cfg) local r = newContainer(self.window, self.tab, self.page, { Title = self.Title }, self) r.Kind = "Row" self.children[#self.children + 1] = r return r end
 function CardMT:Column(cfg) local r = newContainer(self.window, self.tab, self.page, { Title = self.Title }, self) r.Kind = "Column" self.children[#self.children + 1] = r return r end
 function CardMT:Section(cfg) local r = newContainer(self.window, self.tab, self.page, cfg, self) r.Kind = "Section" self.children[#self.children + 1] = r return r end
@@ -214,7 +222,11 @@ function L:CreateWindow(cfg)
 	local w = { cfg = cfg, tabs = {}, flags = {}, flagEls = {}, pending = {}, alive = true, kicks = {}, Flags = L.Flags }
 	function w:Tab(c) return newTab(w, c) end
 	function w:DashboardTab(c) w.dashboard = c return newTab(w, { Title = "Dashboard" }) end
-	function w:SettingsTab() return newTab(w, { Title = "Settings" }) end
+	function w:SettingsTab(c)                                      -- the script's own Behaviour rows go on an "Interface" card
+		local t = newTab(w, { Title = "Settings" })
+		if c and type(c.Behaviour) == "function" then c.Behaviour(t:Card({ Title = "Menu" })) end
+		return t
+	end
 	function w:Notify(n) L.notifications[#L.notifications + 1] = n return { SetStep = noop, SetProgress = noop, Close = noop } end
 	function w:Toast(n) L.notifications[#L.notifications + 1] = type(n) == "table" and n or { Title = n } end
 	function w:SetModule(name, state, detail) L.modules[name] = state end
