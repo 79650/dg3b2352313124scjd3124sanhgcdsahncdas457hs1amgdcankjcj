@@ -31,6 +31,7 @@ mock.httpRoutes["qustah-ui-lib.lua"] = "return __QLIB"
 -- SNAP_DIR (with LIB53, the real lib converted): load the hub with the real lib and dump every page for ui_render.py
 if os.getenv("SNAP_DIR") then
 	mock.layoutSizes = true
+	if os.getenv("FONT_WIDTHS") then mock.fontWidths = dofile(os.getenv("FONT_WIDTHS")) end
 	local f = assert(io.open(os.getenv("LIB53")))
 	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
 	f:close()

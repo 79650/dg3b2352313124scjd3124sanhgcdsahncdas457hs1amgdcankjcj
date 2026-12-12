@@ -12,5 +12,5 @@ python3 "$HERE/transpile.py" "$REPO/shindo/esp.lua" "$TMP/esp.lua" && export ESP
 python3 "$HERE/transpile.py" "$REPO/shindo/teleports.lua" "$TMP/tp.lua" && export TELEPORTS53="$TMP/tp.lua"
 OUT="${SNAP_DIR:-/tmp/snap}/$SC"; rm -rf "$OUT"; mkdir -p "$OUT"
 export LIB_ROOT="$(cd "$(dirname "$LIB")/../.." && pwd)"
-SNAP_DIR="$OUT" LIB53="$TMP/lib.lua" texlua "$HERE/run.lua" "$TMP/hub.lua" "$SC"
+FONT_WIDTHS="${FONT_WIDTHS:-$HERE/assets/ubuntu_widths.lua}" SNAP_DIR="$OUT" LIB53="$TMP/lib.lua" texlua "$HERE/run.lua" "$TMP/hub.lua" "$SC"
 ls "$OUT" | wc -l

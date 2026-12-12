@@ -638,7 +638,16 @@ for _, class in ipairs({ "ImageLabel", "ImageButton" }) do
 	end }
 end
 for _, class in ipairs({ "TextLabel", "TextButton", "TextBox" }) do
-	GETTERS[class] = { TextBounds = function(o) local p = rawprops(o) return v2(#tostring(p.Text or "") * (p.TextSize or 14) * 0.55, p.TextSize or 14) end }
+	GETTERS[class] = { TextBounds = function(o)
+		local p = rawprops(o)
+		if M.fontWidths then
+			local weight = p.FontFace and p.FontFace.Weight and p.FontFace.Weight.Name or tostring(p.Font or "")
+			local text = tostring(p.Text or "")
+			if p.RichText then text = text:gsub("<[^>]+>", "") end
+			return v2(M.measure(text, p.TextSize or 14, weight), p.TextSize or 14)
+		end
+		return v2(#tostring(p.Text or "") * (p.TextSize or 14) * 0.55, p.TextSize or 14)
+	end }
 end
 DEFAULTS.ScreenGui = { Enabled = true, DisplayOrder = 0, IgnoreGuiInset = false, ResetOnSpawn = true }
 -- layouts and scrolling frames: what the lib reads back while it sizes things (nothing is laid out here)
@@ -896,12 +905,29 @@ service("ReplicatedStorage") service("CoreGui") service("StarterGui") service("V
 service("GuiService") service("TextService") service("Stats") service("ContentProvider") service("MarketplaceService") service("Teams") service("Debris")
 METHODS.VirtualUser = { CaptureController = function() end, ClickButton2 = function() M.antiAfkClicks = (M.antiAfkClicks or 0) + 1 end, Button2Down = function() end, Button2Up = function() end }
 METHODS.TweenService = { Create = function(_, obj, info, props) return { Play = function() for k, v in pairs(props or {}) do obj[k] = v end end, Cancel = function() end, Pause = function() end, Completed = newSignal() } end }
+-- M.fontWidths (tests/snap.sh: Ubuntu's advance widths per weight): every measurement uses the real font, so the lib
+-- fits text as it does in the game
+M.fontWidths = nil
+function M.measure(text, size, weight)
+	weight = tostring(weight or "")
+	local w = weight:find("Bold") and "Bold" or (weight:find("Medium") or weight:find("SemiBold")) and "Medium" or "Regular"
+	local widths, total = M.fontWidths[w], 0
+	for _, code in utf8.codes(text) do total = total + (widths[code] or widths[111] or 0.55) end
+	return total * size
+end
 METHODS.TextService = {
-	GetTextSize = function(_, text, size) return v2(#text * size * 0.55, size) end,
+	GetTextSize = function(_, text, size, font)
+		if M.fontWidths then return v2(M.measure(tostring(text), size, font and font.Name), size) end
+		return v2(#text * size * 0.55, size)
+	end,
 	-- (the font's own widths: capitals wider, a lone space trimmed to 0 like Roblox does)
 	GetTextBoundsAsync = function(_, params)
 		local text, size = tostring(params.Text or ""), params.Size or 14
 		if text == " " then return v2(0, size) end
+		if M.fontWidths then
+			local font = params.Font
+			return v2(M.measure(text, size, font and font.Weight and font.Weight.Name), size)
+		end
 		local width = 0
 		for i = 1, #text do
 			local c = text:sub(i, i)

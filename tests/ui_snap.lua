@@ -7,7 +7,31 @@ for _, w in pairs(genv.__QustahUIWindows or {}) do window = w end
 assert(window, "no window")
 
 local function rawp(o) return rawget(o, "__p") end
+local function color(c)
+	return ("[%d,%d,%d]"):format(math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
 local function enc(v, depth)
+	local mt = type(v) == "table" and getmetatable(v)
+	local kind = mt and rawget(mt, "__type")
+	if kind == "ColorSequence" then                              -- [[time, [r,g,b]], ...]
+		local a = v.args
+		local points = {}
+		if typeof(a[1]) == "Color3" then
+			points = { "[0," .. color(a[1]) .. "]", "[1," .. color(a[2] or a[1]) .. "]" }
+		elseif type(a[1]) == "table" then
+			for _, k in ipairs(a[1]) do points[#points + 1] = ("[%g,%s]"):format(k.args[1], color(k.args[2])) end
+		end
+		return "[" .. table.concat(points, ",") .. "]"
+	elseif kind == "NumberSequence" then                         -- [[time, value], ...]
+		local a = v.args
+		local points = {}
+		if type(a[1]) == "number" then
+			points = { ("[0,%g]"):format(a[1]), ("[1,%g]"):format(a[2] or a[1]) }
+		elseif type(a[1]) == "table" then
+			for _, k in ipairs(a[1]) do points[#points + 1] = ("[%g,%g]"):format(k.Time, k.Value) end
+		end
+		return "[" .. table.concat(points, ",") .. "]"
+	end
 	local t = typeof(v)
 	if t == "UDim2" then return ("[%g,%g,%g,%g]"):format(v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset)
 	elseif t == "UDim" then return ("[%g,%g]"):format(v.Scale, v.Offset)
@@ -26,7 +50,8 @@ local KEEP = { "Name", "ClassName", "Visible", "Size", "Position", "AnchorPoint"
 	"ImageColor3", "ImageTransparency", "Image", "AutomaticSize", "LayoutOrder", "ZIndex", "ClipsDescendants", "FillDirection", "Padding",
 	"HorizontalAlignment", "VerticalAlignment", "SortOrder", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "CornerRadius",
 	"Color", "Thickness", "Enabled", "Scale", "CanvasPosition", "CanvasSize", "CellSize", "CellPadding", "FillDirectionMaxCells",
-	"MinSize", "MaxSize", "Rotation", "PlaceholderText", "ScaleType", "AspectRatio", "Transparency" }
+	"MinSize", "MaxSize", "Rotation", "PlaceholderText", "ScaleType", "AspectRatio", "Transparency", "ImageRectOffset", "ImageRectSize",
+	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "LineJoinMode", "GroupTransparency" }
 local function dump(o, out)
 	local p = rawp(o)
 	local parts = {}
