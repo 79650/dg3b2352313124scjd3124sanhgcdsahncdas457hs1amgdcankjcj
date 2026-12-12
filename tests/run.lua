@@ -1373,25 +1373,34 @@ if SCENARIO == "map" then
 			end
 		end
 		mock.advance(1)
-		for _, t in ipairs({ "Auto Farm", "Auto rank", "Auto stats", "Mentor", "Auto daily" }) do
+		for _, t in ipairs({ "Auto Farm", "Progression", "Mentor", "Auto daily" }) do
 			check(t .. ": başlıkta durum var, kapalıyken Off", head(t) ~= nil and head(t).Value == "Off", head(t) and tostring(head(t).Value))
 		end
 		check("Dashboard: Auto Farm / Mentor / Daily modülleri Off", L.modules["Auto Farm"] == "Off" and L.modules.Mentor == "Off" and L.modules.Daily == "Off",
 			tostring(L.modules["Auto Farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
 		W:SetFlag("rank_on", true)
 		mock.advance(1)
-		check("Auto rank açık: seviye başlıkta, nokta yeşil", head("Auto rank").Value == "Lv " .. tostring(statz.lvl.lvl.Value) .. " / 1000"
-			and rawget(head("Auto rank").card, "Dot") == "success", tostring(head("Auto rank").Value))
+		check("Progression: Auto rank açıkken seviye başlıkta, nokta yeşil", head("Progression").Value == "Lv " .. tostring(statz.lvl.lvl.Value) .. " / 1000"
+			and rawget(head("Progression").card, "Dot") == "success", tostring(head("Progression").Value))
 		W:SetFlag("rank_on", false)
 		mock.advance(1)
-		check("Auto rank kapandı: Off, nokta normal", head("Auto rank").Value == "Off" and rawget(head("Auto rank").card, "Dot") == nil,
-			tostring(head("Auto rank").Value) .. " " .. tostring(rawget(head("Auto rank").card, "Dot")))
+		check("Progression: kapanınca Off, nokta normal", head("Progression").Value == "Off" and rawget(head("Progression").card, "Dot") == nil,
+			tostring(head("Progression").Value) .. " " .. tostring(rawget(head("Progression").card, "Dot")))
 		W:SetFlag("dl_tree", true)
 		mock.advance(2.5)
 		check("Daily açık: modül On, başlıkta ilerleme", L.modules.Daily == "On" and tostring(head("Auto daily").Value):find("done", 1, true) ~= nil,
 			tostring(head("Auto daily").Value))
 		W:SetFlag("dl_tree", false)
 		mock.advance(1)
+		local bars = {}
+		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.card and e.card.Title == "Daily Tracker" then bars[#bars + 1] = e end end
+		check("Daily Tracker: her daily için bir bar (M1)", #bars == 3 and bars[1].Title == "M1", #bars .. " " .. tostring(bars[1] and bars[1].Title))
+		local level
+		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.Title == "Level" then level = e end end
+		check("Progression: Level barı oyundaki seviyede", level ~= nil and level.Value == statz.lvl.lvl.Value, level and tostring(level.Value))
+		local mentorTabs = 0
+		for _, e in ipairs(L.elements) do if e.Title == "Push-ups" and e.card and e.card.Kind == "Section" and e.card.Title == "Tasks" then mentorTabs = mentorTabs + 1 end end
+		check("Mentor: görevler Tasks sekmesinde", mentorTabs == 1, mentorTabs)
 		local boxes = L.find(nil, "Metrics", "Farm")
 		for _, e in ipairs(L.elements) do if e.Kind == "Metrics" and e.card and e.card.Title == "Auto Farm" then boxes = e end end
 		check("Auto Farm kartında oturum kutuları", boxes ~= nil and boxes.Values and tonumber(boxes.Values.Missions) ~= nil
