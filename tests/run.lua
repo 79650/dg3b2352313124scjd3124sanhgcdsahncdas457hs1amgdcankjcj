@@ -179,17 +179,20 @@ if SCENARIO == "map" then
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Push-ups", "Tree jumps", "Accuracy", "Deflecting", "Boss", "Kenjutsu training", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
-			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Visibility check", "Max distance", "Prediction",
-				"Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin", "Target line" },
+			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
+				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
+				"Target line" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
-				"Chams", "Fullbright", "No fog", "No shadows",
-				"Custom time", "Custom ambient" },
-			Player = { "Always run", "NoClip", "Click TP", "Speed", "Count", "FOV", "Unlock zoom", "Anti-AFK", "Spectate", "Disable in combat", "Unbreakable blocks",
-				"NPC Kill Aura", "Scroll snipe", "Teleport to spawn after" },
+				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
+				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
+			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "FOV", "Unlock zoom", "Anti-AFK", "Spectate",
+				"Disable in combat", "Unbreakable blocks", "NPC Kill Aura", "Scroll snipe", "Teleport to spawn after", "Anti FreeFall", "Anti Mode Fly",
+				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
+				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Change animation", "Buy style", "Refresh lists", "Show code names",
 				"Show RC Shop", "Clothing", "Limited bloodline" },
-			Server = { "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
+			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
 		}
 		for tab, list in pairs(need) do
@@ -202,7 +205,7 @@ if SCENARIO == "map" then
 
 	test("liste: kaldırılanlar yok", function()
 		local gone = {
-			Combat = { "Methods", "Safe origin", "Team check", "Ignore friends", "Bullet speed", "Preview" },
+			Combat = { "Methods", "Safe origin", "Ignore friends", "Bullet speed", "Preview" },
 			Visuals = { "Ally", "Box", "Corner size", "Chams style", "Enemy", "Tracer", "Skeleton", "Thickness", "Rainbow", "Team check", "Through walls", "Style", "Refresh rate", "Flash when full", "Use display name", "Health number", "Text size", "Look direction", "Head dot", "Weapon", "Behind wall", "Silent aim target", "Use team color", "Visibility color", "Fade with distance", "Performance mode" },
 			Farm = { "Claim daily missions", "Claim main missions", "Mode", "Height", "Distance", "Cancel stuck mission", "Melee distance", "Refresh lists", "Beasts Farm", "Specific Beast", "Random Beasts", "Bosses this session" },
 			Player = { "WalkSpeed", "JumpPower", "Infinite jump", "Hold to respawn", "Power", "Range", "Fly", "Fly speed", "Camera FOV",
@@ -913,7 +916,7 @@ if SCENARIO == "map" then
 	test("Player sekmesi: Player ve Movement aynı sekmede iki sayfa", function()
 		local pages = {}
 		for _, p in ipairs(L.tab("Player").Pages) do pages[#pages + 1] = p.Title end
-		check("sayfalar: Player, Movement, Teleports, Colors", table.concat(pages, ",") == "Player,Movement,Teleports,Colors", table.concat(pages, ","))
+		check("sayfalar: Player, Movement, Mechanics, Teleports, Colors", table.concat(pages, ",") == "Player,Movement,Mechanics,Teleports,Colors", table.concat(pages, ","))
 		check("ayrı Movement / Teleport sekmesi yok", L.tab("Movement") == nil and L.tab("Teleport") == nil)
 		-- Teleports: only what exists on this map
 		local tiles

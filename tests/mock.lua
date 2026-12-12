@@ -286,6 +286,12 @@ NumberSequenceKeypoint = { new = function(t, v) return { Time = t, Value = v } e
 ColorSequence = dummyType("ColorSequence")
 ColorSequenceKeypoint = dummyType("ColorSequenceKeypoint")
 NumberRange = dummyType("NumberRange")
+Random = { new = function()
+	return {
+		NextNumber = function(_, lo, hi) lo, hi = lo or 0, hi or 1 return lo + math.random() * (hi - lo) end,
+		NextInteger = function(_, lo, hi) return math.random(lo, hi) end,
+	}
+end }
 Rect = dummyType("Rect")
 PhysicalProperties = dummyType("PhysicalProperties")
 Font = dummyType("Font")
