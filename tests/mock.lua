@@ -554,6 +554,36 @@ METHODS.Instance = {
 }
 GETTERS.Any = {}
 SETTERS.Any = {}
+-- M.layoutSizes = true (tests/snap.sh): a gui's AbsoluteSize follows its Size down from a 1600 x 900 screen (scale
+-- sizes and the parent's UIPadding; no list layouts or AutomaticSize), so things the lib fits to their width are
+-- fitted as on a real screen. Off, every gui reports the 100 x 20 default unless a test sets one.
+M.layoutSizes = false
+local function screenSize(o, depth)
+	local p = rawprops(o)
+	if p.ClassName == "ScreenGui" or depth > 60 then return 1600, 900 end
+	local size = p.Size
+	local parent = rawget(o, "__parent")
+	local pw, ph = 1600, 900
+	if parent and (rawprops(parent).Size or rawprops(parent).ClassName == "ScreenGui") then
+		pw, ph = screenSize(parent, depth + 1)
+		for _, c in ipairs(parent.__kids) do
+			local cp = rawprops(c)
+			if cp.ClassName == "UIPadding" then
+				local function u(k, base) local v = cp[k] return v and (v.Scale * base + v.Offset) or 0 end
+				pw, ph = pw - u("PaddingLeft", pw) - u("PaddingRight", pw), ph - u("PaddingTop", ph) - u("PaddingBottom", ph)
+			end
+		end
+	end
+	if not size then return pw, ph end
+	return pw * size.X.Scale + size.X.Offset, ph * size.Y.Scale + size.Y.Offset
+end
+GETTERS.Any.AbsoluteSize = function(o)
+	local p = rawprops(o)
+	local set = p.AbsoluteSize
+	if not M.layoutSizes or (set and not (set.X == 100 and set.Y == 20)) or not p.Size then return set end
+	local w, h = screenSize(o, 0)
+	return v2(math.max(0, w), math.max(0, h))
+end
 
 -- BasePart: Position ↔ CFrame
 local function partGetters()
@@ -590,7 +620,7 @@ for class in pairs(ISA.ValueBase) do DEFAULTS[class] = { Value = (class == "Stri
 local GUI = { Visible = true, BackgroundTransparency = 0, ZIndex = 1, LayoutOrder = 0, Size = function() return UDim2.new(0, 0, 0, 0) end,
 	Position = function() return UDim2.new(0, 0, 0, 0) end, AnchorPoint = function() return v2(0, 0) end, Rotation = 0, BorderSizePixel = 1,
 	BackgroundColor3 = function() return Color3.new(1, 1, 1) end, AbsolutePosition = function() return v2(0, 0) end, AbsoluteSize = function() return v2(100, 20) end,
-	Text = "", TextSize = 14, TextColor3 = function() return Color3.new(0, 0, 0) end, TextTransparency = 0, TextStrokeTransparency = 1, Image = "", ImageTransparency = 0, AutomaticSize = nil,
+	Text = "", TextSize = 14, TextColor3 = function() return Color3.new(0, 0, 0) end, TextTransparency = 0, TextStrokeTransparency = 1, Image = "", ImageTransparency = 0, AutomaticSize = function() return Enum.AutomaticSize.None end,
 	ClipsDescendants = false, Active = false, Selectable = false }
 for class in pairs(ISA.GuiObject) do DEFAULTS[class] = GUI end
 -- an image (an icon) sized in pixels is that big on screen, unless a test says otherwise

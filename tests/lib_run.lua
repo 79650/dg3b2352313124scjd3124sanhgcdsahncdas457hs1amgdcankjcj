@@ -1666,6 +1666,30 @@ test("Kenar çubuğu: sekmeler profil kartının üstünde biter, sığmazsa kay
 	W3:Destroy()
 end)
 
+test("Kart sekmeleri: başlıkta ok işaretine değmiyor, durum yazısı gelince başlığın altına iniyor", function()
+	local card = Page:Card({ Title = "TabsCard" })
+	local tabs = card:Tabs({ "Auto", "Tasks" })
+	local holder = card.titleLabel.Parent:FindFirstChild("Tabs")
+	check("başlıkta, okun solunda 4 px boşlukla", holder ~= nil and holder.Position.X.Offset == -(22 + 4), holder and holder.Position.X.Offset)
+	card:HeaderText({ Text = "Off" })
+	local moved = card.body:FindFirstChild("Tabs")
+	check("HeaderText gelince sekmeler kartın içinde, tam genişlik", moved ~= nil and moved.Size.X.Scale == 1 and moved.Auto.Size.X.Scale == 0.5,
+		moved and tostring(moved.Auto.Size))
+	check("sekmeler bölümlerinin üstünde", moved and moved.LayoutOrder < tabs.Auto.body.LayoutOrder)
+	local plain = Page:Card({ Title = "TabsBody" })
+	plain:Tabs({ "A", "B", "C" }, { Header = false })
+	check("Header = false: kartın içinde, üç eşit parça", plain.body:FindFirstChild("Tabs") ~= nil and math.abs(plain.body.Tabs.A.Size.X.Scale - 1 / 3) < 1e-6)
+end)
+
+test("Divider başlığı: genişlik yazıya göre, çizgi yazının sağında", function()
+	local card = Page:Card({ Title = "Div" })
+	card:Divider({ Title = "Accent" })
+	local holder = card.body:FindFirstChild("Section")
+	local width = holder.Title.Size.X.Offset
+	check("başlık genişliği ölçülen yazı kadar", width == Lib.Util.textWidth("ACCENT", 8, Enum.Font.GothamBold) + 2, width)
+	check("çizgi başlığın 6 px sağında", holder.Line.Position.X.Offset == width + 6)
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end

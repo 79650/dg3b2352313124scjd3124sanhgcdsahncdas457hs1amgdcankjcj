@@ -28,6 +28,13 @@ mock.game.__p.JobId = "11111111-2222-3333-4444-555555555555"
 mock.game.__p.CreatorId = 1
 
 mock.httpRoutes["qustah-ui-lib.lua"] = "return __QLIB"
+-- SNAP_DIR (with LIB53, the real lib converted): load the hub with the real lib and dump every page for ui_render.py
+if os.getenv("SNAP_DIR") then
+	mock.layoutSizes = true
+	local f = assert(io.open(os.getenv("LIB53")))
+	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
+	f:close()
+end
 -- Auto Spin RELL raw: the tests use the real file from the repo (converted to Lua 5.3)
 do
 	local f = io.open(os.getenv("RELL53") or "", "r")
@@ -113,6 +120,12 @@ local chunk = assert(load(src, "@hub"))
 local loadErrs = #mock.errors
 task.spawn(chunk, "", src)
 mock.advance(2)
+if os.getenv("SNAP_DIR") then
+	for i = 1, math.min(5, #mock.errors) do io.stderr:write("thread error: " .. mock.errors[i]:sub(1, 400) .. "\n") end
+	assert(loadfile(HERE .. "ui_snap.lua"))(mock, os.getenv("SNAP_DIR"))
+	for i = 1, math.min(5, #mock.errors) do io.stderr:write("error: " .. mock.errors[i]:sub(1, 400) .. "\n") end
+	os.exit(0)
+end
 
 local W = L.window
 local ENV = mock.genv
@@ -1394,7 +1407,9 @@ if SCENARIO == "map" then
 		mock.advance(1)
 		local bars = {}
 		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.card and e.card.Title == "Daily Tracker" then bars[#bars + 1] = e end end
-		check("Daily Tracker: her daily için bir bar (M1)", #bars == 3 and bars[1].Title == "M1", #bars .. " " .. tostring(bars[1] and bars[1].Title))
+		-- (a bar only for dailies the game gave numbers for: here the Tree jumps one from the schedule test)
+		check("Daily Tracker: sayısı olan daily için bar, sayısızlara boş bar yok", #bars == 1 and bars[1].Title == "Tree jumps",
+			#bars .. " " .. tostring(bars[1] and bars[1].Title))
 		local level
 		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.Title == "Level" then level = e end end
 		check("Progression: Level barı oyundaki seviyede", level ~= nil and level.Value == statz.lvl.lvl.Value, level and tostring(level.Value))
