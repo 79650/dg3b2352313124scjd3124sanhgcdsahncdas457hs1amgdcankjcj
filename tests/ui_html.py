@@ -61,21 +61,58 @@ def measure(self, n, pw, ph):
         n["_w"], n["_h"] = max(n["_w"], lo[0]), max(n["_h"], lo[1])
 
 
+    a = R.child(n, "UIAspectRatioConstraint")
+    if a and a.get("AspectRatio"):
+        if a.get("DominantAxis") == "Height": n["_w"] = n["_h"] * a["AspectRatio"]
+        else: n["_h"] = n["_w"] / a["AspectRatio"]
+
+
 R.Layout.measure = measure
+_place = R.Layout.place
+
+
+def place(self, n, x, y, pw, ph, scale=1.0):
+    if n.get("ClassName") == "ScrollingFrame" and n.get("AutomaticCanvasSize") in ("Y", "XY"):
+        cw, chh = self.content(n, n["_w"], n["_h"])
+        l, t, r, b = R.padding(n, n["_w"], n["_h"])
+        cs = R.udim2(n.get("CanvasSize"))
+        n["CanvasSize"] = [cs[0], cs[1], 0, max(n["_h"] * cs[2] + cs[3], chh + t + b)]
+    return _place(self, n, x, y, pw, ph, scale)
+
+
+R.Layout.place = place
 
 ICON_IDS = json.load(open(os.path.join(ASSETS, "icon_ids.json")))
+ICONIFY = {}
+for set_name, folder in (("solar", "iconify-solar"),):
+    path = os.path.join(ASSETS, folder, "icons.json")
+    if os.path.exists(path): ICONIFY[set_name] = json.load(open(path))
 _icon_cache = {}
+SNAP_FOLDER = {"path": ""}
+
+
+def svg_uri(svg):
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode() if isinstance(svg, str) else svg).decode()
 
 
 def icon_uri(image):
+    """A data URI for an icon (Lucide / Solar by the lib's asset id) or a file the lib showed through getcustomasset."""
+    if image.startswith("rbxasset://custom/"):
+        path = os.path.join(SNAP_FOLDER["path"], "files", image[len("rbxasset://custom/"):])
+        return ("data:image/png;base64," + base64.b64encode(open(path, "rb").read()).decode()) if os.path.exists(path) else None
     key = image.split("//")[-1]
     if key in _icon_cache: return _icon_cache[key]
     uri = None
     hit = ICON_IDS.get(key)
-    if hit:
+    if hit and hit[0] == "lucide":
         path = os.path.join(ASSETS, "lucide-static", "icons", hit[1] + ".svg")
-        if os.path.exists(path):
-            uri = "data:image/svg+xml;base64," + base64.b64encode(open(path, "rb").read()).decode()
+        if os.path.exists(path): uri = svg_uri(open(path, "rb").read())
+    elif hit and hit[0] in ICONIFY:
+        data = ICONIFY[hit[0]]
+        icon = data["icons"].get(hit[1])
+        if icon:
+            w, h = icon.get("width", data.get("width", 24)), icon.get("height", data.get("height", 24))
+            uri = svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" fill="black">%s</svg>' % (w, h, icon["body"].replace("currentColor", "black")))
     _icon_cache[key] = uri
     return uri
 
@@ -148,7 +185,8 @@ class Html:
             grad = gradient_css(n, base, 1 - bt)
             st.append("background:%s" % (grad or rgba(base, 1 - bt)))
         stroke = R.child(n, "UIStroke")
-        if stroke and stroke.get("Enabled", True) is not False and cls not in R.TEXT and stroke.get("Transparency", 0) < 1:
+        boxStroke = cls not in R.TEXT or stroke and stroke.get("ApplyStrokeMode") == "Border"
+        if stroke and stroke.get("Enabled", True) is not False and boxStroke and stroke.get("Transparency", 0) < 1:
             st.append("box-shadow:0 0 0 %.2fpx %s" % (stroke.get("Thickness", 1), rgba(stroke.get("Color") or [60, 60, 60], 1 - stroke.get("Transparency", 0))))
         if n.get("ClipsDescendants") or cls == "ScrollingFrame":
             st.append("overflow:hidden")
@@ -162,8 +200,16 @@ class Html:
             a = 1 - n.get("ImageTransparency", 0)
             if uri:
                 col = n.get("ImageColor3") or [255, 255, 255]
-                inner = ('<div style="position:absolute;inset:0;background:%s;-webkit-mask:url(%s) center/contain no-repeat;mask:url(%s) center/contain no-repeat"></div>'
-                         % (rgba(col, a), uri, uri))
+                mode = n.get("ScaleType", "Stretch")
+                if mode == "Tile":
+                    tile = R.udim2(n.get("TileSize"))
+                    size = "%gpx %gpx" % (w * tile[0] + tile[1], h * tile[2] + tile[3])
+                    fit = "0 0/%s repeat" % size
+                else:
+                    fit = "center/%s no-repeat" % {"Fit": "contain", "Crop": "cover"}.get(mode, "100% 100%")
+                fill = gradient_css(n, col, a) or rgba(col, a)
+                inner = ('<div style="position:absolute;inset:0;border-radius:inherit;background:%s;-webkit-mask:url(%s) %s;mask:url(%s) %s"></div>'
+                         % (fill, uri, fit, uri, fit))
             elif "AvatarHeadShot" in n["Image"]:
                 inner = '<div style="position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#5b6070,#2c2f38)"></div>'
         if cls in R.TEXT:
@@ -189,9 +235,13 @@ class Html:
         wrap = "pre-wrap" if n.get("TextWrapped") else "pre"
         cut = "overflow:hidden;text-overflow:ellipsis;" if n.get("TextTruncate") == "AtEnd" else ""
         lh = (n.get("LineHeight") or 1) * size
+        paint = "color:%s;" % rgba(color, a)
+        grad = gradient_css(n, color, a)
+        if grad:
+            paint = "color:transparent;background:%s;-webkit-background-clip:text;background-clip:text;" % grad
         return ('<div class="t" style="justify-content:%s;align-items:%s;text-align:%s"><span style="font-weight:%d;font-size:%gpx;'
-                'line-height:%gpx;color:%s;white-space:%s;%smax-width:100%%">%s</span></div>'
-                % (xa, ya, ta, weight, size, lh * 1.0, rgba(color, a), wrap, cut, rich(raw, n.get("RichText"))))
+                'line-height:%gpx;%swhite-space:%s;%smax-width:100%%">%s</span></div>'
+                % (xa, ya, ta, weight, size, lh * 1.0, paint, wrap, cut, rich(raw, n.get("RichText"))))
 
 
 def font_face():
@@ -219,15 +269,18 @@ def page_html(tree):
     for k in R.kids(tree):
         if k.get("Name") in ("Window", "Dock"):
             out.node(k, x - pad, y - pad)
-    css = ("*{box-sizing:border-box;margin:0;padding:0}body{width:%dpx;height:%dpx;overflow:hidden;font-family:U,sans-serif;"
-           "background:radial-gradient(120%% 90%% at 30%% 20%%,#3b4350,#1b1f26 60%%,#121418)}"
-           ".g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}"
-           "span{-webkit-font-smoothing:antialiased}" % (w + pad * 2, h + pad * 2))
+    backdrop = "radial-gradient(120% 90% at 30% 20%,#3b4350,#1b1f26 60%,#121418)"
+    if os.environ.get("UI_BACKDROP") and os.path.exists(os.environ["UI_BACKDROP"]):
+        backdrop = "url(data:image/png;base64,%s) center/cover" % base64.b64encode(open(os.environ["UI_BACKDROP"], "rb").read()).decode()
+    css = ("*{box-sizing:border-box;margin:0;padding:0}body{width:%dpx;height:%dpx;overflow:hidden;font-family:U,sans-serif}" % (w + pad * 2, h + pad * 2)
+           + "body:before{content:'';position:fixed;inset:-20px;background:" + backdrop + ";filter:blur(6px)}"
+           + ".g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}")
     return ("<!doctype html><html><head><meta charset=utf-8><style>%s%s</style></head><body>%s</body></html>"
             % (FONTS, css, "".join(out.parts))), (w + pad * 2, h + pad * 2)
 
 
 def load(path):
+    SNAP_FOLDER["path"] = os.path.dirname(path)
     raw = re.sub(r"(?<=[\[,])(-?)(inf|nan)\b", lambda m: m.group(1) + ("1e9" if m.group(2) == "inf" else "0"), open(path).read())
     return json.loads(raw)
 

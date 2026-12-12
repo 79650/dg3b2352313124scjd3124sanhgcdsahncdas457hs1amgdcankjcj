@@ -32,6 +32,8 @@ mock.httpRoutes["qustah-ui-lib.lua"] = "return __QLIB"
 if os.getenv("SNAP_DIR") then
 	mock.layoutSizes = true
 	if os.getenv("FONT_WIDTHS") then mock.fontWidths = dofile(os.getenv("FONT_WIDTHS")) end
+	-- files the lib writes and shows through getcustomasset (texture tiles...) are saved next to the snapshots
+	getcustomasset = function(path) return "rbxasset://custom/" .. path end
 	local f = assert(io.open(os.getenv("LIB53")))
 	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
 	f:close()

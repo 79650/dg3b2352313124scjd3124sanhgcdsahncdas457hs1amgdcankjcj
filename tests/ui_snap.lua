@@ -51,7 +51,8 @@ local KEEP = { "Name", "ClassName", "Visible", "Size", "Position", "AnchorPoint"
 	"HorizontalAlignment", "VerticalAlignment", "SortOrder", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "CornerRadius",
 	"Color", "Thickness", "Enabled", "Scale", "CanvasPosition", "CanvasSize", "CellSize", "CellPadding", "FillDirectionMaxCells",
 	"MinSize", "MaxSize", "Rotation", "PlaceholderText", "ScaleType", "AspectRatio", "Transparency", "ImageRectOffset", "ImageRectSize",
-	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "LineJoinMode", "GroupTransparency" }
+	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "LineJoinMode", "GroupTransparency", "TileSize",
+	"AutomaticCanvasSize", "TextScaled", "DominantAxis", "ScrollBarThickness" }
 local function dump(o, out)
 	local p = rawp(o)
 	local parts = {}
@@ -73,6 +74,16 @@ local function save(name)
 	local f = assert(io.open(dir .. "/" .. name:gsub("[^%w]+", "_") .. ".json", "w"))
 	f:write(dump(window.gui))
 	f:close()
+end
+
+-- the files shown through getcustomasset, for the renderer (rbxasset://custom/<path>)
+for path, data in pairs(mock.files) do
+	if path:sub(-4) == ".png" then
+		local out = dir .. "/files/" .. path
+		os.execute(("mkdir -p %q"):format(out:match("^(.*)/")))
+		local f = io.open(out, "wb")
+		if f then f:write(data) f:close() end
+	end
 end
 
 local only = os.getenv("SNAP_ONLY")
