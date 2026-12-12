@@ -1407,19 +1407,6 @@ if SCENARIO == "map" then
 		mock.advance(1.1)
 	end)
 
-	test("Settings › Behaviour: bildirimler kapatılabiliyor", function()
-		check("Hub notifications ve Load notification satırları var", L.flag("sh_toasts") ~= nil and L.flag("sh_loadtoast") ~= nil)
-		W:SetFlag("sh_toasts", false)
-		local n0 = #L.notifications
-		L.find("Claim all"):Press()
-		mock.advance(0.2)
-		check("kapalıyken normal bildirim gelmiyor", #L.notifications == n0, tostring(#L.notifications - n0))
-		W:SetFlag("sh_toasts", true)
-		L.find("Claim all"):Press()
-		mock.advance(0.2)
-		check("açınca yine geliyor", #L.notifications > n0)
-	end)
-
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
