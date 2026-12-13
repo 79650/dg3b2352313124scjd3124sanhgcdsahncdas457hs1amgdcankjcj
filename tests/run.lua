@@ -191,7 +191,7 @@ if SCENARIO == "map" then
 				"Disable in combat", "Unbreakable blocks", "NPC Kill Aura", "Scroll snipe", "Teleport to spawn after", "Anti FreeFall", "Anti Mode Fly",
 				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
-			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Buy style", "Refresh",
+			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
