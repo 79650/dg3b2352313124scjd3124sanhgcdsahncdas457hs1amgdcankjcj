@@ -158,7 +158,8 @@ if SCENARIO == "nofiles" then
 		for _, e in ipairs(L.elements) do if e.Kind == "Notice" and e.card and e.card.Title == "Preview" then notice = e end end
 		check("ESP önizlemesinde uyarı", notice ~= nil and tostring(notice.cfg.Title):find("could not be loaded") ~= nil)
 		check("ESP ayarları yine var (config bozulmaz)", L.flag("esp_enabled") ~= nil and L.flag("esp_hpcolors") ~= nil)
-		check("Locations kartı yok (veri yok)", L.card("Player", "Locations") == nil)
+		local loc = L.card("Player", "Locations")
+		check("Locations kartı veri yok diyor (sayfa boş kalmaz)", loc ~= nil and tostring(rawget(loc, "cfg").Desc):find("No saved places") ~= nil)
 		W:SetFlag("esp_enabled", true)
 		mock.advance(1)
 		check("ESP açıkken kare hatasız", #mock.errors == 0, mock.errors[1])
@@ -944,33 +945,14 @@ if SCENARIO == "map" then
 		for _, p in ipairs(L.tab("Player").Pages) do pages[#pages + 1] = p.Title end
 		check("sayfalar: Player, Movement, Mechanics, Teleports, Colors", table.concat(pages, ",") == "Player,Movement,Mechanics,Teleports,Colors", table.concat(pages, ","))
 		check("ayrı Movement / Teleport sekmesi yok", L.tab("Movement") == nil and L.tab("Teleport") == nil)
-		-- Teleports: only what exists on this map
-		local tiles
-		for _, e in ipairs(L.elements) do if e.Kind == "Tiles" and e.card and e.card.Title == "Quick" then tiles = e end end
-		local hidden = function(n) return tiles and tiles.Hidden and tiles.Hidden[n] == true end
-		check("Quick ikonları var", tiles ~= nil)
-		check("haritada olan spawn görünüyor", tiles and not hidden("Spawn"))
-		check("haritada olmayan duel pads gizli", hidden("Duel pads"))
-		check("Back ilk başta gizli", hidden("Back"))
-		local spawnItem
-		for _, it in ipairs(tiles and tiles.Items or {}) do if it.Title == "Spawn" then spawnItem = it end end
-		local r = me.Character.HumanoidRootPart
-		r.CFrame = CFrame.new(500, 10, 500)
-		if spawnItem then spawnItem.Callback() end
-		check("ışınlanınca Back göründü", not hidden("Back"))
-		local back
-		for _, it in ipairs(tiles and tiles.Items or {}) do if it.Title == "Back" then back = it end end
-		if back then back.Callback() end
-		check("Back eski yere döndürdü", (r.Position - V3(500, 10, 500)).Magnitude < 1, tostring(r.Position))
+		-- Teleports: one card, the saved places of this map (no Quick tiles)
+		local cards = {}
+		for _, e in ipairs(L.elements) do
+			local c = e.card
+			if c and rawget(c, "page") and c.page and c.page.Title == "Teleports" then cards[rawget(c, "Title") or "?"] = true end
+		end
+		check("Quick kartı yok", not cards.Quick)
 		check("My Home dışında AFK kartı yok", L.find("Bed", "Button") == nil)
-		local duelFolder = mock.folder("map2", WS)
-		local d = mock.folder("duel", duelFolder)
-		mock.part("pad", V3(10, 3, 10), d)
-		mock.advance(5.1)
-		check("duel pads sonradan gelince göründü", not hidden("Duel pads"))
-		duelFolder:Destroy()
-		mock.advance(5.1)
-		check("gidince yine gizlendi", hidden("Duel pads"))
 	end)
 
 	test("Character colors: Apply ve Rainbow (eski renkleri geri koyar)", function()
