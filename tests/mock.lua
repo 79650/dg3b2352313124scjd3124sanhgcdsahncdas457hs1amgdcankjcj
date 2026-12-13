@@ -914,6 +914,7 @@ METHODS.TweenService = { Create = function(_, obj, info, props) return { Play = 
 -- M.fontWidths (tests/snap.sh: Ubuntu's advance widths per weight): every measurement uses the real font, so the lib
 -- fits text as it does in the game
 M.fontWidths = nil
+M.fallbackScale, M.glyphDelay, M.glyphDelayed = 1, nil, {}
 function M.measure(text, size, weight)
 	weight = tostring(weight or "")
 	local w = weight:find("Bold") and "Bold" or (weight:find("Medium") or weight:find("SemiBold")) and "Medium" or "Regular"
@@ -923,7 +924,9 @@ function M.measure(text, size, weight)
 end
 METHODS.TextService = {
 	GetTextSize = function(_, text, size, font)
-		if M.fontWidths then return v2(M.measure(tostring(text), size, font and font.Name), size) end
+		-- (snapshots: Roblox's own width for an Enum font, used until the UI font's glyphs are measured, is a bit
+		-- narrower than the UI font, as in the game: anything not fitted again afterwards shows up cut)
+		if M.fontWidths then return v2(M.measure(tostring(text), size, font and font.Name) * (M.fallbackScale or 1), size) end
 		return v2(#text * size * 0.55, size)
 	end,
 	-- (the font's own widths: capitals wider, a lone space trimmed to 0 like Roblox does)
@@ -932,7 +935,14 @@ METHODS.TextService = {
 		if text == " " then return v2(0, size) end
 		if M.fontWidths then
 			local font = params.Font
-			return v2(M.measure(text, size, font and font.Weight and font.Weight.Name), size)
+			local weight = font and font.Weight and font.Weight.Name
+			-- (snapshots: the glyphs of each weight arrive a moment later, as they do in the game)
+			local thread = tostring(coroutine.running())
+			if M.glyphDelay and not M.glyphDelayed[thread] then
+				M.glyphDelayed[thread] = true
+				task.wait(M.glyphDelay)
+			end
+			return v2(M.measure(text, size, weight), size)
 		end
 		local width = 0
 		for i = 1, #text do

@@ -721,7 +721,9 @@ test("Yazı genişliği fontun kendi harf ölçüleriyle", function()
 	-- drawn at 10 px (9 -> 10): S = 0.68, a v e d = 0.55 each, per px
 	local want = (0.68 + 4 * 0.55) * 10
 	check("Saved: gerçek font genişliği (büyük harf daha geniş)", measured and math.abs(measured - want) < 0.01, tostring(measured) .. " / " .. want)
-	check("Util.textWidth onu kullanıyor", math.abs(Util.textWidth("Saved", 9, Enum.Font.GothamMedium) - (measured or 0)) < 0.01)
+	-- (rounded up, plus two pixels to spare: Roblox draws text on whole pixels, a little wider than the sum)
+	check("Util.textWidth onu kullanıyor (+2 px pay)", Util.textWidth("Saved", 9, Enum.Font.GothamMedium) == math.ceil(measured or 0) + 2)
+	check("boş yazı 0 genişlik", Util.textWidth("", 9, Enum.Font.GothamMedium) == 0)
 	check("boşluk da sayılıyor", Fonts.textWidth("a a", 12, Enum.Font.Gotham) > Fonts.textWidth("aa", 12, Enum.Font.Gotham))
 end)
 

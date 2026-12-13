@@ -253,6 +253,24 @@ def font_face():
 
 
 FONTS = None
+CUT = []
+SLACK = float(os.environ.get("CUT_SLACK", "2"))
+
+
+def find_cuts(n, path="", shown=True):
+    """Text the lib cuts short ("Refr…") although the words would fit if its box were measured with the real font."""
+    if n.get("Visible", True) is False or "_r" not in n: return
+    path = path + "/" + str(n.get("Name"))
+    if n.get("ClassName") in R.TEXT and n.get("TextTruncate") == "AtEnd" and not n.get("TextWrapped"):
+        text = R.plain(str(n.get("Text") or ""), n.get("RichText"))
+        if text.strip():
+            need = ubuntu_w(text, n.get("TextSize", 14), weight3(n))
+            have = n["_r"][2]
+            # (a label with less than a couple of pixels to spare is cut in the game: Roblox lays glyphs on whole
+            # pixels, a little wider than the measured sum)
+            if need > have - SLACK and have > 0 and len(text) < 60:
+                CUT.append((text, need, have, path))
+    for k in R.kids(n): find_cuts(k, path)
 
 
 def page_html(tree):
@@ -265,6 +283,7 @@ def page_html(tree):
     main = next((k for k in R.kids(tree) if k.get("Name") == "Window" and "_r" in k), None)
     x, y, w, h = main["_r"] if main else (0, 0, *R.VIEW)
     pad = 18
+    if main: find_cuts(main)
     out = Html()
     for k in R.kids(tree):
         if k.get("Name") in ("Window", "Dock"):
@@ -301,4 +320,7 @@ if __name__ == "__main__":
             tab.wait_for_timeout(80)
             tab.screenshot(path=f[:-5] + ".png")
             print("wrote", f[:-5] + ".png")
+            for text, need, have, path in CUT:
+                print("   cut: %-28r needs %.0f px, has %.0f   %s" % (text, need, have, path[-90:]))
+            CUT.clear()
         browser.close()
