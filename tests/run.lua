@@ -1339,7 +1339,7 @@ if SCENARIO == "map" then
 		list.cfg.OnJoin(servers[1], false)
 		local tp = mock.teleports[n0 + 1]
 		check("Join: seçilen sunucuya teleport", tp and tp.kind == "Instance" and tp.job == servers[1].id, tp and tp.job)
-		check("Random hop verilmiş", type(list.cfg.OnHop) == "function")
+		check("Hop verilmiş", type(list.cfg.OnHop) == "function")
 	end)
 
 	test("Staff alert ayarları sadece açıkken görünür", function()
