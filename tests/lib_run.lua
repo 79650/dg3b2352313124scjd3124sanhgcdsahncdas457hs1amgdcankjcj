@@ -1666,16 +1666,17 @@ test("Kenar çubuğu: sekmeler profil kartının üstünde biter, sığmazsa kay
 	W3:Destroy()
 end)
 
-test("Kart sekmeleri: başlıkta ok işaretine değmiyor, durum yazısı gelince başlığın altına iniyor", function()
+test("Kart sekmeleri: başlıkta ok işaretine değmiyor, durum yazısı sekmelerin solunda", function()
 	local card = Page:Card({ Title = "TabsCard" })
-	local tabs = card:Tabs({ "Auto", "Tasks" })
+	card:Tabs({ "Auto", "Tasks" })
 	local holder = card.titleLabel.Parent:FindFirstChild("Tabs")
 	check("başlıkta, okun solunda 4 px boşlukla", holder ~= nil and holder.Position.X.Offset == -(22 + 4), holder and holder.Position.X.Offset)
 	card:HeaderText({ Text = "Off" })
-	local moved = card.body:FindFirstChild("Tabs")
-	check("HeaderText gelince sekmeler kartın içinde, tam genişlik", moved ~= nil and moved.Size.X.Scale == 1 and moved.Auto.Size.X.Scale == 0.5,
-		moved and tostring(moved.Auto.Size))
-	check("sekmeler bölümlerinin üstünde", moved and moved.LayoutOrder < tabs.Auto.body.LayoutOrder)
+	local status = card.titleLabel.Parent:FindFirstChild("HeaderText")
+	local width = 0
+	for _, b in ipairs(holder:GetChildren()) do if b:IsA("TextButton") then width = width + b.Size.X.Offset + 4 end end
+	check("sekmeler başlıkta kaldı", holder.Parent == card.titleLabel.Parent)
+	check("durum yazısı sekmelerin 8 px solunda", status.Position.X.Offset == -(22 + 4 + (width - 4) + 8), status.Position.X.Offset)
 	local plain = Page:Card({ Title = "TabsBody" })
 	plain:Tabs({ "A", "B", "C" }, { Header = false })
 	check("Header = false: kartın içinde, üç eşit parça", plain.body:FindFirstChild("Tabs") ~= nil and math.abs(plain.body.Tabs.A.Size.X.Scale - 1 / 3) < 1e-6)
