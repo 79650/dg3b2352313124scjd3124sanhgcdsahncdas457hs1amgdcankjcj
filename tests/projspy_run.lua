@@ -19,6 +19,7 @@ mock.game.__p.JobId = "11111111-2222-3333-4444-555555555555"
 local me = mock.player("Me", V3(0, 5, 0), { silent = true })
 mock.PS.__p.LocalPlayer = me
 local folder = mock.folder("projectileparent", mock.WS)
+local enemy = mock.player("Enemy", V3(40, 5, 0), { silent = true })
 
 local ok, err = pcall(function() assert(loadfile(SPY))() end)
 check("yüklenirken hata yok", ok, tostring(err))
@@ -41,6 +42,9 @@ mock.advance(0.3)
 b2.slowdown.Value = 1
 b2.damage.Value = 40
 b2.Position = V3(30, 5, 0)
+-- elsewhere, while the projectile is out: a slowdown put on the enemy, its speed dropping
+mock.value("IntValue", "slowdown", 1, enemy.Character)
+enemy.Character.Humanoid.WalkSpeed = 4
 mock.advance(0.2)
 b1:Destroy()
 mock.advance(1.5)
@@ -52,14 +56,16 @@ local text = mock.clipboard or ""
 check("F8 kopyaladı", #text > 0)
 check("isim ve sınıf yazıldı", text:find("Fireball [Part]", 1, true) ~= nil, text)
 check("value'lar yazıldı", text:find('Value = "Me"', 1, true) ~= nil and text:find("Value = 25", 1, true) ~= nil, text)
-check("aynı tür bir kez, sayıldı", select(2, text:gsub("=====", "")) == 1 and text:find("×2", 1, true) ~= nil, text)
+check("aynı tür bir kez, sayıldı", select(2, text:gsub("===== #", "")) == 1 and text:find("x2", 1, true) ~= nil, text)
 check("en yakın oyuncu", text:find("near Me", 1, true) ~= nil, text)
 check("sonradan eklenen yazıldı", text:find("Sparks [ParticleEmitter]", 1, true) ~= nil, text)
 check("ne kadar kaldığı", text:find("stays", 1, true) ~= nil, text)
-check("hayatı: value değişimi", text:find("value damage: 25 → 40", 1, true) ~= nil, text)
-check("hayatı: sonradan eklenen slowdown ve değişimi", text:find("added slowdown [IntValue]", 1, true) ~= nil and text:find("value slowdown: 0 → 1", 1, true) ~= nil, text)
+check("hayatı: value değişimi", text:find("value damage: 25 -> 40", 1, true) ~= nil, text)
+check("hayatı: sonradan eklenen slowdown ve değişimi", text:find("added slowdown [IntValue]", 1, true) ~= nil and text:find("value slowdown: 0 -> 1", 1, true) ~= nil, text)
 check("hayatı: hareket", text:find("moved to (30.00, 5.00, 0.00)", 1, true) ~= nil, text)
 check("hayatı: gitti", text:find("gone (lived", 1, true) ~= nil, text)
+check("başka yerde: düşmana eklenen slowdown", text:find("added [Enemy] slowdown [IntValue]  Value = 1", 1, true) ~= nil, text)
+check("başka yerde: hız düştü", text:find("[Enemy] Humanoid.WalkSpeed: 16 -> 4", 1, true) ~= nil, text)
 check("dosyaya kaydedildi", (mock.files["QustahSpy/projectiles.txt"] or ""):find("Fireball", 1, true) ~= nil)
 
 UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.F7, UserInputType = Enum.UserInputType.Keyboard }, false)
