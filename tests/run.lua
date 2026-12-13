@@ -191,7 +191,7 @@ if SCENARIO == "map" then
 				"Disable in combat", "Unbreakable blocks", "NPC Kill Aura", "Scroll snipe", "Teleport to spawn after", "Anti FreeFall", "Anti Mode Fly",
 				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
-			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Change animation", "Buy style", "Refresh lists", "Show code names",
+			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Buy style", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
@@ -862,9 +862,14 @@ if SCENARIO == "map" then
 		local items = table.concat(dd.Items or {}, ",")
 		check("Element listesinde gerçek isimler", items:find("Fire Release", 1, true) ~= nil and items:find("fire,", 1, true) == nil, items)
 		W:SetFlag("ld_elem", "Lightning Release")
-		local slotBtn
-		for _, e in ipairs(L.elements) do if e.Title == "Slot 3" and e.card and e.card.parentCard and e.card.parentCard.Title == "Element" then slotBtn = e end end
-		slotBtn:Press()
+		local function inChanger(e) return e.card and rawget(e.card, "Title") == "Changer" end
+		local slotSeg, apply
+		for _, e in ipairs(L.elements) do
+			if inChanger(e) and e.Title == "Slot" then slotSeg = e end
+			if inChanger(e) and e.Title == "Apply" then apply = e end
+		end
+		slotSeg:Set("3")
+		apply:Press()
 		check("seçilen gerçek isim kod adıyla yazıldı", statz.main.element3.Value == "lightning", tostring(statz.main.element3.Value))
 		local bl = table.concat(L.flag("ld_bl").Items or {}, ",")
 		check("REALNAME'i olmayan kod adıyla kalıyor", bl:find("sengoku", 1, true) ~= nil and bl:find("Senko Bloodline", 1, true) ~= nil, bl)
