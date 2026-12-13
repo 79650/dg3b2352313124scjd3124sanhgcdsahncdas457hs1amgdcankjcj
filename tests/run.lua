@@ -875,6 +875,26 @@ if SCENARIO == "map" then
 		check("REALNAME'i olmayan kod adıyla kalıyor", bl:find("sengoku", 1, true) ~= nil and bl:find("Senko Bloodline", 1, true) ~= nil, bl)
 	end)
 
+	test("RC Shop Current: 4 featured + 3 limited satır, değişen satır vurgulu", function()
+		local four = mock.folder("4hourshop", WS)
+		for i = 1, 4 do mock.value("StringValue", "item" .. i, "cloak" .. i, four) end
+		local genkai = mock.folder("RCGENKAI", WS)
+		for i = 1, 3 do mock.value("StringValue", "item" .. i, "gojo", genkai) end
+		local tbl
+		for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and rawget(e.card, "Title") == "Shop" then tbl = e end end
+		mock.advance(3.5)
+		check("7 satır", tbl and #(tbl.Items or {}) == 7, tbl and #(tbl.Items or {}))
+		check("ilk satır Featured 1", tbl.Items[1][1] == "Featured 1" and tbl.Items[1][2] == "cloak1", tbl.Items[1][2])
+		check("son satır Limited 3", tbl.Items[7][1] == "Limited 3")
+		four.item2.Value = "cloak99"
+		mock.advance(3.5)
+		check("değişen satır accent", tbl.cfg.RowColor(tbl.Items[2], 2) == "accent")
+		check("değişmeyen satır normal", tbl.cfg.RowColor(tbl.Items[1], 1) == nil)
+		mock.advance(5)
+		check("vurgu birkaç sn sonra gidiyor", tbl.cfg.RowColor(tbl.Items[2], 2) == nil)
+		four:Destroy() genkai:Destroy()
+	end)
+
 	----- Boss farm + safe spot -----
 	local bdm = mock.folder("bossdropmission", WS)
 	local bmissions = mock.folder("missions", bdm)
