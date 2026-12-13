@@ -1719,6 +1719,23 @@ test("HeaderButton Cooldown: bekleme bitene kadar tıklama yok", function()
 	check("bekleme bitince yine çalışıyor", runs == 2, runs)
 end)
 
+test("HeaderButton Hold: basılı tutunca çalışıyor, erken bırakınca iptal", function()
+	local card = Page:Card({ Title = "Hold" })
+	local runs = 0
+	local row = card:HeaderButton({ Title = "Refresh", Hold = 1, Callback = function() runs = runs + 1 end }).Row
+	local press = { UserInputType = Enum.UserInputType.MouseButton1 }
+	row.Activated:Fire()
+	check("tek tık çalıştırmıyor", runs == 0, runs)
+	row.InputBegan:Fire(press)
+	mock.advance(0.5)
+	row.InputEnded:Fire(press)
+	mock.advance(1)
+	check("erken bırakınca çalışmadı", runs == 0, runs)
+	row.InputBegan:Fire(press)
+	mock.advance(1.1)
+	check("1 sn tutunca çalıştı", runs == 1, runs)
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
