@@ -1393,7 +1393,7 @@ if SCENARIO == "map" then
 		end
 		mock.advance(1)
 		for _, t in ipairs({ "Auto Farm", "Progression", "Mentor", "Auto daily" }) do
-			check(t .. ": başlıkta durum var, kapalıyken Off", head(t) ~= nil and head(t).Value == "Off", head(t) and tostring(head(t).Value))
+			check(t .. ": başlıkta durum yeri var, kapalıyken boş", head(t) ~= nil and head(t).Value == "", head(t) and tostring(head(t).Value))
 		end
 		check("Dashboard: Auto Farm / Mentor / Daily modülleri Off", L.modules["Auto Farm"] == "Off" and L.modules.Mentor == "Off" and L.modules.Daily == "Off",
 			tostring(L.modules["Auto Farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
@@ -1403,7 +1403,7 @@ if SCENARIO == "map" then
 			and rawget(head("Progression").card, "Dot") == "success", tostring(head("Progression").Value))
 		W:SetFlag("rank_on", false)
 		mock.advance(1)
-		check("Progression: kapanınca Off, nokta normal", head("Progression").Value == "Off" and rawget(head("Progression").card, "Dot") == nil,
+		check("Progression: kapanınca boş, nokta normal", head("Progression").Value == "" and rawget(head("Progression").card, "Dot") == nil,
 			tostring(head("Progression").Value) .. " " .. tostring(rawget(head("Progression").card, "Dot")))
 		W:SetFlag("dl_tree", true)
 		mock.advance(2.5)
