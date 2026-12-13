@@ -1736,6 +1736,29 @@ test("HeaderButton Hold: basılı tutunca çalışıyor, erken bırakınca iptal
 	check("1 sn tutunca çalıştı", runs == 1, runs)
 end)
 
+test("Slots: kutular şu anki değeri gösteriyor, tık Callback + yeniden okuma", function()
+	local card = Page:Card({ Title = "Slt" })
+	local store, clicked = { "Fire", "" }, nil
+	local slots = card:Slots({ Count = 2, Get = function(i) return store[i] end, Callback = function(i) clicked = i store[i] = "Wind" end })
+	local holder = card.body:FindFirstChild("Slots")
+	check("2 kutu", holder:FindFirstChild("Slot1") ~= nil and holder:FindFirstChild("Slot2") ~= nil)
+	check("dolu slot adı", holder.Slot1.Value.Text == "Fire")
+	check("boş slot Empty", holder.Slot2.Value.Text == "Empty" and slots:Get(2) == nil)
+	holder.Slot2.Activated:Fire()
+	check("tık o slotun numarasıyla", clicked == 2, clicked)
+	check("tıktan sonra yeniden okundu", holder.Slot2.Value.Text == "Wind")
+	local named = card:Slots({ Count = 1, Titles = { "Equipped" }, Values = { "flame" } })
+	check("Titles başlığı", named and card.body:GetChildren()[#card.body:GetChildren()].Slot1.Title.Text == "EQUIPPED")
+end)
+
+test("ItemList Icon = false: ikon kutusu yok", function()
+	local card = Page:Card({ Title = "Il" })
+	card:ItemList({ Items = { { Title = "Fire", Desc = "fire" } }, Icon = false, Search = false })
+	local found = false
+	for _, d in ipairs(card.body:GetDescendants()) do if d.Name == "IconBox" then found = true end end
+	check("IconBox yok", not found)
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
