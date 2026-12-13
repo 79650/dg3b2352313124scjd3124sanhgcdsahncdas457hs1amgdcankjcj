@@ -981,9 +981,15 @@ if SCENARIO == "map" then
 		guide:Destroy() log1:Destroy() log2:Destroy()
 		mock.advance(0.5)
 		check("giden NPC listeden çıktı", not titles():find("Ramen Guy", 1, true), titles())
+		local bossMission = mock.folder("Ryuji Kenichi", bmissions, "Model")
+		local giver = mock.folder("missiongiver", bossMission, "Model")
+		mock.part("HumanoidRootPart", V3(400, 5, 400), giver)
+		mock.advance(3.5)
+		check("boss görevi NPC'lerde '... Mission' diye", titles():find("Ryuji Kenichi Mission", 1, true) ~= nil, titles())
+		bossMission:Destroy()
 		-- Spots tab: duel pads, boss missions, the wanted board and spawn points that are on the map now
 		local spots
-		for _, e in ipairs(L.elements) do if e.Kind == "LocationList" and rawget(e, "cfg").Placeholder == "Search duels, bosses, spawns…" then spots = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "LocationList" and rawget(e, "cfg").Placeholder == "Search duels, spawns…" then spots = e end end
 		check("Spots listesi var", spots ~= nil)
 		local map2 = mock.folder("map2", WS)
 		local duel = mock.folder("duel", map2)
