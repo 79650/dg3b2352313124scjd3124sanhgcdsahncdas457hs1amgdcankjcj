@@ -1693,6 +1693,20 @@ test("Divider başlığı: genişlik yazıya göre, çizgi yazının sağında",
 	check("çizgi başlığın 6 px sağında", holder.Line.Position.X.Offset == width + 6)
 end)
 
+test("HeaderButton yazısı kesilmiyor: oyunda çizilen genişliğe (TextBounds) göre büyüyor", function()
+	local card = Page:Card({ Title = "Hdr" })
+	local button = card:HeaderButton({ Title = "Refresh" })
+	local row = button.Row
+	local caption = row:FindFirstChild("Title")
+	check("yazı kısaltılmıyor", caption.TextTruncate == Enum.TextTruncate.None)
+	check("buton taşanı kırpıyor", row.ClipsDescendants == true)
+	local drawn = math.ceil(caption.TextBounds.X) + 2
+	check("buton çizilen yazı + 16 px", row.Size.X.Offset >= drawn + 16, row.Size.X.Offset .. " / " .. drawn)
+	button:SetTitle("Refresh servers")
+	caption:GetPropertyChangedSignal("TextBounds"):Fire()
+	check("yeni başlıkla yine sığıyor", row.Size.X.Offset >= math.ceil(caption.TextBounds.X) + 18, row.Size.X.Offset)
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
