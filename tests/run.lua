@@ -158,8 +158,13 @@ if SCENARIO == "nofiles" then
 		for _, e in ipairs(L.elements) do if e.Kind == "Notice" and e.card and e.card.Title == "Preview" then notice = e end end
 		check("ESP önizlemesinde uyarı", notice ~= nil and tostring(notice.cfg.Title):find("could not be loaded") ~= nil)
 		check("ESP ayarları yine var (config bozulmaz)", L.flag("esp_enabled") ~= nil and L.flag("esp_hpcolors") ~= nil)
-		local loc = L.card("Player", "Locations")
-		check("Locations kartı veri yok diyor (sayfa boş kalmaz)", loc ~= nil and tostring(rawget(loc, "cfg").Desc):find("No saved places") ~= nil)
+		local said = false
+		for _, e in ipairs(L.elements) do
+			local c = rawget(e, "cfg")
+			local text = type(c) == "table" and (c.Title or c[1]) or c
+			if e.Kind == "Label" and tostring(text):find("No saved places") then said = true end
+		end
+		check("Locations kartı var, Places veri yok diyor", L.card("Player", "Locations") ~= nil and said)
 		W:SetFlag("esp_enabled", true)
 		mock.advance(1)
 		check("ESP açıkken kare hatasız", #mock.errors == 0, mock.errors[1])
@@ -952,6 +957,54 @@ if SCENARIO == "map" then
 			if c and rawget(c, "page") and c.page and c.page.Title == "Teleports" then cards[rawget(c, "Title") or "?"] = true end
 		end
 		check("Quick kartı yok", not cards.Quick)
+		-- NPCs tab: everything in workspace.npc, named by npctype, kept up to date
+		local npcList
+		for _, e in ipairs(L.elements) do if e.Kind == "LocationList" and rawget(e, "cfg").Placeholder == "Search NPCs" then npcList = e end end
+		check("NPC listesi var", npcList ~= nil)
+		local function titles()
+			local out = {}
+			for _, it in ipairs(npcList and npcList.Items or {}) do out[#out + 1] = it.Title end
+			return table.concat(out, ",")
+		end
+		local guide = mock.character("npc1", V3(300, 5, 300), npcFolder)
+		mock.value("StringValue", "npctype", "Ramen Guy", guide)
+		local log1 = mock.character("logtraining", V3(320, 5, 300), npcFolder)
+		local log2 = mock.character("logtraining", V3(340, 5, 300), npcFolder)
+		mock.advance(0.5)
+		local now = titles()
+		check("npctype adı görünüyor", now:find("Ramen Guy", 1, true) ~= nil, now)
+		check("aynı isimden ikisi numaralı", now:find("logtraining,logtraining 2", 1, true) ~= nil, now)
+		local item
+		for _, it in ipairs(npcList.Items) do if it.Title == "Ramen Guy" then item = it end end
+		npcList.cfg.Callback(item)
+		check("NPC'ye ışınladı", (me.Character.HumanoidRootPart.Position - V3(300, 5, 300)).Magnitude < 10, tostring(me.Character.HumanoidRootPart.Position))
+		guide:Destroy() log1:Destroy() log2:Destroy()
+		mock.advance(0.5)
+		check("giden NPC listeden çıktı", not titles():find("Ramen Guy", 1, true), titles())
+		-- Spots tab: duel pads, boss missions, the wanted board and spawn points that are on the map now
+		local spots
+		for _, e in ipairs(L.elements) do if e.Kind == "LocationList" and rawget(e, "cfg").Placeholder == "Search duels, bosses, spawns…" then spots = e end end
+		check("Spots listesi var", spots ~= nil)
+		local map2 = mock.folder("map2", WS)
+		local duel = mock.folder("duel", map2)
+		local arena = mock.folder("1v1s", duel, "Model")
+		mock.part("pad1", V3(50, 3, 0), arena)
+		mock.part("pad2", V3(60, 3, 0), arena)
+		local sp = mock.folder("spawns", WS)
+		mock.part("SpawnA", V3(0, 3, 90), sp)
+		local wanted = mock.folder("WANTED", WS)
+		local board = mock.folder("Model", wanted, "Model")
+		mock.part("Board", V3(5, 3, 5), board)
+		mock.advance(3.5)
+		local list = {}
+		for _, it in ipairs(spots.Items or {}) do list[#list + 1] = it.Title end
+		local joined = table.concat(list, ",")
+		check("duel padleri", joined:find("Duel · 1v1s pad1", 1, true) and joined:find("Duel · 1v1s pad2", 1, true), joined)
+		check("spawn noktası", joined:find("Spawn · SpawnA", 1, true) ~= nil, joined)
+		check("wanted", joined:find("Wanted", 1, true) ~= nil, joined)
+		for _, it in ipairs(spots.Items) do if it.Title == "Duel · 1v1s pad2" then spots.cfg.Callback(it) end end
+		check("pad2'ye ışınladı", (me.Character.HumanoidRootPart.Position - V3(60, 6, 0)).Magnitude < 1, tostring(me.Character.HumanoidRootPart.Position))
+		map2:Destroy() sp:Destroy() wanted:Destroy()
 		check("My Home dışında AFK kartı yok", L.find("Bed", "Button") == nil)
 	end)
 

@@ -1759,6 +1759,21 @@ test("ItemList Icon = false: ikon kutusu yok", function()
 	check("IconBox yok", not found)
 end)
 
+test("LocationList: Position fonksiyon olabilir, SetItems listeyi değiştirir", function()
+	local card = Page:Card({ Title = "Loc" })
+	local pos, picked = Vector3.new(0, 0, 100), nil
+	local list = card:LocationList({ Items = { { Title = "A", Position = function() return pos end } }, Icon = false,
+		Origin = function() return Vector3.new(0, 0, 0) end, Callback = function(item) picked = item end })
+	local function descOf(title)
+		for _, d in ipairs(card.body:GetDescendants()) do
+			if d.Name == title and d:FindFirstChild("Desc") then return d.Desc.Text end
+		end
+	end
+	check("fonksiyonlu konumdan mesafe", descOf("A") == "100 studs", descOf("A"))
+	list:SetItems({ { Title = "B", Position = Vector3.new(0, 0, 5) } })
+	check("SetItems sonrası yeni satır", descOf("B") == "5 studs" and descOf("A") == nil, tostring(descOf("B")))
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
