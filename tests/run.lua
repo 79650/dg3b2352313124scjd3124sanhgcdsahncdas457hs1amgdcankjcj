@@ -995,13 +995,14 @@ if SCENARIO == "map" then
 		local wanted = mock.folder("WANTED", WS)
 		local board = mock.folder("Model", wanted, "Model")
 		mock.part("Board", V3(5, 3, 5), board)
+		mock.part("Sign", V3(7, 3, 5), wanted)                  -- (another part of the same board)
 		mock.advance(3.5)
 		local list = {}
 		for _, it in ipairs(spots.Items or {}) do list[#list + 1] = it.Title end
 		local joined = table.concat(list, ",")
 		check("duel padleri", joined:find("Duel · 1v1s pad1", 1, true) and joined:find("Duel · 1v1s pad2", 1, true), joined)
 		check("spawn noktası", joined:find("Spawn · SpawnA", 1, true) ~= nil, joined)
-		check("wanted", joined:find("Wanted", 1, true) ~= nil, joined)
+		check("wanted tek satır", joined:find("Wanted", 1, true) ~= nil and joined:find("Wanted 2", 1, true) == nil, joined)
 		for _, it in ipairs(spots.Items) do if it.Title == "Duel · 1v1s pad2" then spots.cfg.Callback(it) end end
 		check("pad2'ye ışınladı", (me.Character.HumanoidRootPart.Position - V3(60, 6, 0)).Magnitude < 1, tostring(me.Character.HumanoidRootPart.Position))
 		map2:Destroy() sp:Destroy() wanted:Destroy()
