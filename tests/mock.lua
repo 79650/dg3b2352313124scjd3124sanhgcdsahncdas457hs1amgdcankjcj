@@ -465,6 +465,8 @@ InstMT.__newindex = function(o, k, v)
 			if old.__sig.ChildRemoved then old.__sig.ChildRemoved:Fire(o) end
 		end
 		rawset(o, "__parent", v)
+		-- (AncestryChanged: the object itself and everything inside it hear (object, new parent))
+		for _, d in ipairs(subtree()) do if d.__sig.AncestryChanged then d.__sig.AncestryChanged:Fire(o, v) end end
 		if v then
 			v.__kids[#v.__kids + 1] = o
 			if v.__sig.ChildAdded then v.__sig.ChildAdded:Fire(o) end

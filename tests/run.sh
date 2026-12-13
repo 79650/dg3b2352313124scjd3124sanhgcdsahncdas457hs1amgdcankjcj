@@ -39,6 +39,11 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
   export LIB_ROOT="$(cd "$(dirname "$LIB_SRC")/../.." && pwd)" # (the repo: fonts and icon sheets are served from it)
   texlua "$HERE/lib_run.lua" "$TMP/lib53.lua" "$TMP/esp53.lua" || status=1
   python3 "$HERE/icons_check.py" "$HUB_SRC" "$LIB_ROOT/qustah-ui-lib" || status=1
+  PSPY_SRC="$(dirname "$MG_SRC")/QustahProjectileSpy.lua"
+  if [ -f "$PSPY_SRC" ]; then
+    convert "$PSPY_SRC" "$TMP/pspy53.lua"
+    texlua "$HERE/projspy_run.lua" "$TMP/pspy53.lua" || status=1
+  fi
   SPY_SRC="$(dirname "$MG_SRC")/QustahSpy.lua"
   if [ -f "$SPY_SRC" ]; then
     convert "$SPY_SRC" "$TMP/spy53.lua"
