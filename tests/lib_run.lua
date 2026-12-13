@@ -1365,10 +1365,10 @@ test("Menü kapalıyken tuşla açılan toggle pill gösteriyor", function()
 	hitbox:_onBind()
 	mock.advance(0.2)
 	local pill = W._keyPillFrame
-	check("menü kapalıyken pill: isim ve OFF", pill and pill.Visible and pill.Title.Text == "Hitbox" and pill.Badge.State.Text == "OFF")
+	check("menü kapalıyken pill: isim, kapalıyken rozet yok (OFF yazmıyor)", pill and pill.Visible and pill.Title.Text == "Hitbox" and pill.Badge.Visible == false)
 	hitbox:_onBind()
 	mock.advance(0.2)
-	check("tekrar basınca ON, nokta live renginde", pill.Badge.State.Text == "ON" and pill.Dot.BackgroundColor3 == Lib.Theme.get("live"))
+	check("tekrar basınca ON, nokta live renginde", pill.Badge.Visible and pill.Badge.State.Text == "ON" and pill.Dot.BackgroundColor3 == Lib.Theme.get("live"))
 	local round = pill:FindFirstChildWhichIsA("UICorner")
 	Lib.Util.setRoundness("Sharp")
 	local sharp = round.CornerRadius.Offset
