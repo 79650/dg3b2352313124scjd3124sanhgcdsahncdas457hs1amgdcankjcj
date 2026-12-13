@@ -36,6 +36,11 @@ mock.advance(0.3)
 local b2 = shoot(6)
 mock.advance(0.3)
 local fx = mock.newInstance("ParticleEmitter") fx.__p.Name = "Sparks" fx.Parent = b1
+mock.value("IntValue", "slowdown", 0, b2)
+mock.advance(0.3)
+b2.slowdown.Value = 1
+b2.damage.Value = 40
+b2.Position = V3(30, 5, 0)
 mock.advance(0.2)
 b1:Destroy()
 mock.advance(1.5)
@@ -51,6 +56,10 @@ check("aynı tür bir kez, sayıldı", select(2, text:gsub("=====", "")) == 1 an
 check("en yakın oyuncu", text:find("near Me", 1, true) ~= nil, text)
 check("sonradan eklenen yazıldı", text:find("Sparks [ParticleEmitter]", 1, true) ~= nil, text)
 check("ne kadar kaldığı", text:find("stays", 1, true) ~= nil, text)
+check("hayatı: value değişimi", text:find("value damage: 25 → 40", 1, true) ~= nil, text)
+check("hayatı: sonradan eklenen slowdown ve değişimi", text:find("added slowdown [IntValue]", 1, true) ~= nil and text:find("value slowdown: 0 → 1", 1, true) ~= nil, text)
+check("hayatı: hareket", text:find("moved to (30.00, 5.00, 0.00)", 1, true) ~= nil, text)
+check("hayatı: gitti", text:find("gone (lived", 1, true) ~= nil, text)
 check("dosyaya kaydedildi", (mock.files["QustahSpy/projectiles.txt"] or ""):find("Fireball", 1, true) ~= nil)
 
 UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.F7, UserInputType = Enum.UserInputType.Keyboard }, false)
