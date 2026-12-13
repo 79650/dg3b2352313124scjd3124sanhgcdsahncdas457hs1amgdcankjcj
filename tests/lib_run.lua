@@ -1707,6 +1707,18 @@ test("HeaderButton yazısı kesilmiyor: oyunda çizilen genişliğe (TextBounds)
 	check("yeni başlıkla yine sığıyor", row.Size.X.Offset >= math.ceil(caption.TextBounds.X) + 18, row.Size.X.Offset)
 end)
 
+test("HeaderButton Cooldown: bekleme bitene kadar tıklama yok", function()
+	local card = Page:Card({ Title = "Cd" })
+	local runs = 0
+	local button = card:HeaderButton({ Title = "Refresh", Cooldown = 1.5, Callback = function() runs = runs + 1 end })
+	button.Row.Activated:Fire()
+	button.Row.Activated:Fire()
+	check("ikinci hızlı tık sayılmadı", runs == 1, runs)
+	mock.advance(1.6)
+	button.Row.Activated:Fire()
+	check("bekleme bitince yine çalışıyor", runs == 2, runs)
+end)
+
 io.write(("[lib] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, r in ipairs(results.list) do
 	if not r.ok then io.write("  FAIL ", r.name, "\n         ", tostring(r.detail), "\n") end
