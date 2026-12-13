@@ -40,6 +40,7 @@ mock.advance(0.2)
 b1:Destroy()
 mock.advance(1.5)
 
+check("F8'e basmadan panoya kendisi koydu", (mock.clipboard or ""):find("Fireball [Part]", 1, true) ~= nil, tostring(mock.clipboard))
 local UIS = game:GetService("UserInputService")
 UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.F8, UserInputType = Enum.UserInputType.Keyboard }, false)
 local text = mock.clipboard or ""
