@@ -198,7 +198,7 @@ if SCENARIO == "map" then
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
-				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Custom color", "Filled", "Origin",
+				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
@@ -428,8 +428,8 @@ if SCENARIO == "map" then
 		local sw
 		for _, e in ipairs(L.elements) do if e.Kind == "Swatches" and e.card and (e.card.Title == "FOV" or e.card.Title == "Circle") then sw = e end end
 		check("FOV renk noktaları yok", sw == nil)
-		local pk = L.find("Custom color", "ColorPicker")
-		check("Custom color picker var", pk ~= nil)
+		local pk = L.find("FOV color", "ColorPicker")
+		check("FOV color picker var", pk ~= nil)
 		if pk and pk.Set then
 			pk:Set(Color3.new(1, 0, 0))
 			local c = L.Flags.fov_color
