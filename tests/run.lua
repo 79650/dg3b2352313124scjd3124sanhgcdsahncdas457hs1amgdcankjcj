@@ -198,7 +198,7 @@ if SCENARIO == "map" then
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
-				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
+				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Custom color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
@@ -424,14 +424,16 @@ if SCENARIO == "map" then
 			added[1] and tostring(added[1].Title) or ("hiç eklenmedi, " .. tostring(#added)))
 	end)
 
-	test("FOV renk noktaları", function()
+	test("FOV rengi: sadece Style'daki custom picker", function()
 		local sw
 		for _, e in ipairs(L.elements) do if e.Kind == "Swatches" and e.card and (e.card.Title == "FOV" or e.card.Title == "Circle") then sw = e end end
-		check("FOV renk noktaları var", sw ~= nil)
-		if sw then
-			sw:Set(Color3.new(1, 0, 0))
+		check("FOV renk noktaları yok", sw == nil)
+		local pk = L.find("Custom color", "ColorPicker")
+		check("Custom color picker var", pk ~= nil)
+		if pk and pk.Set then
+			pk:Set(Color3.new(1, 0, 0))
 			local c = L.Flags.fov_color
-			check("nokta seçince FOV rengi değişti", c and c.R == 1 and c.G == 0)
+			check("picker FOV rengini değiştiriyor", c and c.R == 1 and c.G == 0)
 		end
 		mock.frame()
 	end)
