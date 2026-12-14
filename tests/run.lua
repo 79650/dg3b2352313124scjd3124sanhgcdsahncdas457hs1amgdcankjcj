@@ -37,6 +37,12 @@ if os.getenv("SNAP_DIR") then
 	getcustomasset = function(path) return "rbxasset://custom/" .. path end
 	local f = assert(io.open(os.getenv("LIB53")))
 	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
+	-- SNAP_INVIEW=1: every panel counts as on screen (the mock has no real layout), so panels that update only
+	-- while visible fill in before the dump
+	if os.getenv("SNAP_INVIEW") then
+		mock.httpRoutes["qustah-ui-lib.lua"] = "local __lib = (function(...)\n" .. mock.httpRoutes["qustah-ui-lib.lua"]
+			.. "\nend)(...)\nif type(__lib) == 'table' and __lib.Util then __lib.Util.inView = function() return true end end\nreturn __lib"
+	end
 	f:close()
 end
 -- Auto Spin RELL raw: the tests use the real file from the repo (converted to Lua 5.3)
@@ -125,6 +131,11 @@ local loadErrs = #mock.errors
 task.spawn(chunk, "", src)
 mock.advance(2)
 if os.getenv("SNAP_DIR") then
+	-- SNAP_PREP=file.lua: fills the game with example data before the pages are dumped (file gets mock, me, statz)
+	if os.getenv("SNAP_PREP") then
+		assert(loadfile(os.getenv("SNAP_PREP")))(mock, me, statz)
+		mock.advance(2)
+	end
 	for i = 1, math.min(5, #mock.errors) do io.stderr:write("thread error: " .. mock.errors[i]:sub(1, 400) .. "\n") end
 	assert(loadfile(HERE .. "ui_snap.lua"))(mock, os.getenv("SNAP_DIR"))
 	for i = 1, math.min(5, #mock.errors) do io.stderr:write("error: " .. mock.errors[i]:sub(1, 400) .. "\n") end

@@ -94,6 +94,8 @@ for _, tab in ipairs(window.Tabs) do
 		if #tab.Pages > 1 then
 			for _, page in ipairs(tab.Pages) do
 				page:Select()
+				-- SNAP_WAIT=seconds: lets the page's own updates (that run only while it is on screen) fill it first
+				if tonumber(os.getenv("SNAP_WAIT") or "") then mock.advance(tonumber(os.getenv("SNAP_WAIT"))) end
 				save(tab.Title .. "-" .. page.Name)
 			end
 		else
