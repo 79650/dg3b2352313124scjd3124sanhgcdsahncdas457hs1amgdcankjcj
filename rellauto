@@ -1,10 +1,10 @@
 -- Qustah Auto Spin RELL Bloodline
 -- the raw link of this script: queued with queue_on_teleport before every rollback, so it starts again by itself
 -- after the rejoin (no autoexec needed)
-local SCRIPT_URL = "https://raw.githubusercontent.com/79650/dg3b2352313124scjd3124sanhgcdsahncdas457hs1amgdcankjcj/refs/heads/main/rellauto"
+local scriptUrl = "https://raw.githubusercontent.com/79650/dg3b2352313124scjd3124sanhgcdsahncdas457hs1amgdcankjcj/refs/heads/main/rellauto"
 -- Qustah hub ile ortak durum: hub'daki Stop / Spin delay / Re-run after rejoin buradan okunur
-local ENV = (getgenv and getgenv()) or _G
-local STOP_FILE = "QustahShindoRELL.stop"                -- bu dosya varsa sıradaki rejoin'de script açılmaz
+local env = (getgenv and getgenv()) or _G
+local stopFile = "QustahShindoRELL.stop"                -- bu dosya varsa sıradaki rejoin'de script açılmaz
 
 if game.GameId == 1511883870 then
 	repeat wait() until game:IsLoaded()
@@ -20,10 +20,10 @@ if game.GameId == 1511883870 then
 	end
 	
 	if game.PlaceId == 4616652839 then
-		if ENV.RELLStop then pcall(ENV.RELLStop) end        -- iki kez çalıştırılırsa eskisini durdur (spin döngüleri üst üste binmesin)
-		if ENV.RELL_BOOT_CANCEL then return end
-		pcall(function() if isfile and isfile(STOP_FILE) and delfile then delfile(STOP_FILE) end end)   -- bilerek açıldı
-		ENV.RELL_STOP = false
+		if env.RELLStop then pcall(env.RELLStop) end        -- iki kez çalıştırılırsa eskisini durdur (spin döngüleri üst üste binmesin)
+		if env.RELL_BOOT_CANCEL then return end
+		pcall(function() if isfile and isfile(stopFile) and delfile then delfile(stopFile) end end)   -- bilerek açıldı
+		env.RELL_STOP = false
 		local stopped = false
 		local conns = {}
 		local function onStep(fn)                              -- Stop'a basınca hepsi kopar
@@ -33,18 +33,18 @@ if game.GameId == 1511883870 then
 		end
 		local cam = game.Workspace:WaitForChild("Camera", 15)
 		if cam then cam:WaitForChild("startup", 15) end
-		if ENV.RELL_BOOT_CANCEL then return end
-		ENV.RELL_RUNNING = true
+		if env.RELL_BOOT_CANCEL then return end
+		env.RELL_RUNNING = true
 		local spins = player.statz.spins.Value
 
 		--status (and the rollback's queue_on_teleport): spins used this session, and in total over every rollback (kept in Qustah/rellauto.json)
 		local HttpService = game:GetService("HttpService")
-		local STATS_FILE = "Qustah/rellauto.json"
+		local statsFile = "Qustah/rellauto.json"
 		local startSpins = player.statz.spins.Value
 		local stats = { total = 0, rollbacks = 0 }
 		pcall(function()
-			if isfile and isfile(STATS_FILE) then
-				local saved = HttpService:JSONDecode(readfile(STATS_FILE))
+			if isfile and isfile(statsFile) then
+				local saved = HttpService:JSONDecode(readfile(statsFile))
 				stats.total = tonumber(saved.total) or 0
 				stats.rollbacks = tonumber(saved.rollbacks) or 0
 			end
@@ -52,7 +52,7 @@ if game.GameId == 1511883870 then
 		local function saveStats()
 			pcall(function()
 				if isfolder and not isfolder("Qustah") then makefolder("Qustah") end
-				writefile(STATS_FILE, HttpService:JSONEncode(stats))
+				writefile(statsFile, HttpService:JSONEncode(stats))
 			end)
 		end
 		local function usedThisSession()
@@ -65,8 +65,8 @@ if game.GameId == 1511883870 then
 			rolledBack = true
 			-- this script again in the next server (the rejoin)
 			local queue = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-			if queue and not stopped and not ENV.RELL_NOQUEUE then
-				pcall(queue, "if isfile and isfile('" .. STOP_FILE .. "') then return end\nloadstring(game:HttpGet('" .. SCRIPT_URL .. "', true))()")
+			if queue and not stopped and not env.RELL_NOQUEUE then
+				pcall(queue, "if isfile and isfile('" .. stopFile .. "') then return end\nloadstring(game:HttpGet('" .. scriptUrl .. "?t=' .. os.time(), true))()")
 			end
 			stats.total = stats.total + usedThisSession()
 			stats.rollbacks = stats.rollbacks + 1
@@ -84,7 +84,7 @@ if game.GameId == 1511883870 then
 				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 					player.startevent:FireServer("spin", "kg1")
 					print("Rolled: " .. kgvalue1)
-					wait(ENV.RELL_DELAY or 1)
+					wait(env.RELL_DELAY or 1)
 					kgvalue1 = player.statz.main.kg1.Value
 					kgvalue2 = player.statz.main.kg2.Value
 					kgvalue3 = player.statz.main.kg3.Value
@@ -115,7 +115,7 @@ if game.GameId == 1511883870 then
 				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 					player.startevent:FireServer("spin", "kg2")
 					print("Rolled: " .. kgvalue2)
-					wait(ENV.RELL_DELAY or 1)
+					wait(env.RELL_DELAY or 1)
 					kgvalue1 = player.statz.main.kg1.Value
 					kgvalue2 = player.statz.main.kg2.Value
 					kgvalue3 = player.statz.main.kg3.Value
@@ -147,7 +147,7 @@ if game.GameId == 1511883870 then
 					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 						player.startevent:FireServer("spin", "kg3")
 						print("Rolled: " .. kgvalue3)
-						wait(ENV.RELL_DELAY or 1)
+						wait(env.RELL_DELAY or 1)
 						kgvalue1 = player.statz.main.kg1.Value
 						kgvalue2 = player.statz.main.kg2.Value
 						kgvalue3 = player.statz.main.kg3.Value
@@ -180,7 +180,7 @@ if game.GameId == 1511883870 then
 					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 						player.startevent:FireServer("spin", "kg4")
 						print("Rolled: " .. kgvalue4)
-						wait(ENV.RELL_DELAY or 1)
+						wait(env.RELL_DELAY or 1)
 						kgvalue1 = player.statz.main.kg1.Value
 						kgvalue2 = player.statz.main.kg2.Value
 						kgvalue3 = player.statz.main.kg3.Value
@@ -206,12 +206,12 @@ if game.GameId == 1511883870 then
 		ScreenGui.Name = "QustahRELL"                          -- hub'daki Stop bu isimle bulur
 		ScreenGui.ResetOnSpawn = false
 		ScreenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
-		ENV.RELLStop = function()                              -- hub'daki Stop butonu da bunu çağırır
+		env.RELLStop = function()                              -- hub'daki Stop butonu da bunu çağırır
 			if stopped then return end
 			stopped = true
-			ENV.RELL_RUNNING, ENV.RELL_STOP, ENV.RELLStop = false, true, nil
+			env.RELL_RUNNING, env.RELL_STOP, env.RELLStop = false, true, nil
 			for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-			pcall(function() if writefile then writefile(STOP_FILE, "1") end end)
+			pcall(function() if writefile then writefile(stopFile, "1") end end)
 			pcall(function() ScreenGui:Destroy() end)
 		end
 		
@@ -229,33 +229,33 @@ if game.GameId == 1511883870 then
 		BLChangerMain.SliceCenter = Rect.new(12, 12, 13, 13)
 		BLChangerMain.Draggable = true
 		
-		local XL = Instance.new("ImageButton")
-		XL.Name = "XL"
-		XL.Parent = BLChangerMain
-		XL.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
-		XL.BackgroundTransparency = 1
-		XL.Position = UDim2.new(0.845, 0, 0.075, 0)
-		XL.Size = UDim2.new(0, 20, 0, 20)
-		XL.Image = "rbxassetid://5652699630"
-		XL.ImageColor3 = Color3.new(0.765,0.228,0.051)
+		local closeButton = Instance.new("ImageButton")
+		closeButton.Name = "XL"
+		closeButton.Parent = BLChangerMain
+		closeButton.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
+		closeButton.BackgroundTransparency = 1
+		closeButton.Position = UDim2.new(0.845, 0, 0.075, 0)
+		closeButton.Size = UDim2.new(0, 20, 0, 20)
+		closeButton.Image = "rbxassetid://5652699630"
+		closeButton.ImageColor3 = Color3.new(0.765,0.228,0.051)
 		
-		local X = Instance.new("TextButton")
-		X.Name = "X"
-		X.Parent = XL
-		X.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
-		X.BackgroundTransparency = 1
-		X.BorderSizePixel = 0
-		X.Size = UDim2.new(0, 20, 0, 20)
-		X.Font = Enum.Font.GothamBlack
-		X.Text = "X"
-		X.TextColor3 = Color3.new(1, 1, 1)
-		X.TextScaled = false
-		X.TextSize = 13
-		X.TextWrapped = true
+		local closeText = Instance.new("TextButton")
+		closeText.Name = "X"
+		closeText.Parent = closeButton
+		closeText.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
+		closeText.BackgroundTransparency = 1
+		closeText.BorderSizePixel = 0
+		closeText.Size = UDim2.new(0, 20, 0, 20)
+		closeText.Font = Enum.Font.GothamBlack
+		closeText.Text = "X"
+		closeText.TextColor3 = Color3.new(1, 1, 1)
+		closeText.TextScaled = false
+		closeText.TextSize = 13
+		closeText.TextWrapped = true
 		
 		function DeleteGui() -- X.LocalScript 
 			local script = Instance.new('LocalScript')
-			script.Parent = X
+			script.Parent = closeText
 			function OnClicked()
 				script.Parent.Parent.Parent.Parent.BLChangerMain:Destroy()
 			end
@@ -352,61 +352,61 @@ if game.GameId == 1511883870 then
 		SettingsLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
 		SettingsLabel.ZIndex = 3
 		
-		local RSN = Instance.new("TextButton")
-		RSN.Name = "ResetSpinsNow"
-		RSN.Parent = ScrollingFrame
-		RSN.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
-		RSN.BorderColor3 = Color3.new(0,0,0)
-		RSN.BorderSizePixel = 2
-		RSN.Position = UDim2.new(0.075, 0, 0.1, 0)
-		RSN.Size = UDim2.new(0, 200, 0, 20)
-		RSN.Font = Enum.Font.SourceSansBold
-		RSN.Text = "Reset Spins NOW"
-		RSN.TextColor3 = Color3.new(1, 1, 1)
-		RSN.TextSize = 18
-		RSN.MouseButton1Click:connect(function()
-			RSN.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
+		local resetSpinsButton = Instance.new("TextButton")
+		resetSpinsButton.Name = "ResetSpinsNow"
+		resetSpinsButton.Parent = ScrollingFrame
+		resetSpinsButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+		resetSpinsButton.BorderColor3 = Color3.new(0,0,0)
+		resetSpinsButton.BorderSizePixel = 2
+		resetSpinsButton.Position = UDim2.new(0.075, 0, 0.1, 0)
+		resetSpinsButton.Size = UDim2.new(0, 200, 0, 20)
+		resetSpinsButton.Font = Enum.Font.SourceSansBold
+		resetSpinsButton.Text = "Reset Spins NOW"
+		resetSpinsButton.TextColor3 = Color3.new(1, 1, 1)
+		resetSpinsButton.TextSize = 18
+		resetSpinsButton.MouseButton1Click:connect(function()
+			resetSpinsButton.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
 			countRollback()
 			game.Players.LocalPlayer.startevent:FireServer("band", "\128")
 			wait()
 			game:GetService("TeleportService"):Teleport(game.PlaceId, player)
-			RSN.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+			resetSpinsButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
 		end)
 		
-		local SSD = Instance.new("TextButton")
-		SSD.Name = "SaveSpinsData"
-		SSD.Parent = ScrollingFrame
-		SSD.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
-		SSD.BorderColor3 = Color3.new(0,0,0)
-		SSD.BorderSizePixel = 2
-		SSD.Position = UDim2.new(0.075, 0, 0.18, 0)
-		SSD.Size = UDim2.new(0, 200, 0, 20)
-		SSD.Font = Enum.Font.SourceSansBold
-		SSD.Text = "Save Spins Data"
-		SSD.TextColor3 = Color3.new(1, 1, 1)
-		SSD.TextSize = 18
-		SSD.MouseButton1Click:connect(function()
-			local SSD1 = Instance.new("TextButton")
-			SSD1.Name = "SaveSpinsData1"
-			SSD1.Parent = ScrollingFrame
-			SSD1.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
-			SSD1.BorderColor3 = Color3.new(0,0,0)
-			SSD1.BorderSizePixel = 2
-			SSD1.Position = SSD.Position
-			SSD1.Size = UDim2.new(0, 200, 0, 20)
-			SSD1.Font = Enum.Font.SourceSansBold
-			SSD1.Text = "Are you sure?"
-			SSD1.TextColor3 = Color3.new(1, 1, 1)
-			SSD1.TextSize = 18
-			SSD1.Transparency = 0
-			SSD1.MouseButton1Click:connect(function()
+		local saveSpinsButton = Instance.new("TextButton")
+		saveSpinsButton.Name = "SaveSpinsData"
+		saveSpinsButton.Parent = ScrollingFrame
+		saveSpinsButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+		saveSpinsButton.BorderColor3 = Color3.new(0,0,0)
+		saveSpinsButton.BorderSizePixel = 2
+		saveSpinsButton.Position = UDim2.new(0.075, 0, 0.18, 0)
+		saveSpinsButton.Size = UDim2.new(0, 200, 0, 20)
+		saveSpinsButton.Font = Enum.Font.SourceSansBold
+		saveSpinsButton.Text = "Save Spins Data"
+		saveSpinsButton.TextColor3 = Color3.new(1, 1, 1)
+		saveSpinsButton.TextSize = 18
+		saveSpinsButton.MouseButton1Click:connect(function()
+			local confirmButton = Instance.new("TextButton")
+			confirmButton.Name = "SaveSpinsData1"
+			confirmButton.Parent = ScrollingFrame
+			confirmButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+			confirmButton.BorderColor3 = Color3.new(0,0,0)
+			confirmButton.BorderSizePixel = 2
+			confirmButton.Position = saveSpinsButton.Position
+			confirmButton.Size = UDim2.new(0, 200, 0, 20)
+			confirmButton.Font = Enum.Font.SourceSansBold
+			confirmButton.Text = "Are you sure?"
+			confirmButton.TextColor3 = Color3.new(1, 1, 1)
+			confirmButton.TextSize = 18
+			confirmButton.Transparency = 0
+			confirmButton.MouseButton1Click:connect(function()
 
-				SSD1.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
+				confirmButton.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
 				game.Players.LocalPlayer.startevent:FireServer("band", "Eye")
 				wait()
 				local args = {[1] = "arenateleport",[2] = 5451410109}
 				player.startevent:FireServer(unpack(args))
-				SSD1.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+				confirmButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
 			end)
 		end)
 		
@@ -519,36 +519,36 @@ if game.GameId == 1511883870 then
 		line3.TextWrapped = false
 		line3.ZIndex = 2
 		
-		local CDLTC = Instance.new("TextButton")
-		CDLTC.Name = "CopyDiscordLinkToClipboard"
-		CDLTC.Parent = ScrollingFrame
-		CDLTC.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
-		CDLTC.BorderColor3 = Color3.new(0,0,0)
-		CDLTC.BorderSizePixel = 2
-		CDLTC.Position = UDim2.new(0.075, 0, 0.50, 0)
-		CDLTC.Size = UDim2.new(0, 200, 0, 20)
-		CDLTC.Font = Enum.Font.SourceSansBold
-		CDLTC.Text = "Copy Discord Link to Clipboard"
-		CDLTC.TextColor3 = Color3.new(1, 1, 1)
-		CDLTC.TextSize = 18
-		CDLTC.MouseButton1Click:connect(function()
-			CDLTC.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
-			CDLTC.Text = "Discord link copied to clipboard"
+		local copyDiscordButton = Instance.new("TextButton")
+		copyDiscordButton.Name = "CopyDiscordLinkToClipboard"
+		copyDiscordButton.Parent = ScrollingFrame
+		copyDiscordButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+		copyDiscordButton.BorderColor3 = Color3.new(0,0,0)
+		copyDiscordButton.BorderSizePixel = 2
+		copyDiscordButton.Position = UDim2.new(0.075, 0, 0.50, 0)
+		copyDiscordButton.Size = UDim2.new(0, 200, 0, 20)
+		copyDiscordButton.Font = Enum.Font.SourceSansBold
+		copyDiscordButton.Text = "Copy Discord Link to Clipboard"
+		copyDiscordButton.TextColor3 = Color3.new(1, 1, 1)
+		copyDiscordButton.TextSize = 18
+		copyDiscordButton.MouseButton1Click:connect(function()
+			copyDiscordButton.BackgroundColor3 = Color3.new(0.3, 0.8, 0.3)
+			copyDiscordButton.Text = "Discord link copied to clipboard"
 			wait()
 			setclipboard("https://discord.gg/3BxXGT4BBF")
 			wait(1)
-			CDLTC.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
-			CDLTC.Text = "Copy Discord Link to Clipboard"
+			copyDiscordButton.BackgroundColor3 = Color3.new(0.2333333, 0.49, 0)
+			copyDiscordButton.Text = "Copy Discord Link to Clipboard"
 		end)
 		
 		--Status on top, then the sections one under the other (each at its own height: none on top of another)
-		local STATUS_HEIGHT = 30 + 3 * 22 + 10
-		local LAYOUT = {
+		local statusHeight = 30 + 3 * 22 + 10
+		local layout = {
 			{ "SettingsL", 34 }, { "ResetSpinsNow", 26 }, { "SaveSpinsData", 34 },
 			{ "CreditsL", 30 }, { "CreditsL1", 30 }, { "CreditsL2", 34 }, { "CopyDiscordLinkToClipboard", 24 },
 		}
-		local y = STATUS_HEIGHT
-		for _, entry in ipairs(LAYOUT) do
+		local y = statusHeight
+		for _, entry in ipairs(layout) do
 			local item = ScrollingFrame:FindFirstChild(entry[1])
 			if item then
 				item.Position = UDim2.new(item.Position.X.Scale, item.Position.X.Offset, 0, y)
@@ -672,33 +672,33 @@ if game.GameId == 1511883870 then
 				BLChangerMain.SliceCenter = Rect.new(12, 12, 13, 13)
 				BLChangerMain.Draggable = true
 				
-				local XL = Instance.new("ImageButton")
-				XL.Name = "XL"
-				XL.Parent = BLChangerMain
-				XL.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
-				XL.BackgroundTransparency = 1
-				XL.Position = UDim2.new(0.845, 0, 0.075, 0)
-				XL.Size = UDim2.new(0, 20, 0, 20)
-				XL.Image = "rbxassetid://5652699630"
-				XL.ImageColor3 = Color3.new(0.765,0.228,0.051)
+				local closeButton = Instance.new("ImageButton")
+				closeButton.Name = "XL"
+				closeButton.Parent = BLChangerMain
+				closeButton.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
+				closeButton.BackgroundTransparency = 1
+				closeButton.Position = UDim2.new(0.845, 0, 0.075, 0)
+				closeButton.Size = UDim2.new(0, 20, 0, 20)
+				closeButton.Image = "rbxassetid://5652699630"
+				closeButton.ImageColor3 = Color3.new(0.765,0.228,0.051)
 				
-				local X = Instance.new("TextButton")
-				X.Name = "X"
-				X.Parent = XL
-				X.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
-				X.BackgroundTransparency = 1
-				X.BorderSizePixel = 0
-				X.Size = UDim2.new(0, 20, 0, 20)
-				X.Font = Enum.Font.GothamBlack
-				X.Text = "X"
-				X.TextColor3 = Color3.new(1, 1, 1)
-				X.TextScaled = false
-				X.TextSize = 13
-				X.TextWrapped = true
+				local closeText = Instance.new("TextButton")
+				closeText.Name = "X"
+				closeText.Parent = closeButton
+				closeText.BackgroundColor3 = Color3.new(0.0588235, 0.0588235, 0.0588235)
+				closeText.BackgroundTransparency = 1
+				closeText.BorderSizePixel = 0
+				closeText.Size = UDim2.new(0, 20, 0, 20)
+				closeText.Font = Enum.Font.GothamBlack
+				closeText.Text = "X"
+				closeText.TextColor3 = Color3.new(1, 1, 1)
+				closeText.TextScaled = false
+				closeText.TextSize = 13
+				closeText.TextWrapped = true
 				
 				function DeleteGui() -- X.LocalScript 
 					local script = Instance.new('LocalScript')
-					script.Parent = X
+					script.Parent = closeText
 					function OnClicked()
 						script.Parent.Parent.Parent.Parent.BLChangerMain:Destroy()
 					end
