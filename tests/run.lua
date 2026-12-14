@@ -206,7 +206,7 @@ if SCENARIO == "map" then
 				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles", "FOV", "Unlock zoom" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
 				"NPC Kill Aura", "Anti FreeFall", "Anti Mode Fly",
-				"Anti Wall Walk", "Global skill speed", "Apply while sliding", "Cloak",
+				"Anti Wall Walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
@@ -1112,25 +1112,50 @@ if SCENARIO == "map" then
 			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do if r.args[1] == part then out[#out + 1] = r.args[2] end end
 			return out
 		end
-		W:SetFlag("cc_part", "Hair")
-		L.find("Color", "ColorPicker", "Player"):Set(Color3.new(1, 0, 0))
+		L.find("Hair", "ColorPicker", "Player"):Set(Color3.new(1, 0, 0))
 		local t0 = mock.now
-		task.spawn(function() L.find("Apply", "Button", "Player"):Press() end)
+		task.spawn(function() L.find("Apply all", "Button", "Player"):Press() end)
 		mock.advance(0.1)
 		local h = sent(t0, "haircolor")
-		check("Apply: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
+		check("Apply all: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
+		check("Apply all: sakal da gönderildi", #sent(t0, "beardcolor") == 1)
 		t0 = mock.now
-		W:SetFlag("cc_rb_hair", true)
+		W:SetFlag("cc_rb_parts", "Hair")
+		W:SetFlag("cc_rb", true)
 		mock.advance(2.2)
 		check("Rainbow: saç ve sakal rengi değişiyor", #sent(t0, "haircolor") >= 2 and #sent(t0, "beardcolor") >= 2)
 		check("Rainbow body kapalı: skin gönderilmedi", #sent(t0, "skin") == 0)
 		t0 = mock.now
-		W:SetFlag("cc_rb_hair", false)
+		W:SetFlag("cc_rb", false)
 		mock.advance(1.2)
 		local back = sent(t0, "haircolor")
 		check("kapanınca eski saç rengi geri kondu", #back == 1 and back[1] == "0.500000000,0.250000000,1.000000000", table.concat(back, " | "))
 		check("kapanınca eski sakal rengi geri kondu", sent(t0, "beardcolor")[1] == "0.200000000,0.200000000,0.200000000")
 		hair:Destroy() beard:Destroy()
+	end)
+
+	test("Look › Outfit: kutular, numara, Put on / Take off", function()
+		local ch = statz:FindFirstChild("character") or mock.folder("character", statz)
+		local cloak = ch:FindFirstChild("acc1") or mock.value("StringValue", "acc1", "", ch)
+		local acc = ch:FindFirstChild("acc3") or mock.value("StringValue", "acc3", "", ch)
+		cloak.Value, acc.Value = "cloak12", "access41"
+		local slots
+		for _, e in ipairs(L.elements) do if e.Kind == "Slots" and e.card and e.card.Title == "Outfit" then slots = e end end
+		check("Outfit kutuları var", slots ~= nil)
+		check("kutular şu anki numarayı okuyor", slots and slots.cfg.Get(1) == "#12" and slots.cfg.Get(3) == "#41" and slots.cfg.Get(2) == nil,
+			slots and (tostring(slots.cfg.Get(1)) .. " " .. tostring(slots.cfg.Get(3))))
+		slots.cfg.Callback(3)                                  -- pick Accessory #2
+		local number
+		for _, e in ipairs(L.elements) do if e.Kind == "Stepper" and e.card and e.card.Title == "Outfit" then number = e end end
+		check("numara kutusu seçilen slota geçti", number and number.Title == "Accessory #2" and number.Value == 41, number and (tostring(number.Title) .. " " .. tostring(number.Value)))
+		number:Set(55)
+		local t0 = mock.now
+		L.find("Put on", "Button"):Press()
+		L.find("Take off", "Button"):Press()
+		local out = {}
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do out[#out + 1] = tostring(r.args[1]) .. "=" .. tostring(r.args[2]) end
+		check("Put on access55, Take off access1", table.concat(out, ",") == "acc3=access55,acc3=access1", table.concat(out, ","))
+		slots.cfg.Callback(1)
 	end)
 
 	test("Movement: Always run · Fly FOV · Puppet · Wider dash", function()
