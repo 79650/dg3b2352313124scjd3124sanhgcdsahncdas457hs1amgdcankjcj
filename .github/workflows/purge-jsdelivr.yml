@@ -1,0 +1,34 @@
+# Clears jsDelivr's copy of every file changed by a push to main, so the jsDelivr fallback of the Qustah scripts
+# serves the new version within minutes instead of keeping the old one for up to 12 hours.
+name: Purge jsDelivr
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Purge the changed files
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if git cat-file -e "$BEFORE" 2>/dev/null; then
+            files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER")
+          else
+            files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD)   # (a new branch or a force push: the last commit)
+          fi
+          printf '%s\n' "$files" | while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            status=$(curl -s -o /dev/null -w '%{http_code}' "https://purge.jsdelivr.net/gh/$REPO@main/$file")
+            echo "$status  $file"
+          done
