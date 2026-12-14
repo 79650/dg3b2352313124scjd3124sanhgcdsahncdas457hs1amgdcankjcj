@@ -1166,6 +1166,81 @@ if SCENARIO == "map" then
 		mock.advance(0.3)
 	end)
 
+	test("Auto mentor: kendi mentorun, günlük 5 ve 100'de durur, eğitimi görevden okur, geri sayımda bekler", function()
+		local sensei = mock.folder("sensei", WS)
+		local missions = mock.folder("missions", sensei)
+		local function giver(name, pos)
+			local g = mock.folder(name, missions, "Model")
+			local mg = mock.folder("missiongiver", g, "Model")
+			mock.part("HumanoidRootPart", pos, mg)
+			return mock.value("RemoteEvent", "CLIENTTALK", nil, mg)
+		end
+		local talkA = giver("Narumaki", V3(300, 5, 300))
+		local talkB = giver("Shindai Akuma", V3(-300, 5, 300))
+		local st = me.statz
+		local cur = st:FindFirstChild("currentsensei") or mock.value("StringValue", "currentsensei", "", st)
+		cur.Value = "Shindai Akuma"
+		local folder = st:FindFirstChild("senseifolder") or mock.folder("senseifolder", st)
+		local mine = mock.value("IntValue", "Shindai Akuma", 40, folder)
+		local daily = mock.value("IntValue", "dailytrainings", 2, mine)
+		local hadCm = me:FindFirstChild("currentmission") ~= nil
+		local cm = me:FindFirstChild("currentmission") or mock.value("ObjectValue", "currentmission", nil, me)
+		cm.Value = nil
+		ms.Visible = false
+		local function talks(remote, since)
+			local n = 0
+			for _, r in ipairs(mock.remotes) do if r.t >= since and r.remote == remote then n = n + 1 end end
+			return n
+		end
+		local t0 = mock.now
+		W:SetFlag("mt_auto", true)
+		mock.advance(4)
+		check("kendi mentoruyla (Shindai Akuma) konuştu", talks(talkB, t0) > 0, talks(talkB, t0))
+		check("başka mentorla konuşmadı", talks(talkA, t0) == 0)
+		check("konuşmalar arası en az 3 sn", talks(talkB, t0) <= 2, talks(talkB, t0))
+		-- the training comes: counting down first, then accuracy
+		local mission = mock.folder("mission", WS)
+		mock.value("StringValue", "objective", "Accuracy Training", mission)
+		local text = mock.value("StringValue", "text", "Starting in 7s", mission)
+		mock.value("NumberValue", "min", 0, mission)
+		mock.value("NumberValue", "max", 20, mission)
+		mock.value("NumberValue", "time", 540, mission)
+		cm.Value = mission
+		mock.advance(0.6)
+		local core = mock.genv.QustahShindoCore
+		check("geri sayımda iş yok", core.Farm.MentorTask == nil, tostring(core.Farm.MentorTask))
+		text.Value = "M1 targets that pop up."
+		mock.advance(0.6)
+		check("görevin kendisinden: Accuracy", core.Farm.MentorTask == "shoot", tostring(core.Farm.MentorTask))
+		cm.Value = nil
+		mission:Destroy()
+		-- five done today: no more talking
+		daily.Value = 5
+		mock.advance(0.6)
+		t0 = mock.now
+		mock.advance(5)
+		check("günlük 5: konuşmuyor", talks(talkB, t0) == 0, talks(talkB, t0))
+		-- maxed: no more talking either
+		daily.Value, mine.Value = 1, 100
+		t0 = mock.now
+		mock.advance(5)
+		check("100: konuşmuyor", talks(talkB, t0) == 0, talks(talkB, t0))
+		-- your mentor on another map: nobody else is asked
+		mine.Value = 40
+		cur.Value = "Ryuji Kenichi"
+		mock.value("IntValue", "Ryuji Kenichi", 10, folder)
+		t0 = mock.now
+		mock.advance(5)
+		check("mentor başka haritada: kimseyle konuşmuyor", talks(talkA, t0) + talks(talkB, t0) == 0)
+		W:SetFlag("mt_auto", false)
+		cur.Value = ""
+		mine:Destroy()
+		if folder:FindFirstChild("Ryuji Kenichi") then folder["Ryuji Kenichi"]:Destroy() end
+		if not hadCm then cm:Destroy() end
+		sensei:Destroy()
+		mock.advance(0.3)
+	end)
+
 	test("Boss listesi sadece bu haritadaki boss'ları gösteriyor", function()
 		-- missions lists every boss; only the ones on this map have a "missiongiver"
 		mock.folder("Other Map Boss", bmissions, "Model")

@@ -686,7 +686,7 @@ METHODS.Humanoid = { ChangeState = function() end, GetState = function() return 
 	LoadAnimation = function() return { Play = function() end, Stop = function() end } end, TakeDamage = function(self, d) self.Health = self.Health - d end }
 METHODS.RemoteEvent = {
 	FireServer = function(self, ...)
-		M.remotes[#M.remotes + 1] = { name = rawprops(self).Name, owner = rawget(self, "__parent") and rawprops(rawget(self, "__parent")).Name, args = pack(...), t = M.now }
+		M.remotes[#M.remotes + 1] = { name = rawprops(self).Name, owner = rawget(self, "__parent") and rawprops(rawget(self, "__parent")).Name, args = pack(...), t = M.now, remote = self }
 		local h = M.onFire[self]
 		if h then h(...) end
 	end,
