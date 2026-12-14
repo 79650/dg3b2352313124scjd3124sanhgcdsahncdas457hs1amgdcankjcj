@@ -195,7 +195,7 @@ if SCENARIO == "map" then
 		local need = {
 			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
-				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Kenjutsu training", "Kenjutsu training 2", "Claim all",
+				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
@@ -820,12 +820,14 @@ if SCENARIO == "map" then
 		local unlocked = st:FindFirstChild("unlocked") or mock.folder("unlocked", st)
 		local slot2 = mock.value("StringValue", "kenjutsuslot2", "", unlocked)
 		mock.advance(1.2)
-		local button2 = L.find("Kenjutsu training 2", "Button")
-		check("Kenjutsu 2 butonu 2. slot açıkken görünüyor", button2.Visible ~= false)
-		local row1 = L.find("Kenjutsu", "Info")
-		check("Kenjutsu ilerlemesi 2/5", row1 and tostring(row1.Value):find("2/5", 1, true) ~= nil, row1 and tostring(row1.Value))
+		local button2 = L.find("Train 2", "Button")
+		check("Train 2 butonu 2. slot açıkken görünüyor", button2.Visible ~= false)
+		local bars = {}
+		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and (e.cfg.Title == "Kenjutsu" or e.cfg.Title == "Kenjutsu 2") then bars[e.cfg.Title] = e end end
+		local row1 = bars["Kenjutsu"]
+		check("Kenjutsu çubuğu stilin adıyla, 2/5", row1 and row1.Value == 2 and row1.Title ~= "Kenjutsu", row1 and (tostring(row1.Title) .. " " .. tostring(row1.Value)))
 		local t0 = mock.now
-		L.find("Kenjutsu training", "Button"):Press()
+		L.find("Train 1", "Button"):Press()
 		button2:Press()
 		local sent = {}
 		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) end
@@ -833,8 +835,8 @@ if SCENARIO == "map" then
 		exp1.Value = 5
 		slot2:Destroy()
 		mock.advance(1.2)
-		check("Kenjutsu dolunca Maxed", tostring(row1.Value):find("Maxed", 1, true) ~= nil, tostring(row1.Value))
-		check("2. slot yokken buton gizli", button2.Visible == false)
+		check("Kenjutsu dolunca 5/5", row1.Value == 5, tostring(row1.Value))
+		check("2. slot yokken buton ve çubuk gizli", button2.Visible == false and bars["Kenjutsu 2"].Visible == false)
 		levels:Destroy()
 		b1.Value, b2.Value = "", ""
 	end)
@@ -1692,7 +1694,9 @@ if SCENARIO == "map" then
 	test("Kart başlığında canlı durum, Dashboard modülleri, oturum kutuları", function()
 		local function head(cardTitle)
 			for _, e in ipairs(L.elements) do
-				if e.Kind == "HeaderText" and e.card and e.card.Title == cardTitle then return e end
+				-- (the mentor's card is titled with your mentor's name: "No mentor" here)
+				local title = e.card and e.card.Title
+				if e.Kind == "HeaderText" and (title == cardTitle or (cardTitle == "Mentor" and title == "No mentor")) then return e end
 			end
 		end
 		mock.advance(1)
