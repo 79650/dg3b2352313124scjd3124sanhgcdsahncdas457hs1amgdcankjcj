@@ -221,7 +221,12 @@ end
 function L:CreateWindow(cfg)
 	local w = { cfg = cfg, tabs = {}, flags = {}, flagEls = {}, pending = {}, alive = true, kicks = {}, Flags = L.Flags }
 	function w:Tab(c) return newTab(w, c) end
-	function w:DashboardTab(c) w.dashboard = c return newTab(w, { Title = "Dashboard" }) end
+	function w:DashboardTab(c)
+		w.dashboard = c
+		local t = newTab(w, { Title = "Dashboard" })
+		t:Page("Dashboard")
+		return t
+	end
 	function w:SettingsTab(c)                                      -- the script's own Behaviour rows go on an "Interface" card
 		local t = newTab(w, { Title = "Settings" })
 		if c and type(c.Behaviour) == "function" then c.Behaviour(t:Card({ Title = "Menu" })) end

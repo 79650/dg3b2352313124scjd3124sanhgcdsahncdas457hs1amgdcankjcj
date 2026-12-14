@@ -420,6 +420,19 @@ if SCENARIO == "map" then
 		check("chams önizleme Viewport'u kaldırıldı", view == nil)
 	end)
 
+	test("Dashboard › Activity: bildirimler akışa düşüyor", function()
+		local feed
+		for _, e in ipairs(L.elements) do if e.Kind == "Timeline" and e.card and e.card.Title == "Activity" then feed = e end end
+		check("Activity kartı var", feed ~= nil)
+		local added = {}
+		local old = feed.Add
+		feed.Add = function(self, item) added[#added + 1] = item if old then return old(self, item) end end
+		L.find("Claim all", "Button"):Press()            -- (notifies "Missions: Requested ...")
+		feed.Add = old
+		check("bildirim akışa eklendi", added[1] and tostring(added[1].Title):find("Missions: ", 1, true) ~= nil,
+			added[1] and tostring(added[1].Title) or ("hiç eklenmedi, " .. tostring(#added)))
+	end)
+
 	test("FOV renk noktaları", function()
 		local sw
 		for _, e in ipairs(L.elements) do if e.Kind == "Swatches" and e.card and (e.card.Title == "FOV" or e.card.Title == "Circle") then sw = e end end
