@@ -1127,6 +1127,8 @@ if SCENARIO == "map" then
 		local h = sent(t0, "haircolor")
 		check("Apply all: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
 		check("Apply all: sakal da gönderildi", #sent(t0, "beardcolor") == 1)
+		local h2 = sent(t0, "haircolor2")
+		check("Apply all: haircolor2 de gönderildi", #h2 == 1 and h2[1] == "1.000000000,0.000000000,0.000000000", tostring(h2[1]))
 		check("Apply all: Hair ve Hair2 parçaları da boyandı", pieces[1].Color == Color3.new(1, 0, 0) and pieces[2].Color == Color3.new(1, 0, 0),
 			tostring(pieces[1].Color) .. " / " .. tostring(pieces[2].Color))
 		t0 = mock.now
