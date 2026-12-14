@@ -207,7 +207,7 @@ if SCENARIO == "map" then
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
 				"NPC Kill Aura", "Anti FreeFall", "Anti Mode Fly",
 				"Anti Wall Walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
-				"Apply all", "Read current" },
+				"Reset" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
@@ -1120,17 +1120,27 @@ if SCENARIO == "map" then
 			local m = mock.folder(name, customize)
 			pieces[i] = mock.part("hair", V3(0, 6, 0), m)
 		end
-		L.find("Hair", "ColorPicker", "Player"):Set(Color3.new(1, 0, 0))
+		local hairPicker, beardPicker = L.find("Hair", "ColorPicker", "Player"), L.find("Beard", "ColorPicker", "Player")
+		hairPicker:Set(Color3.new(1, 0, 0))
+		check("renk değişince sadece o satırda Apply çıkıyor", hairPicker.ActionVisible == true and beardPicker.ActionVisible == false
+			and L.find("Body", "ColorPicker", "Player").ActionVisible == false)
+		check("Apply all butonu yok", L.find("Apply all", "Button", "Player") == nil)
 		local t0 = mock.now
-		task.spawn(function() L.find("Apply all", "Button", "Player"):Press() end)
+		task.spawn(function() hairPicker:PressAction() end)
 		mock.advance(0.1)
 		local h = sent(t0, "haircolor")
-		check("Apply all: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
-		check("Apply all: sakal da gönderildi", #sent(t0, "beardcolor") == 1)
+		check("Hair Apply: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
+		check("Hair Apply: sakal gönderilmedi", #sent(t0, "beardcolor") == 0)
 		local h2 = sent(t0, "haircolor2")
-		check("Apply all: haircolor2 de gönderildi", #h2 == 1 and h2[1] == "1.000000000,0.000000000,0.000000000", tostring(h2[1]))
-		check("Apply all: Hair ve Hair2 parçaları da boyandı", pieces[1].Color == Color3.new(1, 0, 0) and pieces[2].Color == Color3.new(1, 0, 0),
+		check("Hair Apply: haircolor2 de gönderildi", #h2 == 1 and h2[1] == "1.000000000,0.000000000,0.000000000", tostring(h2[1]))
+		check("Hair Apply: Hair ve Hair2 parçaları da boyandı", pieces[1].Color == Color3.new(1, 0, 0) and pieces[2].Color == Color3.new(1, 0, 0),
 			tostring(pieces[1].Color) .. " / " .. tostring(pieces[2].Color))
+		check("gönderince Apply kayboldu", hairPicker.ActionVisible == false)
+		beardPicker:Set(Color3.new(0, 1, 0))
+		check("sakal değişti: Apply çıktı", beardPicker.ActionVisible == true)
+		L.find("Reset", "Button", "Player"):Press()
+		check("Reset: sakal kayıtlı renge döndü, Apply gitti", beardPicker.ActionVisible == false and beardPicker.Value and beardPicker.Value:ToHex():lower() == "333333",
+			beardPicker.Value and beardPicker.Value:ToHex() or "nil")
 		t0 = mock.now
 		W:SetFlag("cc_rb_parts", "Hair")
 		W:SetFlag("cc_rb", true)

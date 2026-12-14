@@ -107,6 +107,12 @@ local function newElement(card, kind, cfg)
 		sc.Title = (cfg.Title or "") .. " amount"
 		e.Slider = newElement(card, "Slider", sc)
 	end
+	-- a colour picker with Action = { Title, Callback }: a row button shown with :ShowAction(on); tests press it
+	if kind == "ColorPicker" then
+		e.ActionVisible = false
+		function e:ShowAction(on) self.ActionVisible = on == true and type(cfg.Action) == "table" end
+		function e:PressAction() if self.ActionVisible then cfg.Action.Callback(self.Value) end end
+	end
 	if kind == "Canvas" then e.Frame = mock.newInstance("Frame") end
 	if kind == "Viewport" then
 		e.Frame = mock.newInstance("Frame")
