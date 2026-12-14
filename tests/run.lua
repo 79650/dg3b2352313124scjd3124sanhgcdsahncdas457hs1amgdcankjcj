@@ -1139,8 +1139,10 @@ if SCENARIO == "map" then
 		W:SetFlag("misc_queue", true)
 		local q = mock.queued[#mock.queued]
 		check("kuyruğa bir şey eklendi", #mock.queued > q0)
-		check("kuyruktaki kod raw linki HttpGet ile yüklüyor", q and q:find("HttpGet(\"https://raw.githubusercontent.com/79650/jewvjs", 1, true) ~= nil, tostring(q))
-		check("kaynağın kendisi kuyruğa gömülmüyor", q and #q < 500, tostring(q and #q))
+		check("kuyruktaki kod önce raw linki, olmazsa jsDelivr'ı deniyor", q and q:find("get(\"https://raw.githubusercontent.com/79650/jewvjs", 1, true) ~= nil
+			and q:find("get(\"https://cdn.jsdelivr.net/gh/79650/jewvjs-s-savhas-sh-sahsvsjebebs-wneve@main/QustahShindo.lua", 1, true) ~= nil, tostring(q))
+		check("kuyruktaki kod derleniyor", q and load(q) ~= nil, tostring(q))
+		check("kaynağın kendisi kuyruğa gömülmüyor", q and #q < 1000, tostring(q and #q))
 		W:SetFlag("misc_queue", false)
 	end)
 

@@ -2,6 +2,8 @@
 -- the raw link of this script: queued with queue_on_teleport before every rollback, so it starts again by itself
 -- after the rejoin (no autoexec needed)
 local scriptUrl = "https://raw.githubusercontent.com/79650/dg3b2352313124scjd3124sanhgcdsahncdas457hs1amgdcankjcj/refs/heads/main/rellauto"
+-- the same file on jsDelivr: used only when raw GitHub fails (it can be up to 12 hours behind a push)
+local mirrorUrl = "https://cdn.jsdelivr.net/gh/79650/dg3b2352313124scjd3124sanhgcdsahncdas457hs1amgdcankjcj@main/rellauto"
 -- Qustah hub ile ortak durum: hub'daki Stop / Spin delay / Re-run after rejoin buradan okunur
 local env = (getgenv and getgenv()) or _G
 local stopFile = "QustahShindoRELL.stop"                -- bu dosya varsa sıradaki rejoin'de script açılmaz
@@ -66,7 +68,10 @@ if game.GameId == 1511883870 then
 			-- this script again in the next server (the rejoin)
 			local queue = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
 			if queue and not stopped and not env.RELL_NOQUEUE then
-				pcall(queue, "if isfile and isfile('" .. stopFile .. "') then return end\nloadstring(game:HttpGet('" .. scriptUrl .. "?t=' .. os.time(), true))()")
+				pcall(queue, "if isfile and isfile('" .. stopFile .. "') then return end\n"
+					.. "local function get(url) local ok, text = pcall(function() return game:HttpGet(url .. '?t=' .. os.time(), true) end) "
+					.. "if ok and type(text) == 'string' and #text > 0 then return text end end\n"
+					.. "loadstring(get('" .. scriptUrl .. "') or get('" .. mirrorUrl .. "'))()")
 			end
 			stats.total = stats.total + usedThisSession()
 			stats.rollbacks = stats.rollbacks + 1
