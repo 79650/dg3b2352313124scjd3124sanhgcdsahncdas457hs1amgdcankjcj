@@ -966,6 +966,10 @@ local PS = service("Players")
 PS.__p.MaxPlayers = 20
 METHODS.Players = {
 	GetPlayers = function(self) local t = {} for _, c in ipairs(self.__kids) do if rawprops(c).ClassName == "Player" then t[#t + 1] = c end end return t end,
+	GetPlayerByUserId = function(self, id)
+		for _, c in ipairs(self.__kids) do if rawprops(c).ClassName == "Player" and rawprops(c).UserId == id then return c end end
+		return nil
+	end,
 	GetPlayerFromCharacter = function(self, ch) for _, p in ipairs(self:GetPlayers()) do if p.Character == ch then return p end end end,
 	GetUserThumbnailAsync = function() return "rbxthumb://", true end,
 	GetNameFromUserIdAsync = function() return "Player" end,

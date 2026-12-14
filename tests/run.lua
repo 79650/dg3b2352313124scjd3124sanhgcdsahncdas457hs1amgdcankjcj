@@ -198,7 +198,7 @@ if SCENARIO == "map" then
 				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
-				"Show RC Shop", "Clothing", "Limited bloodline" },
+				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
 		}
@@ -1178,6 +1178,69 @@ if SCENARIO == "map" then
 		W:SetFlag("mt_auto", false)
 		ms.Visible, msTitle.Text = false, ""
 		sensei:Destroy()
+		mock.advance(0.3)
+	end)
+
+	test("Movesets: başkasının tuşları, kayıtlı moveset'i, kendi slotuna kaydet / yükle", function()
+		local function table_(title)
+			for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and e.card.Title == title then return e end end
+		end
+		local function list()
+			for _, e in ipairs(L.elements) do if e.Kind == "PlayerList" and e.card and e.card.Title == "Player" then return e end end
+		end
+		local seg = L.find("Moveset", "Segment")
+		local moves, build, players = table_("Moves"), table_("Build"), list()
+		check("Movesets: tablolar ve oyuncu listesi var", moves ~= nil and build ~= nil and players ~= nil and seg ~= nil)
+		-- another player with keys and a saved moveset
+		local other = mock.player("Kenji", V3(80, 5, 80))
+		local st = mock.folder("statz", other)
+		local keys = mock.folder("keys", st)
+		mock.value("StringValue", "r", "firejutsu", keys)
+		mock.value("StringValue", "t", "", keys)
+		mock.value("StringValue", "wep", "", keys)
+		local main = mock.folder("main", st)
+		mock.value("StringValue", "element1", "fire", main)
+		mock.value("StringValue", "kg1", "sharingan", main)
+		mock.value("StringValue", "breathingstyle", "thunder", st)
+		local saves = mock.folder("movesetsaving", st)
+		local s2 = mock.folder("save2", saves)
+		mock.value("BoolValue", "saved", true, s2)
+		mock.value("StringValue", "r", "waterjutsu", s2)
+		local s3 = mock.folder("save3", saves)
+		mock.value("BoolValue", "saved", false, s3)
+		players:Set(other.UserId)
+		seg:Set("Now")
+		mock.advance(1.2)
+		local rows = moves.Items or {}
+		check("Movesets: diğer oyuncunun R tuşu", rows[1] and rows[1][1] == "R" and rows[1][2] == "firejutsu", rows[1] and table.concat(rows[1], "|"))
+		check("Movesets: boş silah tuşları gizli", #rows == 11, #rows)
+		check("Movesets: element / bloodline", build.Items and build.Items[1] and build.Items[1][2] == "Fire Release" and build.Items[1][3] == "sharingan", build.Items and build.Items[1] and table.concat(build.Items[1], "|"))
+		local save, load = L.find("Save my moveset here", "Button"), L.find("Load this moveset", "Button")
+		check("Movesets: başkasında kaydet / yükle yok", save.Visible == false and load.Visible == false)
+		seg:Set("2")
+		mock.advance(1.2)
+		rows = moves.Items or {}
+		check("Movesets: kayıtlı moveset 2", rows[1] and rows[1][2] == "waterjutsu", rows[1] and table.concat(rows[1], "|"))
+		seg:Set("3")
+		mock.advance(1.2)
+		check("Movesets: boş kayıt boş tablo", #(moves.Items or {}) == 0, #(moves.Items or {}))
+		-- yourself, slot 1: save and load go to the game
+		players:Set(me.UserId)
+		seg:Set("1")
+		local ms = me.statz:FindFirstChild("movesetsaving") or mock.folder("movesetsaving", me.statz)
+		local my1 = mock.folder("save1", ms)
+		mock.value("BoolValue", "saved", true, my1)
+		mock.advance(1.2)
+		check("Movesets: kendinde kaydet / yükle görünüyor", save.Visible == true and load.Visible == true)
+		local t0 = mock.now
+		save:Press()
+		load:Press()
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) end
+		check("Movesets: saveloadout 1 ve loadloadout 1 gitti", table.concat(sent, ",") == "saveloadout:1,loadloadout:1", table.concat(sent, ","))
+		seg:Set("Now")
+		my1:Destroy()
+		other:Destroy()
 		mock.advance(0.3)
 	end)
 
