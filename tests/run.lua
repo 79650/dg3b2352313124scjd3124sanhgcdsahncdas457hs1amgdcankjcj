@@ -184,7 +184,7 @@ if SCENARIO == "map" then
 		local need = {
 			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
-				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Push-ups", "Tree jumps", "Accuracy", "Deflecting", "Boss", "Kenjutsu training", "Claim all",
+				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Kenjutsu training", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
@@ -733,7 +733,17 @@ if SCENARIO == "map" then
 	end)
 
 	test("Mentor punch ve Daily M1 birbirini kapatmıyor", function()
-		W:SetFlag("mt_punch", true)
+		-- a push-up training running under Auto mentor
+		local hadCm = me:FindFirstChild("currentmission") ~= nil
+		local cm = me:FindFirstChild("currentmission") or mock.value("ObjectValue", "currentmission", nil, me)
+		local mission = mock.folder("mission", WS)
+		mock.value("StringValue", "objective", "Push-Up Training", mission)
+		mock.value("StringValue", "text", "M1 to Pushup.", mission)
+		cm.Value = mission
+		-- (Auto mentor on without its toggle, which would also queue the hub for the teleport test further down)
+		local farm = mock.genv.QustahShindoCore.Farm
+		farm.MentorAuto = true
+		mock.advance(0.6)
 		W:SetFlag("dl_m1", true)
 		W:SetFlag("dl_m1", false)          -- turn daily off
 		local t0 = mock.now
@@ -741,7 +751,10 @@ if SCENARIO == "map" then
 		local m1 = 0
 		for _, r in ipairs(mock.remotesSince(t0, "update")) do if r.args[1] == "mouse1" then m1 = m1 + 1 end end
 		check("Daily kapanınca Mentor punch devam ediyor", m1 > 0)
-		W:SetFlag("mt_punch", false)
+		farm.MentorAuto, farm.MentorTask = false, nil
+		cm.Value = nil
+		mission:Destroy()
+		if not hadCm then cm:Destroy() end
 		mock.advance(0.05)                 -- ignore the last hit that was already running at that moment
 		t0 = mock.now
 		mock.advance(0.3)
@@ -1564,9 +1577,9 @@ if SCENARIO == "map" then
 		local level
 		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.Title == "Level" then level = e end end
 		check("Progression: Level barı oyundaki seviyede", level ~= nil and level.Value == statz.lvl.lvl.Value, level and tostring(level.Value))
-		local mentorTabs = 0
-		for _, e in ipairs(L.elements) do if e.Title == "Push-ups" and e.card and e.card.Kind == "Section" and e.card.Title == "Tasks" then mentorTabs = mentorTabs + 1 end end
-		check("Mentor: görevler Tasks sekmesinde", mentorTabs == 1, mentorTabs)
+		local manual = 0
+		for _, e in ipairs(L.elements) do if e.Flag and tostring(e.Flag):match("^mt_") and e.Flag ~= "mt_auto" then manual = manual + 1 end end
+		check("Mentor: elle görev toggle'ı yok, sadece Auto mentor", manual == 0, manual)
 		local boxes = L.find(nil, "Metrics", "Farm")
 		for _, e in ipairs(L.elements) do if e.Kind == "Metrics" and e.card and e.card.Title == "Auto Farm" then boxes = e end end
 		check("Auto Farm kartında oturum kutuları", boxes ~= nil and boxes.Values and tonumber(boxes.Values.Missions) ~= nil
