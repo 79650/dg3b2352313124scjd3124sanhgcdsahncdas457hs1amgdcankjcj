@@ -175,7 +175,7 @@ if SCENARIO == "nofiles" then
 			local text = type(c) == "table" and (c.Title or c[1]) or c
 			if e.Kind == "Label" and tostring(text):find("No saved places") then said = true end
 		end
-		check("Locations kartı var, Places veri yok diyor", L.card("Player", "Locations") ~= nil and said)
+		check("Locations kartı var, Places veri yok diyor", L.card("Server", "Locations") ~= nil and said)
 		W:SetFlag("esp_enabled", true)
 		mock.advance(1)
 		check("ESP açıkken kare hatasız", #mock.errors == 0, mock.errors[1])
@@ -199,14 +199,14 @@ if SCENARIO == "map" then
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
-				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
 				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles", "FOV", "Unlock zoom" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
 				"NPC Kill Aura", "Anti FreeFall", "Anti Mode Fly",
-				"Anti Wall Walk", "Apply while sliding", "Cloak",
+				"Anti Wall Walk", "Global skill speed", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
@@ -382,7 +382,7 @@ if SCENARIO == "map" then
 		mock.drawingMode = "ok"
 	end)
 
-	test("Daily Schedule: bitince claim + kapatma, reset olunca başlatma", function()
+	test("Daily: bitince claim + kapatma (Schedule kartı yok)", function()
 		local st = me:FindFirstChild("statz")
 		local m = st and st:FindFirstChild("mission")
 		if not m then m = mock.folder("mission", st) end
@@ -392,7 +392,6 @@ if SCENARIO == "map" then
 		local maxAmount = q:FindFirstChild("maxamount") or mock.value("IntValue", "maxamount", 87, q)
 		local claim = q:FindFirstChild("claim") or mock.value("BoolValue", "claim", false, q)
 		maxAmount.Value, amount.Value, claim.Value = 87, 10, false
-		W:SetFlag("dl_start", true)
 		W:SetFlag("dl_tree", true)
 		mock.advance(2.1)
 		amount.Value = 87
@@ -400,18 +399,10 @@ if SCENARIO == "map" then
 		mock.advance(2.1)
 		check("bitince claim gönderildi", #mock.remotesSince(t0, "startevent") > 0 or #mock.remotesSince(t0) > 0)
 		check("bitince Tree jumps kapandı", L.Flags.dl_tree == false)
-		local function infoValue(title)
-			for _, e in ipairs(L.elements) do if e.Kind == "Info" and e.cfg and e.cfg.Title == title then return tostring(e.Value or e.cfg.Value) end end
-		end
-		check("geri sayım UTC'ye göre", (infoValue("Next reset") or ""):find("^%d%d:%d%d:%d%d · UTC$") ~= nil, infoValue("Next reset"))
+		check("Schedule kartı yok", L.find("Start at reset", "Toggle") == nil and L.find("Next reset", "Info") == nil)
 		amount.Value = 0                                       -- new day
 		mock.advance(2.1)
-		check("reset olunca Tree jumps açıldı", L.Flags.dl_tree == true)
-		check("reset saati dosyaya yazıldı", tonumber(mock.files["QustahShindoReset.txt"]) ~= nil)
-		mock.advance(1.1)
-		check("geri sayım görülen reset saatine göre (~24 saat)", (infoValue("Next reset") or ""):find("^2[34]:%d%d:%d%d · seen$") ~= nil, infoValue("Next reset"))
 		W:SetFlag("dl_tree", false)
-		W:SetFlag("dl_start", false)
 	end)
 
 	test("Chams kartında önizleme yok", function()
@@ -1040,7 +1031,10 @@ if SCENARIO == "map" then
 	test("Player sekmesi: Player ve Movement aynı sekmede iki sayfa", function()
 		local pages = {}
 		for _, p in ipairs(L.tab("Player").Pages) do pages[#pages + 1] = p.Title end
-		check("sayfalar: Player, Movement, Mechanics, Teleports, Colors", table.concat(pages, ",") == "Player,Movement,Mechanics,Teleports,Colors", table.concat(pages, ","))
+		check("sayfalar: Player, Movement, Mechanics, Colors", table.concat(pages, ",") == "Player,Movement,Mechanics,Colors", table.concat(pages, ","))
+		local serverPages = {}
+		for _, p in ipairs(L.tab("Server").Pages) do serverPages[#serverPages + 1] = p.Title end
+		check("Server sekmesi: Servers, Teleports", table.concat(serverPages, ",") == "Servers,Teleports", table.concat(serverPages, ","))
 		check("ayrı Movement / Teleport sekmesi yok", L.tab("Movement") == nil and L.tab("Teleport") == nil)
 		-- Teleports: one card, the saved places of this map (no Quick tiles)
 		local cards = {}

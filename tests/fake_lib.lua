@@ -187,6 +187,7 @@ function CardMT:SetCollapsed(v) self.Collapsed = v end
 
 local function newPage(window, tab, name, opts)
 	local p = { window = window, tab = tab, Title = name, cards = {}, warnings = {} }
+	function p:FitHeight() end                                    -- (the real Page sizes a card to its column)
 	function p:Card(cfg)
 		local c = newContainer(window, tab, p, cfg)
 		c.Kind = "Card"
