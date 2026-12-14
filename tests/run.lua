@@ -184,7 +184,7 @@ if SCENARIO == "map" then
 		local need = {
 			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
-				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Kenjutsu training", "Claim all",
+				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Kenjutsu training", "Kenjutsu training 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
@@ -198,7 +198,7 @@ if SCENARIO == "map" then
 				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
-				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset" },
+				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
 		}
@@ -764,15 +764,68 @@ if SCENARIO == "map" then
 	end)
 
 	test("Claim all", function()
+		-- event fights too (not in any fixed list), but nothing unfinished or already claimed
+		local function quest(name, amount, maxAmount, claimed)
+			local q = mock.value("StringValue", name, "", mainmission)
+			mock.value("IntValue", "amount", amount, q)
+			mock.value("IntValue", "maxamount", maxAmount, q)
+			mock.value("BoolValue", "claim", claimed, q)
+			return q
+		end
+		local done, half, taken = quest("fightpain", 1, 1, false), quest("fightforged", 0, 1, false), quest("fightshindai", 1, 1, true)
 		local t0 = mock.now
 		L.find("Claim all", "Button"):Press()
-		local claim, claim2 = 0, 0
+		local claim, claim2 = 0, {}
 		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do
 			if r.args[1] == "claim" then claim = claim + 1 end
-			if r.args[1] == "claim2" then claim2 = claim2 + 1 end
+			if r.args[1] == "claim2" then claim2[#claim2 + 1] = r.args[2].Name end
 		end
-		check("3 günlük görev claim", claim == 3, tostring(claim))
-		check("3 ana görev claim2", claim2 == 3, tostring(claim2))
+		local sent = table.concat(claim2, ",")
+		-- (the dailies left unfinished or claimed by the tests above are skipped, like the game's own Claim)
+		local open = 0
+		for i = 1, 3 do
+			local q = mission:FindFirstChild("dailyquest" .. i)
+			local c, a, m = q:FindFirstChild("claim"), q:FindFirstChild("amount"), q:FindFirstChild("maxamount")
+			if not (c and c.Value) and not (a and m and a.Value < m.Value) then open = open + 1 end
+		end
+		check("bitmiş günlük görevler claim", claim == open, claim .. " / " .. open)
+		check("ana görevler claim2: 3 eski + biten etkinlik", #claim2 == 4 and sent:find("fightpain", 1, true) ~= nil, sent)
+		check("bitmemiş / alınmış etkinlik claim edilmedi", not sent:find("fightforged", 1, true) and not sent:find("fightshindai", 1, true), sent)
+		done:Destroy() half:Destroy() taken:Destroy()
+	end)
+
+	test("Kenjutsu training: ilerleme, 2. slot, dolunca göndermiyor", function()
+		local st = me.statz
+		local b1 = st:FindFirstChild("breathingstyle") or mock.value("StringValue", "breathingstyle", "", st)
+		local b2 = st:FindFirstChild("breathingstyle2") or mock.value("StringValue", "breathingstyle2", "", st)
+		b1.Value, b2.Value = "thunder", "flame"
+		local levels = mock.folder("genkailevel", st)
+		local t1 = mock.folder("thundertrainer", levels)
+		local exp1 = mock.value("IntValue", "exp", 2, t1)
+		mock.value("IntValue", "maxexp", 5, t1)
+		local t2 = mock.folder("flametrainer", levels)
+		mock.value("IntValue", "exp", 5, t2)
+		mock.value("IntValue", "maxexp", 5, t2)
+		local unlocked = st:FindFirstChild("unlocked") or mock.folder("unlocked", st)
+		local slot2 = mock.value("StringValue", "kenjutsuslot2", "", unlocked)
+		mock.advance(1.2)
+		local button2 = L.find("Kenjutsu training 2", "Button")
+		check("Kenjutsu 2 butonu 2. slot açıkken görünüyor", button2.Visible ~= false)
+		local row1 = L.find("Kenjutsu", "Info")
+		check("Kenjutsu ilerlemesi 2/5", row1 and tostring(row1.Value):find("2/5", 1, true) ~= nil, row1 and tostring(row1.Value))
+		local t0 = mock.now
+		L.find("Kenjutsu training", "Button"):Press()
+		button2:Press()
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) end
+		check("slot 1 eğitime gitti, dolu slot 2 gitmedi", table.concat(sent, ",") == "trainkenmaster", table.concat(sent, ","))
+		exp1.Value = 5
+		slot2:Destroy()
+		mock.advance(1.2)
+		check("Kenjutsu dolunca Maxed", tostring(row1.Value):find("Maxed", 1, true) ~= nil, tostring(row1.Value))
+		check("2. slot yokken buton gizli", button2.Visible == false)
+		levels:Destroy()
+		b1.Value, b2.Value = "", ""
 	end)
 
 	test("Auto rank: spins yokken döngü ölmüyor", function()
@@ -1217,6 +1270,23 @@ if SCENARIO == "map" then
 		check("Movesets: element / bloodline", build.Items and build.Items[1] and build.Items[1][2] == "Fire Release" and build.Items[1][3] == "sharingan", build.Items and build.Items[1] and table.concat(build.Items[1], "|"))
 		local save, load = L.find("Save my moveset here", "Button"), L.find("Load this moveset", "Button")
 		check("Movesets: başkasında kaydet / yükle yok", save.Visible == false and load.Visible == false)
+		-- copying: only what you have unlocked, as the game equips it (equipjutsu, key, the jutsu's module)
+		local copy = L.find("Copy these moves to me", "Button")
+		check("Movesets: başkasında kopyala var", copy.Visible ~= false)
+		local aj = game:GetService("ReplicatedStorage"):FindFirstChild("alljutsu") or mock.folder("alljutsu", game:GetService("ReplicatedStorage"))
+		local module = mock.folder("firejutsu", aj, "ModuleScript")
+		local unlocked = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		local mine = mock.value("StringValue", "firejutsu", "", unlocked)
+		local myKeys = me.statz:FindFirstChild("keys") or mock.folder("keys", me.statz)
+		local myR = myKeys:FindFirstChild("r") or mock.value("StringValue", "r", "", myKeys)
+		myR.Value = ""
+		local t0 = mock.now
+		task.spawn(function() copy:Press() end)
+		mock.advance(1)
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) .. ":" .. tostring(r.args[3] and r.args[3].Name) end
+		check("Movesets: R tuşu equipjutsu ile kopyalandı", table.concat(sent, ",") == "equipjutsu:r:firejutsu", table.concat(sent, ","))
+		mine:Destroy() module:Destroy()
 		seg:Set("2")
 		mock.advance(1.2)
 		rows = moves.Items or {}
