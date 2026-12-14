@@ -1031,7 +1031,7 @@ if SCENARIO == "map" then
 	test("Player sekmesi: Player ve Movement aynı sekmede iki sayfa", function()
 		local pages = {}
 		for _, p in ipairs(L.tab("Player").Pages) do pages[#pages + 1] = p.Title end
-		check("sayfalar: Player, Movement, Mechanics, Colors", table.concat(pages, ",") == "Player,Movement,Mechanics,Colors", table.concat(pages, ","))
+		check("sayfalar: General, Movement, Mechanics, Look", table.concat(pages, ",") == "General,Movement,Mechanics,Look", table.concat(pages, ","))
 		local serverPages = {}
 		for _, p in ipairs(L.tab("Server").Pages) do serverPages[#serverPages + 1] = p.Title end
 		check("Server sekmesi: Servers, Teleports", table.concat(serverPages, ",") == "Servers,Teleports", table.concat(serverPages, ","))
