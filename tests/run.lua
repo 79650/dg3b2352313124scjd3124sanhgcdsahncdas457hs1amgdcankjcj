@@ -1114,6 +1114,12 @@ if SCENARIO == "map" then
 			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do if r.args[1] == part then out[#out + 1] = r.args[2] end end
 			return out
 		end
+		local customize = mock.folder("Customize", me.Character)
+		local pieces = {}
+		for i, name in ipairs({ "Hair", "Hair2" }) do
+			local m = mock.folder(name, customize)
+			pieces[i] = mock.part("hair", V3(0, 6, 0), m)
+		end
 		L.find("Hair", "ColorPicker", "Player"):Set(Color3.new(1, 0, 0))
 		local t0 = mock.now
 		task.spawn(function() L.find("Apply all", "Button", "Player"):Press() end)
@@ -1121,6 +1127,8 @@ if SCENARIO == "map" then
 		local h = sent(t0, "haircolor")
 		check("Apply all: haircolor gönderildi", #h == 1 and h[1] == "1.000000000,0.000000000,0.000000000", tostring(h[1]))
 		check("Apply all: sakal da gönderildi", #sent(t0, "beardcolor") == 1)
+		check("Apply all: Hair ve Hair2 parçaları da boyandı", pieces[1].Color == Color3.new(1, 0, 0) and pieces[2].Color == Color3.new(1, 0, 0),
+			tostring(pieces[1].Color) .. " / " .. tostring(pieces[2].Color))
 		t0 = mock.now
 		W:SetFlag("cc_rb_parts", "Hair")
 		W:SetFlag("cc_rb", true)
@@ -1133,7 +1141,7 @@ if SCENARIO == "map" then
 		local back = sent(t0, "haircolor")
 		check("kapanınca eski saç rengi geri kondu", #back == 1 and back[1] == "0.500000000,0.250000000,1.000000000", table.concat(back, " | "))
 		check("kapanınca eski sakal rengi geri kondu", sent(t0, "beardcolor")[1] == "0.200000000,0.200000000,0.200000000")
-		hair:Destroy() beard:Destroy()
+		hair:Destroy() beard:Destroy() customize:Destroy()
 	end)
 
 	test("Look › Outfit: kutular, numara, Put on / Take off", function()
