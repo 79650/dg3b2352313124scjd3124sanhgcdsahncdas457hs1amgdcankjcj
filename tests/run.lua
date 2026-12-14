@@ -195,18 +195,18 @@ if SCENARIO == "map" then
 		local need = {
 			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
-				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
+				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "Color", "Filled", "Origin",
-				"Target line" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
-			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "FOV", "Unlock zoom", "Anti-AFK", "Spectate",
-				"Disable in combat", "Unbreakable blocks", "NPC Kill Aura", "Scroll snipe", "Teleport to spawn after", "Anti FreeFall", "Anti Mode Fly",
-				"Anti Wall Walk", "Auto Perfect Block", "Auto reset at low HP", "Health threshold", "Global skill speed", "Apply while sliding", "Cloak",
+				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles", "FOV", "Unlock zoom" },
+			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
+				"NPC Kill Aura", "Anti FreeFall", "Anti Mode Fly",
+				"Anti Wall Walk", "Apply while sliding", "Cloak",
 				"Apply all", "Read current" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
@@ -422,7 +422,7 @@ if SCENARIO == "map" then
 
 	test("FOV renk noktaları", function()
 		local sw
-		for _, e in ipairs(L.elements) do if e.Kind == "Swatches" and e.card and e.card.Title == "FOV" then sw = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Swatches" and e.card and (e.card.Title == "FOV" or e.card.Title == "Circle") then sw = e end end
 		check("FOV renk noktaları var", sw ~= nil)
 		if sw then
 			sw:Set(Color3.new(1, 0, 0))
@@ -1299,6 +1299,15 @@ if SCENARIO == "map" then
 		local sent = {}
 		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) .. ":" .. tostring(r.args[3] and r.args[3].Name) end
 		check("Movesets: R tuşu equipjutsu ile kopyalandı", table.concat(sent, ",") == "equipjutsu:r:firejutsu", table.concat(sent, ","))
+		-- the same moves as yours: nothing to copy, no button
+		myR.Value = "firejutsu"
+		local myT = myKeys:FindFirstChild("t") or mock.value("StringValue", "t", "", myKeys)
+		local oldT = myT.Value
+		myT.Value = ""
+		mock.advance(1.2)
+		check("Movesets: aynı moveset'te kopyala yok", copy.Visible == false)
+		myT.Value = oldT
+		myR.Value = ""
 		mine:Destroy() module:Destroy()
 		seg:Set("2")
 		mock.advance(1.2)
@@ -1315,6 +1324,14 @@ if SCENARIO == "map" then
 		mock.value("BoolValue", "saved", true, my1)
 		mock.advance(1.2)
 		check("Movesets: kendinde kaydet / yükle görünüyor", save.Visible == true and load.Visible == true)
+		-- save 1 the same as you are now: no Save / Load
+		local nowR = (me.statz:FindFirstChild("keys") and me.statz.keys:FindFirstChild("r"))
+		local savedR = mock.value("StringValue", "r", nowR and nowR.Value or "", my1)
+		mock.advance(1.2)
+		check("Movesets: şu anki moveset'le aynı slotta kaydet / yükle yok", save.Visible == false and load.Visible == false)
+		savedR.Value = "somethingelse"
+		mock.advance(1.2)
+		check("Movesets: farklıysa yine görünüyor", save.Visible == true and load.Visible == true)
 		local t0 = mock.now
 		save:Press()
 		load:Press()
