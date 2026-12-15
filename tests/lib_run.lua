@@ -1603,6 +1603,23 @@ test("Spacer: istenen boşluk (kartın aralığı düşülmüş)", function()
 	check("compact kartta 6 px (8 - 2)", compact.frame:FindFirstChild("Spacer").Size.Y.Offset == 6)
 end)
 
+test("Table: satırın Dot'u ilk hücrenin önünde nokta, metin kayıyor", function()
+	local card = Page:Card({ Title = "Td" })
+	card:Table({ Title = "Dots", Columns = { "Item", "Place" }, Items = { { "A", "x", Dot = "success" }, { "B", "y" } } })
+	local holder = card.frame:FindFirstChild("Dots")
+	local rows = holder and holder.Box.Rows
+	local first, second = rows and rows:FindFirstChild("Row1"), rows and rows:FindFirstChild("Row2")
+	check("Dot'lu satırda nokta var, yeşil", first and first:FindFirstChild("Dot") ~= nil and first.Dot.BackgroundColor3 == Lib.Theme.colors.success)
+	check("ilk hücre 12 px sağda, ikinci hücre yerinde", first and first.Cell1.Position.X.Offset == 20 and first.Cell2.Position.X.Offset == 8)
+	check("Dot'suz satırda nokta yok", second and second:FindFirstChild("Dot") == nil and second.Cell1.Position.X.Offset == 8)
+end)
+
+test("Card: başlıksız kartta üst boşluk alttakiyle aynı", function()
+	local card = Page:Card({})
+	local pad = card.frame:FindFirstChildOfClass("UIPadding")
+	check("üst = alt = 10", pad and pad.PaddingTop.Offset == 10 and pad.PaddingBottom.Offset == 10)
+end)
+
 test("Metrics: kutulu sayılar, Set / SetColor / Get", function()
 	local card = Page:Card({ Title = "Me" })
 	local m = card:Metrics({ Items = { "Current", { Title = "Best", Value = 3, Color = "accent" }, "Total" } })

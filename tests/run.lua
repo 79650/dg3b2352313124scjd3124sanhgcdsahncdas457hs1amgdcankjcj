@@ -1744,41 +1744,40 @@ if SCENARIO == "map" then
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
 		local timed, drops, passed
 		for _, e in ipairs(L.elements) do
-			if e.Kind == "ItemList" and e.tab and e.tab.Title == "Farm" then
-				local ph = tostring(rawget(e, "cfg").Placeholder)
-				if ph:find("scrolls") then timed = e elseif ph:find("drops") then drops = e elseif ph:find("passed") then passed = e end
+			if e.Kind == "Table" and e.tab and e.tab.Title == "Farm" then
+				local empty = tostring(rawget(e, "cfg").Empty)
+				if empty:find("No more scrolls") then timed = e elseif empty:find("boss drops") then drops = e elseif empty:find("passed") then passed = e end
 			end
 		end
-		check("Scrolls listeleri var", timed ~= nil and drops ~= nil and passed ~= nil)
+		check("Scrolls tabloları var", timed ~= nil and drops ~= nil and passed ~= nil)
+		local cols = timed and rawget(timed, "cfg").Columns or {}
+		check("sütunlar Item / Place / Spawn Time / Despawn / Rarity", #cols == 5 and cols[1] == "Item" and cols[3].Title == "Spawn Time" and cols[4].Title == "Despawn" and cols[5].Title == "Rarity")
 		mock.advance(6)
 		local function codesOf(list)
 			local out = {}
 			for _, it in ipairs(list and list.Items or {}) do out[#out + 1] = it.Code end
 			return table.concat(out, ",")
 		end
+		local function rowOf(list, code)
+			for _, it in ipairs(list and list.Items or {}) do if it.Code == code then return it end end
+		end
+		local function line(row) return row and table.concat({ tostring(row[1]), tostring(row[2]), tostring(row[3]), tostring(row[4]), tostring(row[5]), tostring(row.Dot) }, "|") end
 		check("sadece sub ability; çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
-		check("gerçek isimler", timed and timed.Items[1].Title == "Fire Bending" and timed.Items[2].Title == "Water Bending" and timed.Items[3].Title == "boxing",
-			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
-		check("Passed: geçenler, tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
+		check("çıkmış olan: gerçek isim, yer, saatler, yeşil", line(timed.Items[1]) == "Fire Bending|Training Field|02:20|02:45|1/5|success", line(timed.Items[1]))
+		check("5 dk içinde çıkacak: turuncu, despawn saat başı", line(timed.Items[2]) == "Water Bending|Forest of Embers|02:45|03:00|1/10|warning", line(timed.Items[2]))
+		check("uzaktaki: gri", line(timed.Items[3]) == "boxing|Ember|06:00|06:25|1/8|muted", line(timed.Items[3]))
+		check("Passed: tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
+		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|muted", line(passed.Items[2]))
 		local countInfo = L.find("Scrolls", "Info")
-		check("sayaç: Timed · Passed · Drops", countInfo and countInfo:Get() == "Timed 3 · Passed 2 · Drops 2", countInfo and tostring(countInfo:Get()))
-		check("Passed açıklaması", passed and passed.Items[2] and passed.Items[2].Desc == "Dawn Hideout · 01:10 AM/PM · 1/10 · next in 10 h 30 min · 1 h 30 min ago",
-			passed and passed.Items[2] and passed.Items[2].Desc)
-		local first = timed and timed.Items[1]
-		check("çıkmış olanın açıklaması", first and tostring(first.Desc):find("out now · 5 min left", 1, true) ~= nil, first and first.Desc)
-		local second = timed and timed.Items[2]
-		check("yaklaşanın açıklaması", second and second.Desc == "Forest of Embers · 02:45 AM/PM · 1/10 · in 5 min", second and second.Desc)
-		check("uzaktakinin süresi", timed and timed.Items[3] and tostring(timed.Items[3].Desc):find("in 3 h 20 min", 1, true) ~= nil, timed and timed.Items[3] and timed.Items[3].Desc)
-		local dcodes = {}
-		for _, it in ipairs(drops and drops.Items or {}) do dcodes[#dcodes + 1] = it.Code .. "=" .. tostring(it.Desc) end
-		check("boss drop'lar: sadece sub ability, şansa göre, açık olan yok", table.concat(dcodes, ";") == "BOSSDROPrasentoss=Ailee Minakami · 33.33%;firebendingunlock=Kamaki Akuma · 7.15%", table.concat(dcodes, ";"))
-		check("drop isimleri BOSSDROP / unlock'suz kodun REALNAME'i", drops and drops.Items[1] and drops.Items[1].Title == "Rasen Toss" and drops.Items[2].Title == "Fire Bending",
-			drops and drops.Items[1] and (tostring(drops.Items[1].Title) .. "," .. tostring(drops.Items[2] and drops.Items[2].Title)))
+		check("Settings: Owned · Unowned (gizlenenler dahil)", countInfo and countInfo:Get() == "Owned 2 · Unowned 7", countInfo and tostring(countInfo:Get()))
+		local clockInfo = L.find("Game time (EST)", "Info")
+		check("Settings: oyun saati", clockInfo and clockInfo:Get() == "02:40", clockInfo and tostring(clockInfo:Get()))
+		local drow = {}
+		for _, it in ipairs(drops and drops.Items or {}) do drow[#drow + 1] = table.concat({ it.Code, tostring(it[1]), tostring(it[2]), tostring(it[3]) }, "=") end
+		check("boss drop'lar: sadece sub ability, şansa göre, gerçek isim, açık olan yok", table.concat(drow, ";") == "BOSSDROPrasentoss=Rasen Toss=Ailee Minakami=33.33%;firebendingunlock=Fire Bending=Kamaki Akuma=7.15%", table.concat(drow, ";"))
 		W:SetFlag("sc_hideowned", false)
 		mock.advance(0.1)
-		local shown = false
-		for _, it in ipairs(timed.Items) do if it.Code == "toadsage" and tostring(it.Desc):find("have it") then shown = true end end
-		check("gizleme kapalıyken scroll'u alınan 'have it' ile görünüyor", shown)
+		check("gizleme kapalıyken scroll'u alınan da görünüyor", rowOf(timed, "toadsage") ~= nil and rowOf(drops, "lariatfistunlock") ~= nil)
 		W:SetFlag("sc_hideowned", true)
 		local before = #L.notifications
 		W:SetFlag("sc_notify", true)
@@ -1792,29 +1791,15 @@ if SCENARIO == "map" then
 		-- despawn: 25 min, or the next full hour if that comes first (02:45 -> gone at 03:00)
 		clock.Value = "02:55:00"
 		mock.advance(6)
-		local wb
-		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then wb = it end end
-		check("02:45'te çıkan 03:00'te kaybolur (5 min left)", wb and tostring(wb.Desc):find("out now · 5 min left", 1, true) ~= nil, wb and wb.Desc)
+		check("02:45'te çıkan 02:55'te yeşil", rowOf(timed, "waterbending") and rowOf(timed, "waterbending").Dot == "success")
 		clock.Value = "03:01:00"
 		mock.advance(6)
-		local gone = true
-		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then gone = false end end
-		check("saat başı geçince Passed'a düştü", gone and codesOf(passed):find("waterbending", 1, true) ~= nil, codesOf(passed))
-		-- under 5 minutes: minutes and seconds
-		clock.Value = "02:56:15"
-		mock.advance(6)
-		wb = nil
-		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then wb = it end end
-		check("5 dk altı saniyeli (3 min 45 sec left)", wb and tostring(wb.Desc):find("out now · 3 min 45 sec left", 1, true) ~= nil, wb and wb.Desc)
-		clock.Value = "02:59:20"
-		mock.advance(1.5)
-		check("1 dk altı sadece saniye, saniyede bir yenileniyor (40 sec left)", wb and tostring(wb.Desc):find("out now · 40 sec left", 1, true) ~= nil, wb and wb.Desc)
+		check("saat başı geçince Passed'a düştü", rowOf(timed, "waterbending") == nil and rowOf(passed, "waterbending") ~= nil, codesOf(passed))
 		-- the game's clock moves on: 11:50, the 12:00 one is 10 min away, the 01:10 one is still over
 		clock.Value = "11:50:00"
 		mock.advance(6)
 		check("saat ilerleyince: 12:00 yaklaşıyor, gerisi geçti", codesOf(timed) == "airbending", codesOf(timed))
-		check("tur başındaki 'in 10 min'", timed.Items[1] and tostring(timed.Items[1].Desc):find("in 10 min", 1, true) ~= nil, timed.Items[1] and timed.Items[1].Desc)
-		check("resim oyunun menüsünden (BOSSDROP'un da)", drops and drops.Items[1] and drops.Items[1].Image == "rbxassetid://9", drops and drops.Items[1] and tostring(drops.Items[1].Image))
+		check("tur başındaki 12:00 gri (10 dk var)", timed.Items[1] and timed.Items[1].Dot == "muted")
 		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() rsMain:Destroy()
 	end)
 
