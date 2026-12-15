@@ -166,7 +166,7 @@ if SCENARIO == "nofiles" then
 		for _, n in ipairs(L.notifications) do if tostring(n.Content):find("esp.lua could not be loaded", 1, true) then warned = true end end
 		check("kullanıcıya bildirim gitti", warned)
 		local notice
-		for _, e in ipairs(L.elements) do if e.Kind == "Notice" and e.card and e.card.Title == "Preview" then notice = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Notice" and e.card and e.card.cfg.Title == nil and e.tab and e.tab.Title == "Visuals" then notice = e end end
 		check("ESP önizlemesinde uyarı", notice ~= nil and tostring(notice.cfg.Title):find("could not be loaded") ~= nil)
 		check("ESP ayarları yine var (config bozulmaz)", L.flag("esp_enabled") ~= nil and L.flag("esp_hpcolors") ~= nil)
 		local said = false
@@ -441,11 +441,12 @@ if SCENARIO == "map" then
 	test("ESP önizlemesi: karaktersiz, bulanık zemin üstünde oyundaki panel", function()
 		local canvas, view
 		for _, e in ipairs(L.elements) do
-			if e.card and e.card.Title == "Preview" then
+			if e.card and e.card.cfg.Title == nil and e.tab and e.tab.Title == "Visuals" then
 				if e.Kind == "Canvas" then canvas = e elseif e.Kind == "Viewport" then view = e end
 			end
 		end
 		check("önizleme Canvas, karakter Viewport'u yok", canvas ~= nil and view == nil)
+		check("önizleme kartının başlığı yok", canvas ~= nil and canvas.card.cfg.Title == nil and canvas.card.cfg.Icon == nil)
 		if not canvas then return end
 		local gui = mock.newInstance("ScreenGui")
 		canvas.Frame.Parent = gui
@@ -515,7 +516,7 @@ if SCENARIO == "map" then
 
 	test("Preview kontrolleri: renk, Smooth / Stripes, opaklık (Style ile senkron)", function()
 		local canvas
-		for _, e in ipairs(L.elements) do if e.Kind == "Canvas" and e.card and e.card.Title == "Preview" and e.tab and e.tab.Title == "Visuals" then canvas = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Canvas" and e.card and e.card.cfg.Title == nil and e.tab and e.tab.Title == "Visuals" then canvas = e end end
 		local controls = canvas and canvas.Frame and canvas.Frame:FindFirstChild("Controls")
 		check("Preview'da kontrol şeridi var", controls ~= nil)
 		if not controls then return end
