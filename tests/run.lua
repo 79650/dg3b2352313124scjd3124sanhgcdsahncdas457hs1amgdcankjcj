@@ -1757,6 +1757,8 @@ if SCENARIO == "map" then
 		check("gerçek isimler", timed and timed.Items[1].Title == "Fire Bending" and timed.Items[2].Title == "Water Bending" and timed.Items[3].Title == "boxing",
 			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
 		check("Passed: geçenler, en yenisi üstte", codesOf(passed) == "ironfist,airbending", codesOf(passed))
+		local countInfo = L.find("Scrolls", "Info")
+		check("sayaç: Timed · Drops · Passed", countInfo and countInfo:Get() == "Timed 3 · Drops 2 · Passed 2", countInfo and tostring(countInfo:Get()))
 		check("Passed açıklaması", passed and passed.Items[1] and passed.Items[1].Desc == "Dawn Hideout · 01:10 AM/PM · 1/10 · 1 h 30 min ago · next in 10 h 30 min",
 			passed and passed.Items[1] and passed.Items[1].Desc)
 		local first = timed and timed.Items[1]
