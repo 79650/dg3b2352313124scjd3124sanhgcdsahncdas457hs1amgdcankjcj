@@ -1797,6 +1797,15 @@ if SCENARIO == "map" then
 		local gone = true
 		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then gone = false end end
 		check("saat başı geçince Passed'a düştü", gone and codesOf(passed):find("waterbending", 1, true) ~= nil, codesOf(passed))
+		-- under 5 minutes: minutes and seconds
+		clock.Value = "02:56:15"
+		mock.advance(6)
+		wb = nil
+		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then wb = it end end
+		check("5 dk altı saniyeli (3 min 45 sec left)", wb and tostring(wb.Desc):find("out now · 3 min 45 sec left", 1, true) ~= nil, wb and wb.Desc)
+		clock.Value = "02:59:20"
+		mock.advance(1.5)
+		check("1 dk altı sadece saniye, saniyede bir yenileniyor (40 sec left)", wb and tostring(wb.Desc):find("out now · 40 sec left", 1, true) ~= nil, wb and wb.Desc)
 		-- the game's clock moves on: 11:50, the 12:00 one is 10 min away, the 01:10 one is still over
 		clock.Value = "11:50:00"
 		mock.advance(6)
