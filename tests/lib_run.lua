@@ -977,6 +977,29 @@ test("İndirme: ilk adres koparsa sıradaki adresten iner (jsDelivr → raw)", f
 	writefile, isfile, getcustomasset, makefolder, isfolder, request, http_request = table.unpack(saved, 1, 7)
 end)
 
+test("ColorPicker: HEX kutusu r, g, b alıyor; OnOpen; RainbowButton = false; Action", function()
+	local card = Page:Card({ Title = "Pick" })
+	local opened, acted = {}, nil
+	local picker = card:ColorPicker({ Title = "Tint", Default = Color3.new(1, 1, 1), RainbowButton = false,
+		OnOpen = function(open) opened[#opened + 1] = open end, Action = { Title = "Apply", Callback = function(c) acted = c end } })
+	local hex, rainbowButton, done
+	for _, d in ipairs(card.body:GetDescendants()) do
+		if d.Name == "Hex" then hex = d elseif d.Name == "Rainbow" then rainbowButton = d elseif d.Name == "Done" then done = d end
+	end
+	check("Rainbow butonu yok", rainbowButton == nil)
+	check("Done yerine Action başlığı", done and done.Text == "Apply", done and done.Text)
+	hex.Text = "1, 0, 0" hex.FocusLost:Fire(true)
+	check("r, g, b (0-1)", math.abs(picker.Value.R - 1) < 0.01 and picker.Value.G < 0.01, tostring(picker.Value))
+	hex.Text = "0,0,255" hex.FocusLost:Fire(true)
+	check("r, g, b (0-255)", math.abs(picker.Value.B - 1) < 0.01 and picker.Value.R < 0.01, tostring(picker.Value))
+	picker:SetOpen(true)
+	picker:SetOpen(false)
+	check("OnOpen açılış ve kapanışta", opened[1] == true and opened[2] == false, tostring(opened[1]) .. "/" .. tostring(opened[2]))
+	picker:ShowAction(true)
+	done.Activated:Fire()
+	check("panel Apply Action'ı çalıştırıyor", acted ~= nil)
+end)
+
 test("Slider: değere tıklayıp yazma - sadece sayı, seçili; yazınca uygulanıyor", function()
 	local card = Page:Card({ Title = "Type" })
 	local slider = card:Slider({ Title = "Size", Min = 2, Max = 50, Default = 5, Suffix = "st" })

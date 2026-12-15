@@ -1138,6 +1138,13 @@ if SCENARIO == "map" then
 		check("gönderince Apply kayboldu", hairPicker.ActionVisible == false)
 		beardPicker:Set(Color3.new(0, 1, 0))
 		check("sakal değişti: Apply çıktı", beardPicker.ActionVisible == true)
+		local bodyPicker = L.find("Body", "ColorPicker", "Player")
+		local view = L.find(nil, "Viewport", "Player")
+		hairPicker:SetOpen(true)
+		check("Hair açılınca preview kafaya odaklanıyor", view and type(view.FocusPick) == "function")
+		bodyPicker:SetOpen(true)
+		check("Body açılınca Hair kapanıyor, preview tüm vücut", hairPicker.Open == false and view and view.FocusPick == nil)
+		bodyPicker:SetOpen(false)
 		L.find("Reset", "Button", "Player"):Press()
 		check("Reset: sakal kayıtlı renge döndü, Apply gitti", beardPicker.ActionVisible == false and beardPicker.Value and beardPicker.Value:ToHex():lower() == "333333",
 			beardPicker.Value and beardPicker.Value:ToHex() or "nil")

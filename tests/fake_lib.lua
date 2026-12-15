@@ -112,6 +112,13 @@ local function newElement(card, kind, cfg)
 		e.ActionVisible = false
 		function e:ShowAction(on) self.ActionVisible = on == true and type(cfg.Action) == "table" end
 		function e:PressAction() if self.ActionVisible then cfg.Action.Callback(self.Value) end end
+		e.Open = false
+		function e:SetOpen(open)
+			open = open == true
+			if open == self.Open then return end
+			self.Open = open
+			if cfg.OnOpen then cfg.OnOpen(open) end
+		end
 	end
 	if kind == "Canvas" then e.Frame = mock.newInstance("Frame") end
 	if kind == "Viewport" then
@@ -121,6 +128,8 @@ local function newElement(card, kind, cfg)
 		e.Camera = mock.newInstance("Camera")
 		e.Model = nil
 		function e:SetObject(o) self.Value = o self.Model = o end
+		e.FocusPick = nil
+		function e:Focus(pick) self.FocusPick = pick end
 	end
 	e.tab, e.page = card.tab, card.page
 	e.Maid = { give = function(_, f) return f end }
