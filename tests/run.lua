@@ -1786,6 +1786,17 @@ if SCENARIO == "map" then
 		mock.advance(11)
 		check("aynı spawn için tekrar bildirim yok", #L.notifications == before + 1)
 		W:SetFlag("sc_notify", false)
+		-- despawn: 25 min, or the next full hour if that comes first (02:45 -> gone at 03:00)
+		clock.Value = "02:55:00"
+		mock.advance(6)
+		local wb
+		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then wb = it end end
+		check("02:45'te çıkan 03:00'te kaybolur (5 min left)", wb and tostring(wb.Desc):find("out now · 5 min left", 1, true) ~= nil, wb and wb.Desc)
+		clock.Value = "03:01:00"
+		mock.advance(6)
+		local gone = true
+		for _, it in ipairs(timed.Items) do if it.Code == "waterbending" then gone = false end end
+		check("saat başı geçince Passed'a düştü", gone and codesOf(passed):find("waterbending", 1, true) ~= nil, codesOf(passed))
 		-- the game's clock moves on: 11:50, the 12:00 one is 10 min away, the 01:10 one is still over
 		clock.Value = "11:50:00"
 		mock.advance(6)
