@@ -173,9 +173,9 @@ if SCENARIO == "nofiles" then
 		for _, e in ipairs(L.elements) do
 			local c = rawget(e, "cfg")
 			local text = type(c) == "table" and (c.Title or c[1]) or c
-			if e.Kind == "Label" and tostring(text):find("No saved places") then said = true end
+			if e.Kind == "LocationList" and type(c) == "table" and tostring(c.Empty):find("No saved places") then said = true end
 		end
-		check("Locations kartı var, Places veri yok diyor", L.card("Server", "Locations") ~= nil and said)
+		check("Locations kartı var, Places boş listede veri yok diyor", L.card("Server", "Locations") ~= nil and said)
 		W:SetFlag("esp_enabled", true)
 		mock.advance(1)
 		check("ESP açıkken kare hatasız", #mock.errors == 0, mock.errors[1])
