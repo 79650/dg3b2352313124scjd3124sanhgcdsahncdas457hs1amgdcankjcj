@@ -196,7 +196,7 @@ if SCENARIO == "map" then
 			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
-				"M1", "Rush", "Chi charge", "Tree jumps", "Daily boss quests" },
+				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold" },
@@ -1697,13 +1697,8 @@ if SCENARIO == "map" then
 		bdm:Destroy()
 	end)
 
-	test("Daily boss quests açılınca platform kuruluyor", function()
-		W:SetFlag("dl_boss", true)
-		mock.advance(0.3)
-		check("platform var", platformPart() ~= nil)
-		W:SetFlag("dl_boss", false)
-		mock.advance(0.3)
-		check("kapatınca platform yok", platformPart() == nil)
+	test("Daily: boss quest toggle'ı yok", function()
+		check("Daily boss quests kaldırıldı", L.find("Daily boss quests", "Toggle") == nil)
 	end)
 
 	----- Server -----
