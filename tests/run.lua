@@ -1796,6 +1796,12 @@ if SCENARIO == "map" then
 		check("Maps boş: hepsi", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
 		local mapsDrop = L.find("Maps", "Dropdown")
 		check("listede olmayan harita (Training Field) dropdown'a eklendi", mapsDrop and table.find(mapsDrop.Items or {}, "Training Field") ~= nil)
+		local order = {}
+		for i, e in ipairs(L.elements) do
+			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
+		end
+		check("Settings sırası: filtreler, toggle'lar, çizgi, saat, Owned", table.concat(order, ",") ==
+			"Rarity,Maps,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Divider,Game time (EST),Owned", table.concat(order, ","))
 		local snipe = L.find("Scroll snipe", "Toggle")
 		local myTime = L.find("My time", "Toggle")
 		check("Scroll snipe Scrolls › Settings'te (My time ile aynı yerde)", snipe and myTime and snipe.card ~= nil and snipe.card == myTime.card)
