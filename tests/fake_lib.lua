@@ -57,7 +57,13 @@ function ElementMT:Lock(reason) self.Locked = true self.LockReason = reason end
 function ElementMT:Unlock() self.Locked = false end
 function ElementMT:SetItems(items) self.Items = items end
 function ElementMT:Refresh(items) self.Items = items end
-function ElementMT:SetDesc(t) self.Desc = t end
+function ElementMT:SetDesc(a, b)
+	if b ~= nil or type(a) == "number" then                    -- an ItemList row: SetDesc(index or title, text)
+		for i, it in ipairs(self.Items or {}) do if i == a or it.Title == a then it.Desc = b return end end
+		return
+	end
+	self.Desc = a
+end
 function ElementMT:SetTitle(t) self.Title = t end
 function ElementMT:SetVisible(v) self.Visible = v ~= false end
 function ElementMT:SetTileVisible(title, v) self.Hidden = self.Hidden or {} self.Hidden[tostring(title)] = v == false end

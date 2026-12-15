@@ -1699,6 +1699,63 @@ if SCENARIO == "map" then
 		check("Daily boss quests kaldırıldı", L.find("Daily boss quests", "Toggle") == nil)
 	end)
 
+	test("Farm › Scrolls: zamanlı liste, açıklar gizli, boss drop'lar, bildirim", function()
+		local gt = mock.folder("GLOBALTIME", workspace)
+		local clock = mock.value("StringValue", "globalesttime", "02:40:00", gt)
+		local ct = mock.folder("clienttell", gt)
+		local function entry(code, value, loc, rarity, pct)
+			local e = mock.value("StringValue", code, value, ct)
+			mock.value("StringValue", "location", loc, e)
+			mock.value("IntValue", "rarity", rarity, e)
+			mock.value("StringValue", "percentage", pct or "", e)
+			return e
+		end
+		entry("dualraikiri", "02:45", "[RPG] Forest of Embers", 10)
+		entry("whitefang", "02:20", "[RPG] Training Field", 5)               -- spawned 20 min ago: 5 min left
+		entry("gunbai", "12:00", "[RPG] Dawn Hideout", 10)
+		entry("toadsage", "02:45", "[RPG] Village: Ember", 10)               -- owned: hidden
+		entry("BOSSDROPwaterjet", "", "Giovanni Shizen Boss Drop", 7, "14%")
+		entry("BOSSDROPpoi1", "", "Ailee Minakami Boss Drop", 3, "33.33%")
+		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		local have = mock.value("BoolValue", "toadsage", true, un)
+		local timed, drops
+		for _, e in ipairs(L.elements) do
+			if e.Kind == "ItemList" and e.tab and e.tab.Title == "Farm" then
+				local ph = tostring(rawget(e, "cfg").Placeholder)
+				if ph:find("scrolls") then timed = e elseif ph:find("drops") then drops = e end
+			end
+		end
+		check("Scrolls listeleri var", timed ~= nil and drops ~= nil)
+		mock.advance(6)
+		local codes = {}
+		for _, it in ipairs(timed and timed.Items or {}) do codes[#codes + 1] = it.Code end
+		check("sıra: çıkmış olan, sonra en yakın; açık olan yok", table.concat(codes, ",") == "whitefang,dualraikiri,gunbai", table.concat(codes, ","))
+		local first = timed and timed.Items[1]
+		check("çıkmış olanın açıklaması", first and tostring(first.Desc):find("out now · 5 min left", 1, true) ~= nil, first and first.Desc)
+		local second = timed and timed.Items[2]
+		check("yaklaşanın açıklaması", second and second.Desc == "Forest of Embers · 02:45 AM/PM · 1/10 · in 5 min", second and second.Desc)
+		check("12:00 doğru sayılıyor", timed and timed.Items[3] and tostring(timed.Items[3].Desc):find("in 9 h 20 min", 1, true) ~= nil, timed and timed.Items[3] and timed.Items[3].Desc)
+		local dcodes = {}
+		for _, it in ipairs(drops and drops.Items or {}) do dcodes[#dcodes + 1] = it.Code .. "=" .. tostring(it.Desc) end
+		check("boss drop'lar şansa göre", table.concat(dcodes, ";") == "BOSSDROPpoi1=Ailee Minakami · 33.33%;BOSSDROPwaterjet=Giovanni Shizen · 14%", table.concat(dcodes, ";"))
+		W:SetFlag("sc_hideowned", false)
+		mock.advance(0.1)
+		local shown = false
+		for _, it in ipairs(timed.Items) do if it.Code == "toadsage" and tostring(it.Desc):find("have it") then shown = true end end
+		check("gizleme kapalıyken açık olan 'have it' ile görünüyor", shown)
+		W:SetFlag("sc_hideowned", true)
+		local before = #L.notifications
+		W:SetFlag("sc_notify", true)
+		mock.advance(11)
+		local told = {}
+		for i = before + 1, #L.notifications do told[#told + 1] = tostring(L.notifications[i].Content) end
+		check("5 dk kala bildirim (sadece olmayanlar için, bir kere)", #told == 1 and told[1]:find("Forest of Embers in 5 min", 1, true) ~= nil, table.concat(told, " | "))
+		mock.advance(11)
+		check("aynı spawn için tekrar bildirim yok", #L.notifications == before + 1)
+		W:SetFlag("sc_notify", false)
+		have:Destroy() gt:Destroy()
+	end)
+
 	----- Server -----
 	-- the rows, sorting and Refresh are the lib's (Card:ServerList); the hub gives it the data and the actions
 	test("Sunucu listesi", function()
