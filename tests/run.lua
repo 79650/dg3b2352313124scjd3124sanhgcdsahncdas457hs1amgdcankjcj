@@ -1725,6 +1725,15 @@ if SCENARIO == "map" then
 		entry("firebendingunlock", "", "Kamaki Akuma Boss Drop", 7, "7.15%")
 		entry("BOSSDROPrasentoss", "", "Ailee Minakami Boss Drop", 3, "33.33%")
 		entry("lariatfistunlock", "", "Giovanni Shizen Boss Drop", 7, "7.15%") -- have it (as lariatfist): hidden
+		entry("kunaiwire", "", "Eastwood Korashi Boss Drop", 3, "20%")       -- not a sub ability: left out
+		entry("gunbai", "03:00", "[RPG] Village: Ember", 10)                -- not a sub ability: left out
+		-- the game's Sub Abilities menu
+		local menu = mock.folder("Menu", ingame, "Frame")
+		local jutsuTab = mock.folder("JutsuTab", menu, "Frame")
+		for _, code in ipairs({ "firebending", "waterbending", "airbending", "ironfist", "boxing", "toadsage", "rasentoss", "lariatfist" }) do
+			local b = mock.folder(code, jutsuTab, "ImageButton")
+			b.Image = "rbxassetid://" .. #code
+		end
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local have = mock.value("BoolValue", "toadsagescroll", true, un)
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
@@ -1742,7 +1751,7 @@ if SCENARIO == "map" then
 			for _, it in ipairs(list and list.Items or {}) do out[#out + 1] = it.Code end
 			return table.concat(out, ",")
 		end
-		check("çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
+		check("sadece sub ability; çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
 		check("gerçek isimler", timed and timed.Items[1].Title == "Fire Bending" and timed.Items[2].Title == "Water Bending" and timed.Items[3].Title == "boxing",
 			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
 		local first = timed and timed.Items[1]
@@ -1752,7 +1761,7 @@ if SCENARIO == "map" then
 		check("uzaktakinin süresi", timed and timed.Items[3] and tostring(timed.Items[3].Desc):find("in 3 h 20 min", 1, true) ~= nil, timed and timed.Items[3] and timed.Items[3].Desc)
 		local dcodes = {}
 		for _, it in ipairs(drops and drops.Items or {}) do dcodes[#dcodes + 1] = it.Code .. "=" .. tostring(it.Desc) end
-		check("boss drop'lar şansa göre, açık olan yok", table.concat(dcodes, ";") == "BOSSDROPrasentoss=Ailee Minakami · 33.33%;firebendingunlock=Kamaki Akuma · 7.15%", table.concat(dcodes, ";"))
+		check("boss drop'lar: sadece sub ability, şansa göre, açık olan yok", table.concat(dcodes, ";") == "BOSSDROPrasentoss=Ailee Minakami · 33.33%;firebendingunlock=Kamaki Akuma · 7.15%", table.concat(dcodes, ";"))
 		check("drop isimleri BOSSDROP / unlock'suz kodun REALNAME'i", drops and drops.Items[1] and drops.Items[1].Title == "Rasen Toss" and drops.Items[2].Title == "Fire Bending",
 			drops and drops.Items[1] and (tostring(drops.Items[1].Title) .. "," .. tostring(drops.Items[2] and drops.Items[2].Title)))
 		W:SetFlag("sc_hideowned", false)
@@ -1775,7 +1784,8 @@ if SCENARIO == "map" then
 		mock.advance(6)
 		check("saat ilerleyince: 12:00 yaklaşıyor, gerisi geçti", codesOf(timed) == "airbending", codesOf(timed))
 		check("tur başındaki 'in 10 min'", timed.Items[1] and tostring(timed.Items[1].Desc):find("in 10 min", 1, true) ~= nil, timed.Items[1] and timed.Items[1].Desc)
-		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy()
+		check("resim oyunun menüsünden (BOSSDROP'un da)", drops and drops.Items[1] and drops.Items[1].Image == "rbxassetid://9", drops and drops.Items[1] and tostring(drops.Items[1].Image))
+		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() menu:Destroy()
 	end)
 
 	----- Server -----
