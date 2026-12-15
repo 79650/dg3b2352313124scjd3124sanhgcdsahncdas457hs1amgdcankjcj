@@ -1716,6 +1716,8 @@ if SCENARIO == "map" then
 		entry("toadsage", "02:45", "[RPG] Village: Ember", 10)               -- owned: hidden
 		entry("BOSSDROPwaterjet", "", "Giovanni Shizen Boss Drop", 7, "14%")
 		entry("BOSSDROPpoi1", "", "Ailee Minakami Boss Drop", 3, "33.33%")
+		local dr = mock.folder("dualraikiri", alljutsu) mock.value("StringValue", "REALNAME", "Dual Raikiri", dr)
+		local wf = mock.folder("whitefang", mock.folder("WEAPONSX", alljutsu)) mock.value("StringValue", "REALNAME", "White Fang", wf)
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local have = mock.value("BoolValue", "toadsage", true, un)
 		local timed, drops
@@ -1730,6 +1732,8 @@ if SCENARIO == "map" then
 		local codes = {}
 		for _, it in ipairs(timed and timed.Items or {}) do codes[#codes + 1] = it.Code end
 		check("sıra: çıkmış olan, sonra en yakın; açık olan yok", table.concat(codes, ",") == "whitefang,dualraikiri,gunbai", table.concat(codes, ","))
+		check("gerçek isimler (alt klasördeki de)", timed and timed.Items[1].Title == "White Fang" and timed.Items[2].Title == "Dual Raikiri" and timed.Items[3].Title == "gunbai",
+			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
 		local first = timed and timed.Items[1]
 		check("çıkmış olanın açıklaması", first and tostring(first.Desc):find("out now · 5 min left", 1, true) ~= nil, first and first.Desc)
 		local second = timed and timed.Items[2]
@@ -1753,7 +1757,7 @@ if SCENARIO == "map" then
 		mock.advance(11)
 		check("aynı spawn için tekrar bildirim yok", #L.notifications == before + 1)
 		W:SetFlag("sc_notify", false)
-		have:Destroy() gt:Destroy()
+		have:Destroy() gt:Destroy() dr:Destroy() wf.Parent:Destroy()
 	end)
 
 	----- Server -----
