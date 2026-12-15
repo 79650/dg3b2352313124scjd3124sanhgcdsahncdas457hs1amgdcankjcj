@@ -1756,11 +1756,11 @@ if SCENARIO == "map" then
 		check("sadece sub ability; çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
 		check("gerçek isimler", timed and timed.Items[1].Title == "Fire Bending" and timed.Items[2].Title == "Water Bending" and timed.Items[3].Title == "boxing",
 			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
-		check("Passed: geçenler, en yenisi üstte", codesOf(passed) == "ironfist,airbending", codesOf(passed))
+		check("Passed: geçenler, tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
 		local countInfo = L.find("Scrolls", "Info")
 		check("sayaç: Timed · Passed · Drops", countInfo and countInfo:Get() == "Timed 3 · Passed 2 · Drops 2", countInfo and tostring(countInfo:Get()))
-		check("Passed açıklaması", passed and passed.Items[1] and passed.Items[1].Desc == "Dawn Hideout · 01:10 AM/PM · 1/10 · 1 h 30 min ago · next in 10 h 30 min",
-			passed and passed.Items[1] and passed.Items[1].Desc)
+		check("Passed açıklaması", passed and passed.Items[2] and passed.Items[2].Desc == "Dawn Hideout · 01:10 AM/PM · 1/10 · next in 10 h 30 min · 1 h 30 min ago",
+			passed and passed.Items[2] and passed.Items[2].Desc)
 		local first = timed and timed.Items[1]
 		check("çıkmış olanın açıklaması", first and tostring(first.Desc):find("out now · 5 min left", 1, true) ~= nil, first and first.Desc)
 		local second = timed and timed.Items[2]
