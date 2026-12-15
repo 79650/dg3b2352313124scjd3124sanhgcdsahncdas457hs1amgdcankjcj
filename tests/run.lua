@@ -1699,7 +1699,7 @@ if SCENARIO == "map" then
 		check("Daily boss quests kaldırıldı", L.find("Daily boss quests", "Toggle") == nil)
 	end)
 
-	test("Farm › Scrolls: zamanlı liste, açıklar gizli, boss drop'lar, bildirim", function()
+	test("Farm › Scrolls: sub ability'ler, geçenler gizli, açıklar gizli, boss drop'lar, bildirim", function()
 		local gt = mock.folder("GLOBALTIME", workspace)
 		local clock = mock.value("StringValue", "globalesttime", "02:40:00", gt)
 		local ct = mock.folder("clienttell", gt)
@@ -1707,19 +1707,28 @@ if SCENARIO == "map" then
 			local e = mock.value("StringValue", code, value, ct)
 			mock.value("StringValue", "location", loc, e)
 			mock.value("IntValue", "rarity", rarity, e)
-			mock.value("StringValue", "percentage", pct or "", e)
+			if pct then mock.value("StringValue", "percentage", pct, e) end
 			return e
 		end
-		entry("dualraikiri", "02:45", "[RPG] Forest of Embers", 10)
-		entry("whitefang", "02:20", "[RPG] Training Field", 5)               -- spawned 20 min ago: 5 min left
-		entry("gunbai", "12:00", "[RPG] Dawn Hideout", 10)
-		entry("toadsage", "02:45", "[RPG] Village: Ember", 10)               -- owned: hidden
-		entry("BOSSDROPwaterjet", "", "Giovanni Shizen Boss Drop", 7, "14%")
-		entry("BOSSDROPpoi1", "", "Ailee Minakami Boss Drop", 3, "33.33%")
-		local dr = mock.folder("dualraikiri", alljutsu) mock.value("StringValue", "REALNAME", "Dual Raikiri", dr)
-		local wf = mock.folder("whitefang", mock.folder("WEAPONSX", alljutsu)) mock.value("StringValue", "REALNAME", "White Fang", wf)
+		local tj = mock.folder("taijutsu", alljutsu)
+		local function sub(code, name)
+			local f = mock.folder(code, tj)
+			if name then mock.value("StringValue", "REALNAME", name, f) end
+		end
+		sub("firebending", "Fire Bending") sub("waterbending", "Water Bending") sub("airbending") sub("ironfist")
+		sub("boxing") sub("toadsage") sub("mma", "MMA") sub("dawnfist")
+		entry("firebending", "02:20", "[RPG] Training Field", 5)            -- spawned 20 min ago: 5 min left
+		entry("waterbending", "02:45", "[RPG] Forest of Embers", 10)
+		entry("airbending", "12:00", "[RPG] Dawn Hideout", 10)              -- over this round: hidden
+		entry("ironfist", "01:10", "[RPG] Dawn Hideout", 10)                -- over this round: hidden
+		entry("boxing", "06:00", "[RPG] Village: Ember", 8)
+		entry("toadsage", "02:45", "[RPG] Village: Ember", 10)              -- scroll picked up: hidden
+		entry("gunbai", "03:00", "[RPG] Village: Ember", 10)                -- not a sub ability: left out
+		entry("mma", "", "Ailee Minakami Boss Drop", 3, "33.33%")
+		entry("dawnfist", "", "Giovanni Shizen Boss Drop", 7, "14%")
+		entry("BOSSDROPwaterjet", "", "Giovanni Shizen Boss Drop", 7, "50%") -- not a sub ability: left out
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
-		local have = mock.value("BoolValue", "toadsage", true, un)
+		local have = mock.value("BoolValue", "toadsagescroll", true, un)
 		local timed, drops
 		for _, e in ipairs(L.elements) do
 			if e.Kind == "ItemList" and e.tab and e.tab.Title == "Farm" then
@@ -1729,24 +1738,27 @@ if SCENARIO == "map" then
 		end
 		check("Scrolls listeleri var", timed ~= nil and drops ~= nil)
 		mock.advance(6)
-		local codes = {}
-		for _, it in ipairs(timed and timed.Items or {}) do codes[#codes + 1] = it.Code end
-		check("sıra: çıkmış olan, sonra en yakın; açık olan yok", table.concat(codes, ",") == "whitefang,dualraikiri,gunbai", table.concat(codes, ","))
-		check("gerçek isimler (alt klasördeki de)", timed and timed.Items[1].Title == "White Fang" and timed.Items[2].Title == "Dual Raikiri" and timed.Items[3].Title == "gunbai",
+		local function codesOf(list)
+			local out = {}
+			for _, it in ipairs(list and list.Items or {}) do out[#out + 1] = it.Code end
+			return table.concat(out, ",")
+		end
+		check("sadece sub ability; çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
+		check("gerçek isimler", timed and timed.Items[1].Title == "Fire Bending" and timed.Items[2].Title == "Water Bending" and timed.Items[3].Title == "boxing",
 			timed and (tostring(timed.Items[1].Title) .. "," .. tostring(timed.Items[2].Title)))
 		local first = timed and timed.Items[1]
 		check("çıkmış olanın açıklaması", first and tostring(first.Desc):find("out now · 5 min left", 1, true) ~= nil, first and first.Desc)
 		local second = timed and timed.Items[2]
 		check("yaklaşanın açıklaması", second and second.Desc == "Forest of Embers · 02:45 AM/PM · 1/10 · in 5 min", second and second.Desc)
-		check("12:00 doğru sayılıyor", timed and timed.Items[3] and tostring(timed.Items[3].Desc):find("in 9 h 20 min", 1, true) ~= nil, timed and timed.Items[3] and timed.Items[3].Desc)
+		check("uzaktakinin süresi", timed and timed.Items[3] and tostring(timed.Items[3].Desc):find("in 3 h 20 min", 1, true) ~= nil, timed and timed.Items[3] and timed.Items[3].Desc)
 		local dcodes = {}
 		for _, it in ipairs(drops and drops.Items or {}) do dcodes[#dcodes + 1] = it.Code .. "=" .. tostring(it.Desc) end
-		check("boss drop'lar şansa göre", table.concat(dcodes, ";") == "BOSSDROPpoi1=Ailee Minakami · 33.33%;BOSSDROPwaterjet=Giovanni Shizen · 14%", table.concat(dcodes, ";"))
+		check("boss drop'lar: sadece sub ability, şansa göre", table.concat(dcodes, ";") == "mma=Ailee Minakami · 33.33%;dawnfist=Giovanni Shizen · 14%", table.concat(dcodes, ";"))
 		W:SetFlag("sc_hideowned", false)
 		mock.advance(0.1)
 		local shown = false
 		for _, it in ipairs(timed.Items) do if it.Code == "toadsage" and tostring(it.Desc):find("have it") then shown = true end end
-		check("gizleme kapalıyken açık olan 'have it' ile görünüyor", shown)
+		check("gizleme kapalıyken scroll'u alınan 'have it' ile görünüyor", shown)
 		W:SetFlag("sc_hideowned", true)
 		local before = #L.notifications
 		W:SetFlag("sc_notify", true)
@@ -1757,7 +1769,12 @@ if SCENARIO == "map" then
 		mock.advance(11)
 		check("aynı spawn için tekrar bildirim yok", #L.notifications == before + 1)
 		W:SetFlag("sc_notify", false)
-		have:Destroy() gt:Destroy() dr:Destroy() wf.Parent:Destroy()
+		-- the game's clock moves on: 11:50, the 12:00 one is 10 min away, the 01:10 one is still over
+		clock.Value = "11:50:00"
+		mock.advance(6)
+		check("saat ilerleyince: 12:00 yaklaşıyor, gerisi geçti", codesOf(timed) == "airbending", codesOf(timed))
+		check("tur başındaki 'in 10 min'", timed.Items[1] and tostring(timed.Items[1].Desc):find("in 10 min", 1, true) ~= nil, timed.Items[1] and timed.Items[1].Desc)
+		have:Destroy() gt:Destroy() tj:Destroy()
 	end)
 
 	----- Server -----
