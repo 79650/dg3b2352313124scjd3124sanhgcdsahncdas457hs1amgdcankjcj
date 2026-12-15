@@ -193,20 +193,20 @@ if os.getenv("UI_DUMP") then assert(loadfile(HERE .. "dump_ui.lua"))(W, L, mock)
 if SCENARIO == "map" then
 	test("liste: olması gerekenler", function()
 		local need = {
-			Farm = { "Green Scroll Farm", "Boss Farm", "Legacy Farm Mode", "NPC Kill Aura", "Selection", "Bosses",
+			Farm = { "Green scroll farm", "Boss farm", "Legacy farm mode", "NPC kill aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
-			Combat = { "Enabled", "Hit chance", "Target part", "Priority", "Inf range", "Aim spread", "Mouse Hit Hook", "TP Mark", "Visibility check",
+			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "TP mark", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
-				"Target line", "Disable in combat", "Unbreakable blocks", "Auto Perfect Block", "Auto reset at low HP", "Health threshold" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
 				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles", "FOV", "Unlock zoom" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
-				"NPC Kill Aura", "Anti FreeFall", "Anti Mode Fly",
-				"Anti Wall Walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
+				"Anti freefall", "Anti mode fly",
+				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
 			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
@@ -1255,10 +1255,7 @@ if SCENARIO == "map" then
 		local fresh = spawnNPC("npcaura3", V3(5, 5, 5))
 		mock.advance(0.1)
 		check("kapanınca durdu", fresh.Humanoid.Health == 100)
-		W:SetFlag("sh_aura", true)                          -- the Player toggle alone is enough too
-		mock.frame()
-		check("Player toggle'ı ile de çalışıyor", fresh.Humanoid.Health == 0)
-		W:SetFlag("sh_aura", false)
+		check("General'de ayrı NPC kill aura yok", L.find("NPC kill aura", "Toggle", "Player") == nil)
 		for _, v in ipairs({ near, far, notnpc, fresh }) do v:Destroy() end
 	end)
 
@@ -1314,7 +1311,7 @@ if SCENARIO == "map" then
 			for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and e.card.Title == title then return e end end
 		end
 		local function list()
-			for _, e in ipairs(L.elements) do if e.Kind == "PlayerList" and e.card and e.card.Title == "Player" then return e end end
+			for _, e in ipairs(L.elements) do if e.Kind == "PlayerList" and e.card and e.card.Title == "Pick player" then return e end end
 		end
 		local seg = L.find("Moveset", "Segment")
 		local moves, build, players = table_("Moves"), table_("Build"), list()
@@ -1774,11 +1771,11 @@ if SCENARIO == "map" then
 			end
 		end
 		mock.advance(1)
-		for _, t in ipairs({ "Auto Farm", "Progression", "Mentor", "Auto daily" }) do
+		for _, t in ipairs({ "Auto farm", "Progression", "Mentor", "Auto daily" }) do
 			check(t .. ": başlıkta durum yeri var, kapalıyken boş", head(t) ~= nil and head(t).Value == "", head(t) and tostring(head(t).Value))
 		end
 		check("Dashboard: Auto Farm / Mentor / Daily modülleri Off", L.modules["Auto Farm"] == "Off" and L.modules.Mentor == "Off" and L.modules.Daily == "Off",
-			tostring(L.modules["Auto Farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
+			tostring(L.modules["Auto farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
 		W:SetFlag("rank_on", true)
 		mock.advance(1)
 		check("Progression: Auto rank açıkken seviye başlıkta, nokta yeşil", head("Progression").Value == "Lv " .. tostring(statz.lvl.lvl.Value) .. " / 1000"
@@ -1794,7 +1791,7 @@ if SCENARIO == "map" then
 		W:SetFlag("dl_tree", false)
 		mock.advance(1)
 		local bars = {}
-		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.card and e.card.Title == "Daily Tracker" then bars[#bars + 1] = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Progress" and e.card and e.card.Title == "Daily tracker" then bars[#bars + 1] = e end end
 		-- (a bar only for dailies the game gave numbers for: here the Tree jumps one from the schedule test)
 		check("Daily Tracker: sayısı olan daily için bar, sayısızlara boş bar yok", #bars == 1 and bars[1].Title == "Tree jumps",
 			#bars .. " " .. tostring(bars[1] and bars[1].Title))
@@ -1805,7 +1802,7 @@ if SCENARIO == "map" then
 		for _, e in ipairs(L.elements) do if e.Flag and tostring(e.Flag):match("^mt_") and e.Flag ~= "mt_auto" then manual = manual + 1 end end
 		check("Mentor: elle görev toggle'ı yok, sadece Auto mentor", manual == 0, manual)
 		local boxes = L.find(nil, "Metrics", "Farm")
-		for _, e in ipairs(L.elements) do if e.Kind == "Metrics" and e.card and e.card.Title == "Auto Farm" then boxes = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Metrics" and e.card and e.card.Title == "Auto farm" then boxes = e end end
 		check("Auto Farm kartında oturum kutuları", boxes ~= nil and boxes.Values and tonumber(boxes.Values.Missions) ~= nil
 			and tonumber(boxes.Values.Bosses) ~= nil and tostring(boxes.Values["Farm time"]):match("^%d+:%d%d$") ~= nil,
 			boxes and boxes.Values and (tostring(boxes.Values.Missions) .. " " .. tostring(boxes.Values["Farm time"])))
@@ -1859,7 +1856,7 @@ if SCENARIO == "menu" then
 
 	test("Spin sekmesi ana menüde var, uyarı yok", function()
 		local need = { "Wanted", "Slots", "Start spinning", "Reset when spins reach", "Spin delay", "Save when done", "Reset spins", "Save spins",
-			"Open Auto Spin RELL", "Re-run after rejoin", "Stop" }
+			"Open auto spin RELL", "Re-run after rejoin", "Stop" }
 		local have, missing = L.titles("Spin"), {}
 		for _, n in ipairs(need) do if not have[n] then missing[#missing + 1] = n end end
 		check("Spin: hepsi var", #missing == 0, "eksik: " .. table.concat(missing, ", "))
@@ -1946,7 +1943,7 @@ if SCENARIO == "menu" then
 			for _, n in ipairs({ "band", "outfit", "shoe", "beard", "face" }) do mock.folder(n, f1, "Frame") end
 			for i = 1, 4 do statz.main["kg" .. i].Value = "senko" end
 			local t0 = mock.now
-			task.spawn(function() L.find("Open Auto Spin RELL", "Button"):Press() end)   -- button callbacks run in their own thread
+			task.spawn(function() L.find("Open auto spin RELL", "Button"):Press() end)   -- button callbacks run in their own thread
 			mock.advance(3)
 			check("RELL çalışıyor (hub bayrağı)", ENV.RELL_RUNNING == true)
 			check("RELL penceresi QustahRELL adıyla açıldı", pg:FindFirstChild("QustahRELL") ~= nil)
@@ -1970,7 +1967,7 @@ if SCENARIO == "menu" then
 			-- rollback when spins run out: the guarded link is queued
 			mock.files["QustahShindoRELL.stop"] = nil
 			local q0 = #mock.queued
-			task.spawn(function() L.find("Open Auto Spin RELL", "Button"):Press() end)   -- button callbacks run in their own thread
+			task.spawn(function() L.find("Open auto spin RELL", "Button"):Press() end)   -- button callbacks run in their own thread
 			mock.advance(2)
 			statz.spins.Value = 0
 			mock.advance(2)
