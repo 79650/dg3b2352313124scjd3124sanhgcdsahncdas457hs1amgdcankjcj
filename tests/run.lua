@@ -1728,7 +1728,9 @@ if SCENARIO == "map" then
 		entry("kunaiwire", "", "Eastwood Korashi Boss Drop", 3, "20%")       -- not a sub ability: left out
 		entry("gunbai", "03:00", "[RPG] Village: Ember", 10)                -- not a sub ability: left out
 		-- the game's Sub Abilities menu
-		local menu = mock.folder("Menu", ingame, "Frame")
+		-- (the original in ReplicatedStorage.Main; the player's copy is looked at first)
+		local rsMain = mock.folder("Main", RS_, "ScreenGui")
+		local menu = mock.folder("Menu", mock.folder("ingame", rsMain, "Frame"), "Frame")
 		local jutsuTab = mock.folder("JutsuTab", menu, "Frame")
 		for _, code in ipairs({ "firebending", "waterbending", "airbending", "ironfist", "boxing", "toadsage", "rasentoss", "lariatfist" }) do
 			local b = mock.folder(code, jutsuTab, "ImageButton")
@@ -1785,7 +1787,7 @@ if SCENARIO == "map" then
 		check("saat ilerleyince: 12:00 yaklaşıyor, gerisi geçti", codesOf(timed) == "airbending", codesOf(timed))
 		check("tur başındaki 'in 10 min'", timed.Items[1] and tostring(timed.Items[1].Desc):find("in 10 min", 1, true) ~= nil, timed.Items[1] and timed.Items[1].Desc)
 		check("resim oyunun menüsünden (BOSSDROP'un da)", drops and drops.Items[1] and drops.Items[1].Image == "rbxassetid://9", drops and drops.Items[1] and tostring(drops.Items[1].Image))
-		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() menu:Destroy()
+		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() rsMain:Destroy()
 	end)
 
 	----- Server -----
