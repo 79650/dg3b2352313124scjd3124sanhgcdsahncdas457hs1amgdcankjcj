@@ -212,6 +212,7 @@ local function newPage(window, tab, name, opts)
 	function p:Warning(text, o) p.warnings[#p.warnings + 1] = text L.warnings[#L.warnings + 1] = text end
 	function p:MatchHeights() end
 	function p:FillColumn() end
+	function p:SetHidden(h) p.Hidden = h == true end
 	return p
 end
 local function newTab(window, cfg)
@@ -228,7 +229,7 @@ local function newTab(window, cfg)
 	function t:FitHeight() end                                    -- the lib sizes a card to its column; nothing to size here
 	function t:SetBadge() end
 	function t:SetActive() end
-	function t:SetHidden() end
+	function t:SetHidden(h) t.Hidden = h == true end
 	function t:Select() end
 	window.tabs[#window.tabs + 1] = t
 	return t

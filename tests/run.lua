@@ -1845,6 +1845,18 @@ end
 
 ----- Scenario: main menu (Inf Spin) -----
 if SCENARIO == "menu" then
+	test("Ana menüde sadece Spin, Loadout (Changer, Movesets) ve Server görünüyor", function()
+		local hidden, shown = {}, {}
+		for _, t in ipairs(W.tabs) do if t.Hidden then hidden[#hidden + 1] = t.Title else shown[#shown + 1] = t.Title end end
+		check("gizli sekmeler: Farm, Combat, Visuals, Player", table.concat(hidden, ",") == "Farm,Combat,Visuals,Player", table.concat(hidden, ","))
+		check("görünenler", table.concat(shown, ",") == "Dashboard,Spin,Loadout,Server,Settings", table.concat(shown, ","))
+		local loadout
+		for _, t in ipairs(W.tabs) do if t.Title == "Loadout" then loadout = t end end
+		local pagesShown = {}
+		for _, p in ipairs(loadout and loadout.Pages or {}) do if not p.Hidden then pagesShown[#pagesShown + 1] = p.Title end end
+		check("Loadout: Changer ve Movesets (RC Shop gizli)", table.concat(pagesShown, ",") == "Changer,Movesets", table.concat(pagesShown, ","))
+	end)
+
 	test("Spin sekmesi ana menüde var, uyarı yok", function()
 		local need = { "Wanted", "Slots", "Start spinning", "Reset when spins reach", "Spin delay", "Save when done", "Reset spins", "Save spins",
 			"Open Auto Spin RELL", "Re-run after rejoin", "Stop" }

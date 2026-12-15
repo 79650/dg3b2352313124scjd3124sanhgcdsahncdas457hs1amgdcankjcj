@@ -1000,6 +1000,26 @@ test("ColorPicker: HEX kutusu r, g, b alıyor; OnOpen; RainbowButton = false; Ac
 	check("panel Apply Action'ı çalıştırıyor", acted ~= nil)
 end)
 
+test("Page:SetHidden: sayfa sekmeden çıkıyor, geri gelince yerine dönüyor", function()
+	local tab = W:Tab({ Title = "Pages", Icon = "home" })
+	local a, b, c = tab:Page("A"), tab:Page("B"), tab:Page("C")
+	tab:Select()
+	b:Select()
+	b:SetHidden(true)
+	local names = {}
+	for _, p in ipairs(tab.Pages) do names[#names + 1] = p.Name end
+	check("gizli sayfa listede yok", table.concat(names, ",") == "A,C", table.concat(names, ","))
+	check("butonu ve içeriği görünmüyor", b.button.Visible == false and b.frame.Visible == false)
+	check("açık sayfa ilk görünene geçti", tab.current == a and a.frame.Visible == true)
+	local d = tab:Page("D")
+	b:SetHidden(false)
+	names = {}
+	for _, p in ipairs(tab.Pages) do names[#names + 1] = p.Name end
+	check("geri gelince eski yerinde", table.concat(names, ",") == "A,B,C,D", table.concat(names, ","))
+	check("butonu yine görünüyor", b.button.Visible == true)
+	Tab:Select()
+end)
+
 test("Slider: değere tıklayıp yazma - sadece sayı, seçili; yazınca uygulanıyor", function()
 	local card = Page:Card({ Title = "Type" })
 	local slider = card:Slider({ Title = "Size", Min = 2, Max = 50, Default = 5, Suffix = "st" })
