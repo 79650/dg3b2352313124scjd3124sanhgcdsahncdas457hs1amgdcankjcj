@@ -1614,6 +1614,15 @@ test("Table: satırın Dot'u ilk hücrenin önünde nokta, metin kayıyor", func
 	check("Dot'suz satırda nokta yok", second and second:FindFirstChild("Dot") == nil and second.Cell1.Position.X.Offset == 8)
 end)
 
+test("Table: satırın Info'su sonda '!' kutusu", function()
+	local card = Page:Card({ Title = "Ti" })
+	card:Table({ Title = "Infos", Columns = { "Item" }, Items = { { "A", Info = "Lvl 300" }, { "B" } } })
+	local rows = card.frame:FindFirstChild("Infos").Box.Rows
+	local badge = rows.Row1:FindFirstChild("Info")
+	check("Info'lu satırda '!' sağ uçta", badge ~= nil and badge.Text == "!" and badge.AnchorPoint.X == 1)
+	check("Info'suz satırda yok", rows.Row2:FindFirstChild("Info") == nil)
+end)
+
 test("Card: başlıksız kartta üst boşluk alttakiyle aynı", function()
 	local card = Page:Card({})
 	local pad = card.frame:FindFirstChildOfClass("UIPadding")

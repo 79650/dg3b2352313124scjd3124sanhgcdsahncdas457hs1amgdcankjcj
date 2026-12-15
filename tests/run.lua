@@ -812,6 +812,52 @@ if SCENARIO == "map" then
 		done:Destroy() half:Destroy() taken:Destroy()
 	end)
 
+	test("Loadout › Bag: çantadakiler, slota takma (kgbag), pass'sız 3. slot yok", function()
+		local st = me.statz
+		local made = st:FindFirstChild("genkailevel") == nil
+		local levels = st:FindFirstChild("genkailevel") or mock.folder("genkailevel", st)
+		local added = {}
+		for _, code in ipairs({ "fire", "senko", "sengoku", "flame", "thundertrainer" }) do added[#added + 1] = mock.folder(code, levels) end
+		-- senko: sold directly and DirectPurchaseOnly, no bag pass: not usable; sengoku: sold directly, usable
+		local senkoTier = mock.folder("price0", alljutsu.senko)
+		mock.value("IntValue", "ryo2", 100, senkoTier) mock.value("IntValue", "robux", 50, senkoTier) mock.folder("DirectPurchaseOnly", senkoTier)
+		local sengokuTier = mock.folder("price0", alljutsu.sengoku)
+		mock.value("IntValue", "ryo2", 100, sengokuTier) mock.value("IntValue", "robux", 50, sengokuTier)
+		local refresh
+		for _, e in ipairs(L.elements) do
+			if e.Kind == "Button" and e.Title == "Refresh" and e.card and e.card.cfg and e.card.cfg.Title == "In ur bag" then refresh = e end
+		end
+		if refresh then refresh:Press() end
+		local bagTable, equipDrops, slotSegs, equipButton = nil, {}, {}, nil
+		for _, e in ipairs(L.elements) do
+			local cardTitle = e.card and e.card.cfg and e.card.cfg.Title
+			if cardTitle == "In ur bag" and e.Kind == "Table" then bagTable = e end
+			if cardTitle == "Equip" and e.Kind == "Dropdown" then equipDrops[e.Title] = e end
+			if cardTitle == "Equip" and e.Kind == "Segment" and e.Title == "Slot" then slotSegs[#slotSegs + 1] = e end
+			if cardTitle == "Equip" and e.Kind == "Button" then equipButton = e end
+		end
+		local rows = {}
+		for _, r in ipairs(bagTable and bagTable.Items or {}) do rows[#rows + 1] = r[1] .. ":" .. r[2] end
+		check("çantada: Fire, Sengoku, flame (senko yok, trainer yok)", table.concat(rows, ",") == "Element:Fire Release,Bloodline:sengoku,Kenjutsu:flame", table.concat(rows, ","))
+		check("Element listesi", equipDrops.Element and table.concat(equipDrops.Element.Items or {}, ",") == "Fire Release")
+		local t0 = mock.now
+		equipDrops.Element:Set("Fire Release")
+		slotSegs[1]:Set("2")
+		equipButton:Press()
+		local sent = mock.remotesSince(t0, "startevent")
+		local last = sent[#sent]
+		check("kgbag e2 fire", last and last.args[1] == "kgbag" and last.args[2] == "e2" and last.args[3] == "fire",
+			last and table.concat({ tostring(last.args[1]), tostring(last.args[2]), tostring(last.args[3]) }, " "))
+		local before = #mock.remotesSince(t0, "startevent")
+		slotSegs[1]:Set("3")
+		equipButton:Press()
+		check("pass yokken 3. slot gönderilmiyor", #mock.remotesSince(t0, "startevent") == before)
+		slotSegs[1]:Set("1")
+		for _, f in ipairs(added) do f:Destroy() end
+		if made then levels:Destroy() end
+		senkoTier:Destroy() sengokuTier:Destroy()
+	end)
+
 	test("Kenjutsu training: ilerleme, 2. slot, dolunca göndermiyor", function()
 		local st = me.statz
 		local b1 = st:FindFirstChild("breathingstyle") or mock.value("StringValue", "breathingstyle", "", st)
@@ -1716,6 +1762,16 @@ if SCENARIO == "map" then
 			if name then mock.value("StringValue", "REALNAME", name, f) end
 		end
 		sub("firebending", "Fire Bending") sub("waterbending", "Water Bending") sub("rasentoss", "Rasen Toss")
+		do                                                              -- what Fire Bending needs
+			local fb = tj:FindFirstChild("firebending")
+			local st = mock.folder("stats", fb)
+			mock.value("IntValue", "lvl", 300, st) mock.value("IntValue", "nin", 2000, st) mock.value("IntValue", "ryo", 1500000, st)
+			local story = mock.folder("Story", fb)
+			mock.value("StringValue", "team", "All", story) mock.value("IntValue", "rank", 10, story)
+			local wb = tj:FindFirstChild("waterbending")
+			local story2 = mock.folder("Story", wb)
+			mock.value("StringValue", "team", "Creator", story2) mock.value("IntValue", "rank", 254, story2)
+		end
 		entry("firebending", "02:20", "[RPG] Training Field", 5)            -- spawned 20 min ago: 5 min left
 		entry("waterbending", "02:45", "[RPG] Forest of Embers", 10)
 		entry("airbending", "12:00", "[RPG] Dawn Hideout", 10)              -- over this round: hidden
@@ -1732,9 +1788,17 @@ if SCENARIO == "map" then
 		local rsMain = mock.folder("Main", RS_, "ScreenGui")
 		local menu = mock.folder("Menu", mock.folder("ingame", rsMain, "Frame"), "Frame")
 		local jutsuTab = mock.folder("JutsuTab", menu, "Frame")
-		for _, code in ipairs({ "firebending", "waterbending", "airbending", "ironfist", "boxing", "toadsage", "rasentoss", "lariatfist" }) do
+		-- two sections: [Taijutsu-Arts] over the first row of buttons, [Summoning] over the second
+		local function header(text, y)
+			local h = mock.folder("amt", jutsuTab, "TextLabel")
+			h.Text, h.Position = text, UDim2.new(0, 0, 0, y)
+		end
+		header("[Taijutsu-Arts]", 0)
+		header("[Summoning]", 200)
+		for i, code in ipairs({ "firebending", "waterbending", "airbending", "ironfist", "boxing", "toadsage", "rasentoss", "lariatfist" }) do
 			local b = mock.folder(code, jutsuTab, "ImageButton")
 			b.Image = "rbxassetid://" .. #code
+			b.Position = UDim2.new(0, (i % 4) * 90, 0, i <= 4 and 40 or 240)
 		end
 		local hiddenButton = mock.folder("swordflame", jutsuTab, "ImageButton")   -- taken out of the game: left out
 		hiddenButton.Visible = false
@@ -1801,7 +1865,18 @@ if SCENARIO == "map" then
 			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
 		end
 		check("Settings sırası: filtreler, toggle'lar, çizgi, saat, Owned", table.concat(order, ",") ==
-			"Rarity,Maps,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Divider,Game time (EST),Owned", table.concat(order, ","))
+			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Divider,Game time (EST),Owned", table.concat(order, ","))
+		-- category: the menu's section above each button
+		W:SetFlag("sc_categories", { "Summoning" })
+		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing" and codesOf(drops) == "BOSSDROPrasentoss", codesOf(timed) .. " / " .. codesOf(drops))
+		W:SetFlag("sc_categories", { "Taijutsu Arts" })
+		check("Category Taijutsu Arts", codesOf(timed) == "firebending,waterbending" and codesOf(drops) == "firebendingunlock", codesOf(timed) .. " / " .. codesOf(drops))
+		W:SetFlag("sc_categories", {})
+		-- the "!": what a move needs
+		local fbRow = rowOf(timed, "firebending")
+		check("! : seviye, nin, ryo, story rank", fbRow and fbRow.Info == "Lvl 300 · Nin 2,000 · 1,500,000 Ryo · Story rank 10", fbRow and tostring(fbRow.Info))
+		check("! : Creator story ve şartı olmayanlarda yok", rowOf(timed, "waterbending").Info == nil and rowOf(timed, "boxing").Info == nil)
+		check("! boss drop'ta da (unlock'suz hareketin şartı)", rowOf(drops, "firebendingunlock") and rowOf(drops, "firebendingunlock").Info == fbRow.Info)
 		local snipe = L.find("Scroll snipe", "Toggle")
 		local myTime = L.find("My time", "Toggle")
 		check("Scroll snipe Scrolls › Settings'te (My time ile aynı yerde)", snipe and myTime and snipe.card ~= nil and snipe.card == myTime.card)
@@ -2002,6 +2077,25 @@ if SCENARIO == "menu" then
 		local warned = false
 		for _, w in ipairs(L.warnings) do if tostring(w):find("main menu") then warned = true end end
 		check("'only works in the main menu' uyarısı yok", not warned)
+	end)
+
+	test("Inf Spin: Chance per spin oyunun Mastery menüsündeki yüzdelerden", function()
+		local menu = ingame:FindFirstChild("Menu") or mock.folder("Menu", ingame, "Frame")
+		local bossTab = mock.folder("BossTab", menu, "Frame")
+		local function item(code, text)
+			local b = mock.folder(code, bossTab, "Frame")
+			local r = mock.folder("rarity", b, "TextLabel")
+			r.Text = text
+		end
+		item("fire", "Fire Release 12.50%")                       -- already worked out by the game
+		item("wind", "Wind Release [1/20]")                        -- not yet: taken as 1/20
+		W:SetFlag("is_elem_on_list", { "Fire Release", "Wind Release" })
+		local row = L.find("Chance per spin", "Info")
+		check("Elements: %12.5 + %5 = %17.50, ~6 spin", row and row:Get() == "17.50% · ~6 spins", row and tostring(row:Get()))
+		W:SetFlag("is_elem_on_list", { "Lightning Release" })
+		check("menüde olmayan: -", row and row:Get() == "-", row and tostring(row:Get()))
+		W:SetFlag("is_elem_on_list", {})
+		bossTab:Destroy()
 	end)
 
 	local function startevents(t0, kind)
