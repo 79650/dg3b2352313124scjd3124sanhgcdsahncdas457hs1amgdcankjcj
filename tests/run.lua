@@ -1736,6 +1736,9 @@ if SCENARIO == "map" then
 			local b = mock.folder(code, jutsuTab, "ImageButton")
 			b.Image = "rbxassetid://" .. #code
 		end
+		local hiddenButton = mock.folder("swordflame", jutsuTab, "ImageButton")   -- taken out of the game: left out
+		hiddenButton.Visible = false
+		entry("swordflame", "02:50", "[RPG] Village: Ember", 10)
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local have = mock.value("BoolValue", "toadsagescroll", true, un)
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
