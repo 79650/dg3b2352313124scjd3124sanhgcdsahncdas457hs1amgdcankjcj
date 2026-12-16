@@ -2075,16 +2075,19 @@ if SCENARIO == "map" then
 		end
 		local function button(code, x, y, visible)
 			local b = mock.folder(code, tab, "ImageButton")
-			b.Position, b.Visible = UDim2.new(x, 0, y, 0), visible ~= false
+			b.Position, b.Visible, b.Size = UDim2.new(x, 0, y, 0), visible ~= false, UDim2.new(0.2, 0, 0.008, 0)
 			return b
 		end
 		header("[Taijutsu-Arts]", 0)
-		button("a1", 0, 0.01) button("a2", 0.22, 0.01) button("a3", 0.44, 0.01) button("a4", 0.66, 0.01) button("a5", 0, 0.02)
+		-- (as in the game, a row's buttons are a hair apart in height, a column's in x)
+		button("a1", 0, 0.01) button("a2", 0.2201, 0.0102) button("a3", 0.44, 0.0103) button("a4", 0.66, 0.01) button("a5", 0, 0.02)
 		header("[Race-Spec]", 0.04)
 		local race = tab:GetChildren()[#tab:GetChildren()]
 		local raceButton = button("racespec", 0.22, 0.05)
 		local flame = button("swordflame", 0.22, 0.05, false)
 		local air = button("swordair", 0, 0.06, false)
+		button("swordliquid", 0.44, 0.05, false) button("swordshock", 0.66, 0.05, false)
+		local stone = button("swordstone", 0.22, 0.06, false)
 		header("[Hidden-Technique]", 0.08)
 		button("h1", 0, 0.09) button("h2", 0.22, 0.09)
 		local h3 = button("h3", 0, 0.10)
@@ -2093,24 +2096,25 @@ if SCENARIO == "map" then
 		local new = tab:FindFirstChild("QustahKendoArts")
 		check("başlık eklendi: [Kendo-Arts], çizgisiyle", new and new.Text == "[Kendo-Arts]" and new:FindFirstChild("line") ~= nil)
 		local near = function(a, b) return math.abs(a - b) < 1e-6 end
-		-- it takes Race-Spec's place (0.04), its row where Race-Spec's was (0.05); one row, so all below moves 0.03
-		-- (Race-Spec sat 0.02 under Taijutsu's last row: the same gap again)
+		-- it takes Race-Spec's place (0.04), its rows where Race-Spec's was (0.05, 0.06: four in a row), so all below
+		-- moves 0.04 (Race-Spec sat 0.02 under Taijutsu's last row: the same gap again)
 		check("başlık Race-Spec'in yerinde (Taijutsu-Arts'ın altında)", new and near(new.Position.Y.Scale, 0.04), new and tostring(new.Position.Y.Scale))
 		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.05)
 			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.05),
 			tostring(air.Position) .. " / " .. tostring(flame.Position))
+		check("beşinci ikinci satırda, ilk sütunda", stone.Visible and near(stone.Position.Y.Scale, 0.06) and near(stone.Position.X.Scale, 0), tostring(stone.Position))
 		local fillers = {}
 		for _, c in ipairs(tab:GetChildren()) do
-			if c.Name == "QustahKendoSlot" and near(c.Position.Y.Scale, 0.05) then fillers[#fillers + 1] = c.Position.X.Scale end
+			if c.Name == "QustahKendoSlot" and near(c.Position.Y.Scale, 0.06) then fillers[#fillers + 1] = c.Position.X.Scale end
 		end
 		table.sort(fillers)
-		check("satırın kalanı menünün boş slotlarıyla dolu (0.44, 0.66)", #fillers == 2 and near(fillers[1], 0.44) and near(fillers[2], 0.66), #fillers)
-		check("alttakiler 0.03 aşağı kaydı", near(race.Position.Y.Scale, 0.07) and near(raceButton.Position.Y.Scale, 0.08) and near(h3.Position.Y.Scale, 0.13),
+		check("ikinci satırda hareketten sonra 2 boş slot", #fillers == 2 and near(fillers[1], 0.22) and near(fillers[2], 0.44), #fillers)
+		check("alttakiler 0.04 aşağı kaydı", near(race.Position.Y.Scale, 0.08) and near(raceButton.Position.Y.Scale, 0.09) and near(h3.Position.Y.Scale, 0.14),
 			tostring(race.Position) .. " / " .. tostring(raceButton.Position) .. " / " .. tostring(h3.Position))
 		-- the game hides them again (a respawn): put back
 		flame.Visible = false
 		mock.advance(3.5)
-		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 18)
+		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 21)
 		W:SetFlag("sc_kendoarts", false)
 		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahKendoArts") == nil and flame.Visible == false
 			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
