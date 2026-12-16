@@ -75,6 +75,51 @@ local moved = (root.Position - before).Magnitude
 check("flashstep ile ilerledi", moved > 5, tostring(moved))
 check("oyuna flashstep gitti", sent[1] and sent[1][1] == "flashstep", tostring(sent[1] and sent[1][1]))
 
+-- heavy assist: asumablade (picks a player near ur aim within 60 studs), the foe 100 studs ahead under the cursor
+local function within(root, text) -- a label inside root with this text
+	for _, d in ipairs(root:GetDescendants()) do
+		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == text then return d end
+	end
+end
+local function cardOf(title) -- climbs from a card's title to the card that holds its rows
+	local node = guiHas(title)
+	while node and not within(node, "Enabled") do node = node.Parent end
+	return node
+end
+local function clickIn(root, title)
+	local label = within(root, title)
+	local row = label and label.Parent
+	for _, d in ipairs(row and row:GetDescendants() or {}) do
+		if d.ClassName == "TextButton" then d.Activated:Fire() return true end
+	end
+	return false
+end
+sword:FindFirstChild("rightarmsword").Value = "asumablade"
+mock.advance(0.5)
+check("asumablade: hedefi nişana göre seçiyor", guiHas("Player near ur aim (reach 60)") ~= nil)
+local assistCard = cardOf("Heavy assist")
+check("Heavy assist kartı bulundu", assistCard ~= nil)
+check("Heavy assist açıldı", assistCard and clickIn(assistCard, "Enabled"))
+mock.advance(0.1)
+local me0 = root.Position
+foe.Character.HumanoidRootPart.CFrame = CFrame.new(me0 + V3(0, 0, -100))
+mock.cam.CFrame = CFrame.new(me0 + V3(0, 3, 15), me0 + V3(0, 0, -100))
+local screen = mock.cam:WorldToViewportPoint(foe.Character.HumanoidRootPart.Position)
+mock.mouse = Vector2.new(screen.X, screen.Y)
+local sentBefore = #sent
+mock.keys.V = true
+mock.UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.V, UserInputType = Enum.UserInputType.Keyboard }, false)
+mock.keys.V = nil
+mock.advance(0.1)
+local left = (foe.Character.HumanoidRootPart.Position - root.Position).Magnitude
+check("en fazla 40 stud ilerledi (100 -> 60)", math.abs(left - 60) < 1, tostring(left))
+check("adım oyuna flashstep olarak gitti", #sent > sentBefore)
+local statusSeen = false
+for _, d in ipairs(assistCard:GetDescendants()) do
+	if d.ClassName == "TextLabel" and tostring(d.Text):find("Enemy: stepped 40, still 60 away (reach 60)", 1, true) then statusSeen = true end
+end
+check("durum: hâlâ menzil dışında uyarısı", statusSeen)
+
 io.write(("[lab] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, rr in ipairs(results.list) do
 	if not rr.ok then io.write("  FAIL ", rr.name, "\n         ", tostring(rr.detail), "\n") end
