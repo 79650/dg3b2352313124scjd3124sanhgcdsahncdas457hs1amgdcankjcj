@@ -1,5 +1,6 @@
 -- Qustah show removed (test): opens the menu things the game hid (only on ur screen, nothing is sent by this script):
---   Arena: Rain, war, gladiator, none · Map: boost1, boost2, and slots 21-24 only if they do something (an empty
+--   Arena: Rain, war, gladiator, none, and its own T E L E P O R T button (the game hides it in ur copy) · Map:
+--   boost1, boost2 (2x EXP, bought with Robux), and slots 21-24 only if they do something (an empty
 --   slot's picture and no click handlers: left shut) · Mastery (BossTab): a Gilga entry, made
 --   from the Yang one (Gilga Style is in alljutsu but has no entry of its own)
 -- For each it prints whether the game still listens to its clicks (how many click handlers it has), so a click
@@ -38,6 +39,8 @@ end
 
 local arena = menu:FindFirstChild("ArenaTab") and menu.ArenaTab:FindFirstChild("List")
 open(arena, { "none", "Rain", "war", "gladiator" }, "Arena")
+-- (pick a map on the left, then this sends startevent "rpgteleport" with its place, as the game's own button does)
+open(menu:FindFirstChild("ArenaTab") and menu.ArenaTab:FindFirstChild("teleport"), { "teleport" }, "Arena button")
 open(menu:FindFirstChild("MapTab"), { "boost1", "boost2" }, "Map")
 open(menu:FindFirstChild("MapTab"), { "21", "22", "23", "24" }, "Map", true)
 
