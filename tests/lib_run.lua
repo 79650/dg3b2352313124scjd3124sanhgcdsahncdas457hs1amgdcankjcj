@@ -1614,13 +1614,13 @@ test("Table: satırın Dot'u ilk hücrenin önünde nokta, metin kayıyor", func
 	check("Dot'suz satırda nokta yok", second and second:FindFirstChild("Dot") == nil and second.Cell1.Position.X.Offset == 8)
 end)
 
-test("Table: satırın Info'su ismin hemen yanında yuvarlak '!'", function()
+test("Table: satırın Info'su ismin hemen yanında yuvarlak '?'", function()
 	local card = Page:Card({ Title = "Ti" })
 	card:Table({ Title = "Infos", Columns = { "Item", "Place" }, Items = { { "Abcdef", "x", Info = "Lvl 300" }, { "B", "y" } } })
 	local rows = card.frame:FindFirstChild("Infos").Box.Rows
 	local badge = rows.Row1:FindFirstChild("Info")
 	local width = Lib.Util.textWidth("Abcdef", 10, Enum.Font.GothamMedium)
-	check("'!' ismin hemen sağında", badge ~= nil and badge.Text == "!" and badge.AnchorPoint.X == 0
+	check("'?' ismin hemen sağında", badge ~= nil and badge.Text == "?" and badge.AnchorPoint.X == 0
 		and badge.Position.X.Scale == 0 and badge.Position.X.Offset == 8 + width + 4, badge and tostring(badge.Position))
 	local round = badge and badge:FindFirstChildOfClass("UICorner")
 	check("yuvarlak, accent renginde", round and round.CornerRadius.Offset == 6 and badge.BackgroundColor3 == Lib.Theme.colors.accent
