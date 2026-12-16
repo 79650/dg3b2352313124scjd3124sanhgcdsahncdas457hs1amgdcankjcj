@@ -458,7 +458,7 @@ if SCENARIO == "map" then
 		canvas.Frame.Parent = nil
 	end)
 
-	test("Chams renk: Custom / Health / Mode", function()
+	test("Chams renk: Custom / Health", function()
 		local char = enemy.Character
 		W:SetFlag("esp_enabled", true)
 		W:SetFlag("esp_chams", true)
@@ -471,19 +471,9 @@ if SCENARIO == "map" then
 		char.Humanoid.Health = 10
 		refreshPanels()
 		check("Health: düşük can kırmızı", h and h.FillColor.R > h.FillColor.G, h and tostring(h.FillColor))
-		W:SetFlag("esp_chamsby", "Mode")
-		local combat = char:FindFirstChild("combat") or mock.folder("combat", char)
-		local kg = combat:FindFirstChild("KG") or mock.folder("KG", combat)
-		local current = mock.value("StringValue", "currentmode", "", kg)
-		refreshPanels()
-		check("Mode: mod yokken seçilen renk", h and h.FillColor == Color3.new(0, 0, 0), h and tostring(h.FillColor))
-		current.Value = "sagemode"
-		refreshPanels()
-		check("Mode: modda mor", h and h.FillColor.B > 0.8 and h.FillColor.R > 0.5 and h.FillColor.G < 0.5, h and tostring(h.FillColor))
 		W:SetFlag("esp_chamsby", "Custom")
 		refreshPanels()
 		check("Custom: seçilen renk", h and h.FillColor == Color3.new(0, 0, 0))
-		current:Destroy()
 		char.Humanoid.Health = 100
 	end)
 

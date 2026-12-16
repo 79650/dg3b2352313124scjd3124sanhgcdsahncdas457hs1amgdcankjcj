@@ -89,7 +89,6 @@ function Esp.Create(cfg)
     esp.Colors = { back = Color3.fromRGB(18,18,18), split = Color3.fromRGB(8,8,8), red = Color3.fromRGB(195,85,85), green = Color3.fromRGB(115,185,130) }
     esp.DodgeImage = cfg.DodgeImage or ""
     esp.ModeInfo = cfg.Mode or esp.ModeInfo or function() end
-    esp.ModeActive = cfg.ModeActive or esp.ModeActive or function() return false end
     esp.DodgeCooldown = cfg.Dodge or esp.DodgeCooldown or function() end
     function esp.Compact(number)
         number = math.max(tonumber(number) or 0, 0)
@@ -266,17 +265,13 @@ function Esp.Create(cfg)
             end
         end
     end
-    -- The chams fill: the picked colour, or by health (red, yellow, green as it fills) or by mode (purple while
-    -- the player is in a mode) when ChamsBy says so
+    -- The chams fill: the picked colour, or by health (red, yellow, green as it fills) when ChamsBy is "Health"
     local hurt, half, full = Color3.fromRGB(225, 70, 70), Color3.fromRGB(235, 200, 70), Color3.fromRGB(95, 210, 120)
-    local inMode = Color3.fromRGB(170, 90, 255)
     function esp.ChamsFill(c)
         if settings.ChamsBy == "Health" then
             local value = healthValue(c.hum)
             local ratio = clamp(value / healthMax(c.hum, value), 0, 1)
             return ratio < 0.5 and hurt:Lerp(half, ratio * 2) or half:Lerp(full, (ratio - 0.5) * 2)
-        elseif settings.ChamsBy == "Mode" and esp.ModeActive(c.char) then
-            return inMode
         end
         return settings.ChamsColor
     end
