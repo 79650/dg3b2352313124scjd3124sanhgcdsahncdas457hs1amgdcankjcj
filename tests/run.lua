@@ -197,7 +197,7 @@ if SCENARIO == "map" then
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
-			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Visibility check",
+			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Skill slot", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
@@ -527,28 +527,32 @@ if SCENARIO == "map" then
 		mouse:Destroy() mine.Parent:Destroy()
 	end)
 
-	test("TP Mark key: menzildeki en yakın işaret, FOV'a bakmıyor", function()
+	test("TP Mark key: imleci en yakın işaretine verip skill slotuna basıyor", function()
 		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
 		local root = me.Character.HumanoidRootPart
-		local function mark(offset)
-			local w = mock.folder("weewoo", pp, "Model")
-			local holder = mock.folder("clickpart", w)
-			local part = mock.part("CLICKPART", root.Position + offset, holder)
-			local cd = mock.folder("ClickDetector", part, "ClickDetector")
-			cd.MaxActivationDistance = 60
-			return w, cd
+		local function mark(offset, owner)
+			local w = mock.part("weewoo", root.Position + offset, pp, "MeshPart")
+			mock.value("ObjectValue", "owner", owner, w)
+			return w
 		end
-		local _, nearCd = mark(V3(0, 0, -40))                    -- behind da camera is fine for da key
-		local _, farCd = mark(V3(20, 0, 0))
-		mark(V3(200, 0, 0))                                      -- out of range
-		local clicked0 = mock.clicked or 0
+		local near = mark(V3(30, 0, 0), me.Character)
+		mark(V3(300, 0, 0), me.Character)
+		mark(V3(5, 0, 0), enemy.Character)                       -- someone else's: not ours
+		W:SetFlag("sa_tpmarkslot", "G")
+		local t0 = mock.now
 		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
-		check("bir işarete tıkladı", (mock.clicked or 0) == clicked0 + 1)
-		check("en yakını seçti", mock.lastClicked == farCd, tostring(mock.lastClicked == nearCd))
+		mock.advance(0.3)
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(t0, "update")) do sent[#sent + 1] = r.args end
+		check("fixmouse, key g, fixmouse, key gend", #sent == 4 and sent[1][1] == "fixmouse" and sent[2][1] == "key" and sent[2][2] == "g"
+			and sent[3][1] == "fixmouse" and sent[4][2] == "gend", tostring(#sent))
+		check("fixmouse en yakın kendi işaretimde", sent[1] and typeof(sent[1][2]) == "CFrame" and (sent[1][2].Position - near.Position).Magnitude < 0.01)
 		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
-		mock.clicked = clicked0
+		t0 = mock.now
 		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
-		check("işaret yoksa bir şey yapmıyor", (mock.clicked or 0) == clicked0)
+		mock.advance(0.3)
+		check("işaret yoksa bir şey göndermiyor", #mock.remotesSince(t0, "update") == 0)
+		W:SetFlag("sa_tpmarkslot", "T")
 	end)
 
 	test("Kunai TP: tuşla kendi işaretine çekiyor, squad'a otomatik", function()
@@ -1347,8 +1351,10 @@ if SCENARIO == "map" then
 		W:SetFlag("cc_rb", false)
 		mock.advance(1.2)
 		local back = sent(t0, "haircolor")
-		check("kapanınca eski saç rengi geri kondu", #back == 1 and back[1] == "0.500000000,0.250000000,1.000000000", table.concat(back, " | "))
-		check("kapanınca eski sakal rengi geri kondu", sent(t0, "beardcolor")[1] == "0.200000000,0.200000000,0.200000000")
+		-- (a rainbow tick can land on the very moment t0, before the switch: the last colour sent is what counts)
+		local beardBack = sent(t0, "beardcolor")
+		check("kapanınca eski saç rengi geri kondu", #back >= 1 and back[#back] == "0.500000000,0.250000000,1.000000000", table.concat(back, " | "))
+		check("kapanınca eski sakal rengi geri kondu", beardBack[#beardBack] == "0.200000000,0.200000000,0.200000000")
 		hair:Destroy() beard:Destroy() customize:Destroy()
 	end)
 
