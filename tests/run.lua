@@ -2088,6 +2088,7 @@ if SCENARIO == "map" then
 		header("[Hidden-Technique]", 0.08)
 		button("h1", 0, 0.09) button("h2", 0.22, 0.09)
 		local h3 = button("h3", 0, 0.10)
+		button("num", 0.22, 0.10)                                -- the menu's empty slot
 		mock.advance(3.5)
 		local new = tab:FindFirstChild("QustahKendoArts")
 		check("başlık eklendi: [Kendo-Arts], çizgisiyle", new and new.Text == "[Kendo-Arts]" and new:FindFirstChild("line") ~= nil)
@@ -2098,15 +2099,22 @@ if SCENARIO == "map" then
 		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.05)
 			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.05),
 			tostring(air.Position) .. " / " .. tostring(flame.Position))
+		local fillers = {}
+		for _, c in ipairs(tab:GetChildren()) do
+			if c.Name == "QustahKendoSlot" and near(c.Position.Y.Scale, 0.05) then fillers[#fillers + 1] = c.Position.X.Scale end
+		end
+		table.sort(fillers)
+		check("satırın kalanı menünün boş slotlarıyla dolu (0.44, 0.66)", #fillers == 2 and near(fillers[1], 0.44) and near(fillers[2], 0.66), #fillers)
 		check("alttakiler 0.03 aşağı kaydı", near(race.Position.Y.Scale, 0.07) and near(raceButton.Position.Y.Scale, 0.08) and near(h3.Position.Y.Scale, 0.13),
 			tostring(race.Position) .. " / " .. tostring(raceButton.Position) .. " / " .. tostring(h3.Position))
 		-- the game hides them again (a respawn): put back
 		flame.Visible = false
 		mock.advance(3.5)
-		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 15)
+		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 18)
 		W:SetFlag("sc_kendoarts", false)
 		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahKendoArts") == nil and flame.Visible == false
 			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
+		check("kapalı: boş slotlar da gitti", tab:FindFirstChild("QustahKendoSlot") == nil)
 		check("kapalı: alttakiler eski yerinde", near(race.Position.Y.Scale, 0.04) and near(raceButton.Position.Y.Scale, 0.05) and near(h3.Position.Y.Scale, 0.10))
 		W:SetFlag("sc_kendoarts", true)
 		tab:Destroy()
