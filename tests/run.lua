@@ -556,6 +556,8 @@ if SCENARIO == "map" then
 		local function mark(ownerPlayer)
 			local w = mock.folder("weewoo", pp, "Model")
 			local o = mock.value("ObjectValue", "owner", ownerPlayer, w)
+			mock.folder("ftg", w, "Weld")                         -- (every mark has these, as in the game)
+			mock.part("ftg", V3(500, 10, 500), w, "MeshPart")
 			local holder = mock.folder("clickpart", w)
 			local part = mock.part("CLICKPART", V3(500, 10, 500), holder)
 			mock.folder("ClickDetector", part, "ClickDetector")
