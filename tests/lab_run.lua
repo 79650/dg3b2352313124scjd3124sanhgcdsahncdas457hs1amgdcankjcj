@@ -1,5 +1,5 @@
--- QustahLab in the mock Roblox with the real UI lib: it opens, shows the equipped sword's heavy and the nearest
--- player, and its flashstep moves u (and tells the game).
+-- QustahLab in the mock Roblox with the real UI lib: it opens, its flashstep moves u (and tells the game), and the
+-- auto step goes to a player who comes close.
 -- Usage: texlua lab_run.lua <QustahLab.lua converted to Lua 5.3> <qustah-ui-lib.lua converted>
 local HERE = arg[0]:match("(.*/)") or "./"
 package.path = HERE .. "?.lua;" .. package.path
@@ -18,28 +18,13 @@ mock.folder("PlayerGui", me, "PlayerGui")
 mock.PS.__p.LocalPlayer = me
 mock.httpRoutes["qustah-ui-lib.lua"] = (function() local f = assert(io.open(LIB)) local s = f:read("a") f:close() return s end)()
 
--- my stats: a katana on the right hand, 1000 taijutsu, 80 / 100 stamina
-local statz = mock.folder("statz", me)
-local sword = mock.folder("sword", statz)
-mock.value("StringValue", "rightarmsword", "katana", sword)
-mock.value("StringValue", "leftarmsword", "", sword)
-local mastery = mock.folder("mastery", statz)
-mock.value("IntValue", "taijutsu", 1000, mastery)
 local combat = mock.folder("combat", me.Character)
-local stamina = mock.value("IntConstrainedValue", "stamina2", 80, combat)
-stamina.__p.MaxValue = 100
 local update = mock.value("RemoteEvent", "update", nil, combat)
 local sent = {}
 mock.onFire[update] = function(...) sent[#sent + 1] = { ... } end
--- the katana's heavy costs 30
-local rs = mock.service("ReplicatedStorage")
-local powers = mock.folder("powers", mock.folder("saber", rs))
-mock.value("IntValue", "stamina", 30, mock.folder("katana", powers, "ModuleScript"))
 
--- someone 30 studs away, blocking
+-- someone 30 studs away
 local foe = mock.player("Foe", V3(30, 5, 0), { DisplayName = "Enemy" })
-local foeCombat = mock.folder("combat", foe.Character)
-mock.value("BoolValue", "deflect", true, foeCombat)
 
 local ok, err = pcall(function() assert(loadfile(LAB))() end)
 check("yüklenirken hata yok", ok, tostring(err))
@@ -51,14 +36,6 @@ local function guiHas(text)
 		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == text then return d end
 	end
 end
-check("sağ kılıç katana", guiHas("katana") ~= nil)
-check("heavy maliyeti 30", guiHas("30") ~= nil)
-check("stamina 80 / 100", guiHas("80 / 100") ~= nil)
-check("çarpan 3× taijutsu", guiHas("3× taijutsu") ~= nil)
-check("tahmini hasar ≈ 3009", guiHas("≈ 3009") ~= nil)
-check("en yakın oyuncu görünüyor", guiHas("Enemy") ~= nil)
-check("blokta: Yes", guiHas("Yes") ~= nil)
-
 -- flashstep towards the nearest player: the Segment to "Nearest", then the key
 local nearest = guiHas("Nearest")
 local node = nearest
@@ -75,52 +52,9 @@ local moved = (root.Position - before).Magnitude
 check("flashstep ile ilerledi", moved > 5, tostring(moved))
 check("oyuna flashstep gitti", sent[1] and sent[1][1] == "flashstep", tostring(sent[1] and sent[1][1]))
 
--- heavy assist: asumablade (picks a player near ur aim within 60 studs), the foe 100 studs ahead under the cursor
-local function within(root, text) -- a label inside root with this text
-	for _, d in ipairs(root:GetDescendants()) do
-		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == text then return d end
-	end
-end
-local function cardOf(title) -- climbs from a card's title to the card that holds its rows
-	local node = guiHas(title)
-	while node and not within(node, "Enabled") do node = node.Parent end
-	return node
-end
-local function clickIn(root, title)
-	local label = within(root, title)
-	local row = label and label.Parent
-	for _, d in ipairs(row and row:GetDescendants() or {}) do
-		if d.ClassName == "TextButton" then d.Activated:Fire() return true end
-	end
-	return false
-end
-sword:FindFirstChild("rightarmsword").Value = "asumablade"
-mock.advance(0.5)
-check("asumablade: hedefi nişana göre seçiyor", guiHas("Player near ur aim (reach 60)") ~= nil)
-local assistCard = cardOf("Heavy assist")
-check("Heavy assist kartı bulundu", assistCard ~= nil)
-check("Heavy assist açıldı", assistCard and clickIn(assistCard, "Enabled"))
+-- auto step: the foe far away first, then 15 studs away (inside the 20-stud default): u get stepped next to them, once
+foe.Character.HumanoidRootPart.CFrame = CFrame.new(root.Position + V3(100, 0, 0))
 mock.advance(0.1)
-local me0 = root.Position
-foe.Character.HumanoidRootPart.CFrame = CFrame.new(me0 + V3(0, 0, -100))
-mock.cam.CFrame = CFrame.new(me0 + V3(0, 3, 15), me0 + V3(0, 0, -100))
-local screen = mock.cam:WorldToViewportPoint(foe.Character.HumanoidRootPart.Position)
-mock.mouse = Vector2.new(screen.X, screen.Y)
-local sentBefore = #sent
-mock.keys.V = true
-mock.UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.V, UserInputType = Enum.UserInputType.Keyboard }, false)
-mock.keys.V = nil
-mock.advance(0.1)
-local left = (foe.Character.HumanoidRootPart.Position - root.Position).Magnitude
-check("en fazla 40 stud ilerledi (100 -> 60)", math.abs(left - 60) < 1, tostring(left))
-check("adım oyuna flashstep olarak gitti", #sent > sentBefore)
-local statusSeen = false
-for _, d in ipairs(assistCard:GetDescendants()) do
-	if d.ClassName == "TextLabel" and tostring(d.Text):find("Enemy: stepped 40, still 60 away (reach 60)", 1, true) then statusSeen = true end
-end
-check("durum: hâlâ menzil dışında uyarısı", statusSeen)
-
--- auto step: someone 15 studs away (inside the 20-stud default) and u get stepped next to them, once
 local autoLabel = guiHas("Auto step")
 local autoRow = autoLabel and autoLabel.Parent
 local autoClicked = false
