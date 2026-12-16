@@ -1900,7 +1900,7 @@ if SCENARIO == "map" then
 		check("Daily boss quests kaldırıldı", L.find("Daily boss quests", "Toggle") == nil)
 	end)
 
-	test("Farm › Scrolls: geçenler gizli, açıklar gizli, boss drop'lar (sub ability'ler dahil), bildirim", function()
+	test("Farm › Scrolls: sadece zamanlılar, geçenler ayrı, açıklar gizli, bildirim", function()
 		local gt = mock.folder("GLOBALTIME", workspace)
 		local clock = mock.value("StringValue", "globalesttime", "02:40:00", gt)
 		local ct = mock.folder("clienttell", gt)
@@ -1961,14 +1961,15 @@ if SCENARIO == "map" then
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local have = mock.value("BoolValue", "toadsagescroll", true, un)
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
-		local timed, drops, passed
+		local timed, passed, others = nil, nil, 0
 		for _, e in ipairs(L.elements) do
 			if e.Kind == "Table" and e.tab and e.tab.Title == "Farm" then
 				local empty = tostring(rawget(e, "cfg").Empty)
-				if empty:find("No more scrolls") then timed = e elseif empty:find("boss drops") then drops = e elseif empty:find("passed") then passed = e end
+				if empty:find("No more scrolls") then timed = e elseif empty:find("passed") then passed = e
+				elseif empty:find("boss drops") then others = others + 1 end
 			end
 		end
-		check("Scrolls tabloları var", timed ~= nil and drops ~= nil and passed ~= nil)
+		check("Scrolls tabloları var, Boss drops yok", timed ~= nil and passed ~= nil and others == 0)
 		local cols = timed and rawget(timed, "cfg").Columns or {}
 		check("sütunlar Item / Place / Spawn Time / Despawn / Rarity", #cols == 5 and cols[1] == "Item" and cols[3].Title == "Spawn Time" and cols[4].Title == "Despawn" and cols[5].Title == "Rarity")
 		mock.advance(6)
@@ -1988,7 +1989,7 @@ if SCENARIO == "map" then
 		check("Passed: tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
 		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|danger", line(passed.Items[2]))
 		local ownedBar = L.find("Owned", "Progress")
-		check("Settings: Owned çubuğu 2 / 9 (gizlenenler dahil)", ownedBar and ownedBar:Get() == 2 and ownedBar.Max == 9, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
+		check("Settings: Owned çubuğu 1 / 6 (zamanlılar, gizlenenler dahil)", ownedBar and ownedBar:Get() == 1 and ownedBar.Max == 6, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
 		local fmt = ownedBar and rawget(ownedBar, "cfg").Format
 		check("çubuk yazısı '2 / 9'", fmt and fmt(2, 9) == "2 / 9")
 		-- My time: the PC's clock, by how far each one is from the game's clock
@@ -2007,7 +2008,6 @@ if SCENARIO == "map" then
 		-- filters (timed / passed only)
 		W:SetFlag("sc_rarity", "1/8 or rarer")
 		check("Rarity 1/8+: 1/5 gitti, 1/8 ve 1/10 kaldı", codesOf(timed) == "waterbending,boxing", codesOf(timed))
-		check("Rarity boss drop'lara dokunmuyor", #drops.Items == 2)
 		W:SetFlag("sc_rarity", "All")
 		W:SetFlag("sc_maps", { "Ember", "Dawn Hideout" })
 		check("Maps: sadece seçilen haritalar", codesOf(timed) == "boxing" and codesOf(passed) == "airbending,ironfist", codesOf(timed) .. " / " .. codesOf(passed))
@@ -2023,26 +2023,22 @@ if SCENARIO == "map" then
 			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Divider,Game time (EST),Owned", table.concat(order, ","))
 		-- category: the menu's section above each button
 		W:SetFlag("sc_categories", { "Summoning" })
-		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing" and codesOf(drops) == "BOSSDROPrasentoss", codesOf(timed) .. " / " .. codesOf(drops))
+		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing", codesOf(timed))
 		W:SetFlag("sc_categories", { "Taijutsu Arts" })
-		check("Category Taijutsu Arts", codesOf(timed) == "firebending,waterbending" and codesOf(drops) == "firebendingunlock", codesOf(timed) .. " / " .. codesOf(drops))
+		check("Category Taijutsu Arts", codesOf(timed) == "firebending,waterbending", codesOf(timed))
 		W:SetFlag("sc_categories", {})
 		-- the "!": what a move needs
 		local fbRow = rowOf(timed, "firebending")
 		check("! : seviye, nin, ryo, story rank", fbRow and fbRow.Info == "Lvl 300 · Nin 2,000 · 1,500,000 Ryo · Story rank 10", fbRow and tostring(fbRow.Info))
 		check("! : Creator story ve şartı olmayanlarda yok", rowOf(timed, "waterbending").Info == nil and rowOf(timed, "boxing").Info == nil)
-		check("! boss drop'ta da (unlock'suz hareketin şartı)", rowOf(drops, "firebendingunlock") and rowOf(drops, "firebendingunlock").Info == fbRow.Info)
 		local snipe = L.find("Scroll snipe", "Toggle")
 		local myTime = L.find("My time", "Toggle")
 		check("Scroll snipe Scrolls › Settings'te (My time ile aynı yerde)", snipe and myTime and snipe.card ~= nil and snipe.card == myTime.card)
 		local clockInfo = L.find("Game time (EST)", "Info")
 		check("Settings: oyun saati", clockInfo and clockInfo:Get() == "02:40", clockInfo and tostring(clockInfo:Get()))
-		local drow = {}
-		for _, it in ipairs(drops and drops.Items or {}) do drow[#drow + 1] = table.concat({ it.Code, tostring(it[1]), tostring(it[2]), tostring(it[3]) }, "=") end
-		check("boss drop'lar: sadece sub ability, şansa göre, gerçek isim, açık olan yok", table.concat(drow, ";") == "BOSSDROPrasentoss=Rasen Toss=Ailee Minakami=33.33%;firebendingunlock=Fire Bending=Kamaki Akuma=7.15%", table.concat(drow, ";"))
 		W:SetFlag("sc_hideowned", false)
 		mock.advance(0.1)
-		check("gizleme kapalıyken scroll'u alınan da görünüyor", rowOf(timed, "toadsage") ~= nil and rowOf(drops, "lariatfistunlock") ~= nil)
+		check("gizleme kapalıyken scroll'u alınan da görünüyor", rowOf(timed, "toadsage") ~= nil)
 		W:SetFlag("sc_hideowned", true)
 		local before = #L.notifications
 		W:SetFlag("sc_notify", true)
