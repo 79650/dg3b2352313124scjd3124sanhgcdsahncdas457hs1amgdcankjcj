@@ -52,6 +52,23 @@ local moved = (root.Position - before).Magnitude
 check("flashstep ile ilerledi", moved > 5, tostring(moved))
 check("oyuna flashstep gitti", sent[1] and sent[1][1] == "flashstep", tostring(sent[1] and sent[1][1]))
 
+-- Move mode: walking along +X with WASD, the step goes that way
+local moveLabel = guiHas("Move")
+local moveNode = moveLabel
+while moveNode and moveNode.ClassName ~= "TextButton" do moveNode = moveNode.Parent end
+if moveNode then moveNode.Activated:Fire() end
+mock.advance(0.1)
+local hum = me.Character:FindFirstChildOfClass("Humanoid")
+hum.MoveDirection = V3(1, 0, 0)
+local beforeMove = root.Position
+mock.keys.Z = true
+mock.UIS.InputBegan:Fire({ KeyCode = Enum.KeyCode.Z, UserInputType = Enum.UserInputType.Keyboard }, false)
+mock.keys.Z = nil
+mock.advance(0.1)
+local delta = root.Position - beforeMove
+check("Move: yürüdüğü yöne 20 stud", math.abs(delta.X - 20) < 0.5 and math.abs(delta.Z) < 0.5, tostring(delta))
+hum.MoveDirection = V3(0, 0, 0)
+
 -- auto step: the foe far away first, then 15 studs away (inside the 20-stud default): u get stepped next to them, once
 foe.Character.HumanoidRootPart.CFrame = CFrame.new(root.Position + V3(100, 0, 0))
 mock.advance(0.1)
