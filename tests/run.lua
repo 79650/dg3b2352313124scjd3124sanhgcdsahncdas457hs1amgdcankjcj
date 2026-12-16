@@ -199,7 +199,7 @@ if SCENARIO == "map" then
 				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Outside FOV", "Visibility check",
 				"All checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
-				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Regen while blocking", "Block regen", "Block HP", "Auto reset at low HP", "Health threshold" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Regen while blocking", "Block regen", "Regen tick", "Block HP", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
@@ -574,7 +574,17 @@ if SCENARIO == "map" then
 		fill = 99
 		mock.advance(0.45)
 		check("max'ı geçmiyor", fill == 100, fill)
-		W:SetFlag("sh_blockregen", false) W:SetFlag("sh_blockregenx", 1)
+		-- Regen tick 0.2 s, 1x, not blocking: the game fills step per 0.4 s, Qustah the other half every 0.2 s
+		max, fill = 100000, 50
+		W:SetFlag("sh_blockregenx", 1)
+		W:SetFlag("sh_blockregentick", 0.2)
+		mock.advance(0.45)
+		before = fill
+		mock.advance(1.0)
+		local ticks = (fill - before) / (step / 2)
+		check("Regen tick 0.2: oyunun dolumuyla birlikte iki kat hız", ticks > 4.5 and ticks < 5.5, ticks)
+		W:SetFlag("sh_blockregentick", 0.4)
+		W:SetFlag("sh_blockregen", false)
 		barresize = nil
 		getgc = oldGc
 		module:Destroy()
