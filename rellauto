@@ -82,10 +82,10 @@ if game.GameId == 1511883870 then
 		onStep(function()
 			if spins > 0 then
 				spins = player.statz.spins.Value
-				kgvalue1 = player.statz.main.kg1.Value
-				kgvalue2 = player.statz.main.kg2.Value
-				kgvalue3 = player.statz.main.kg3.Value
-				kgvalue4 = player.statz.main.kg4.Value
+				local kgvalue1 = player.statz.main.kg1.Value
+				local kgvalue2 = player.statz.main.kg2.Value
+				local kgvalue3 = player.statz.main.kg3.Value
+				local kgvalue4 = player.statz.main.kg4.Value
 				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 					player.startevent:FireServer("spin", "kg1")
 					print("Rolled: " .. kgvalue1)
@@ -113,10 +113,10 @@ if game.GameId == 1511883870 then
 		onStep(function()
 			if spins > 0 then
 				spins = player.statz.spins.Value
-				kgvalue1 = player.statz.main.kg1.Value
-				kgvalue2 = player.statz.main.kg2.Value
-				kgvalue3 = player.statz.main.kg3.Value
-				kgvalue4 = player.statz.main.kg4.Value
+				local kgvalue1 = player.statz.main.kg1.Value
+				local kgvalue2 = player.statz.main.kg2.Value
+				local kgvalue3 = player.statz.main.kg3.Value
+				local kgvalue4 = player.statz.main.kg4.Value
 				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 					player.startevent:FireServer("spin", "kg2")
 					print("Rolled: " .. kgvalue2)
@@ -145,10 +145,10 @@ if game.GameId == 1511883870 then
 			onStep(function()
 				if spins > 0 then
 					spins = player.statz.spins.Value
-					kgvalue1 = player.statz.main.kg1.Value
-					kgvalue2 = player.statz.main.kg2.Value
-					kgvalue3 = player.statz.main.kg3.Value
-					kgvalue4 = player.statz.main.kg4.Value
+					local kgvalue1 = player.statz.main.kg1.Value
+					local kgvalue2 = player.statz.main.kg2.Value
+					local kgvalue3 = player.statz.main.kg3.Value
+					local kgvalue4 = player.statz.main.kg4.Value
 					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 						player.startevent:FireServer("spin", "kg3")
 						print("Rolled: " .. kgvalue3)
@@ -178,10 +178,10 @@ if game.GameId == 1511883870 then
 			onStep(function()
 				if spins > 0 then
 					spins = player.statz.spins.Value
-					kgvalue1 = player.statz.main.kg1.Value
-					kgvalue2 = player.statz.main.kg2.Value
-					kgvalue3 = player.statz.main.kg3.Value
-					kgvalue4 = player.statz.main.kg4.Value
+					local kgvalue1 = player.statz.main.kg1.Value
+					local kgvalue2 = player.statz.main.kg2.Value
+					local kgvalue3 = player.statz.main.kg3.Value
+					local kgvalue4 = player.statz.main.kg4.Value
 					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
 						player.startevent:FireServer("spin", "kg4")
 						print("Rolled: " .. kgvalue4)
@@ -631,7 +631,6 @@ if game.GameId == 1511883870 then
 			InfSpinRELLBlNPC.Transparency = 1
 			InfSpinRELLBlNPC.Size = Vector3.new(6, 1, 6)
 			--some functions that are important af
-			Autorejoin = true
 			player.startevent:FireServer("band", "\128")
 			player.PlayerGui.Main.RYOshop.ShopItems.HB.int.Text = "[DO NOT PURCHASE ANY ITEMS WHILE USING THE SCRIPT]"
 			player.PlayerGui.Main.RYOshop.ShopItems.HB.rellcloak.Text = "[DO NOT PURCHASE ANY ITEMS WHILE USING THE SCRIPT]"
@@ -647,7 +646,7 @@ if game.GameId == 1511883870 then
 			player.PlayerGui.Main.Customization.CharacterTab.Frame1.face.Visible = false
 			player.PlayerGui.Main.Customization.CharacterTab.Frame2.Visible = false
 			onStep(function()
-				for i,v in pairs(player.PlayerGui.Main.Customization.CharacterTab.Frame1:GetChildren()) do
+				for _, v in pairs(player.PlayerGui.Main.Customization.CharacterTab.Frame1:GetChildren()) do
 					if v:FindFirstChild("text") then
 						v.text.Text = "You cannot customize character while inf spin"
 					end
@@ -656,7 +655,7 @@ if game.GameId == 1511883870 then
 		end
 
 	elseif game.PlaceId == 5451410109 then
-		for i,v in pairs(player.statz.main:GetChildren()) do
+		for _, v in pairs(player.statz.main:GetChildren()) do
 			if v.Value == "RELL" then	
 				--Properties:
 				local ScreenGui = Instance.new("ScreenGui")
