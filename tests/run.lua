@@ -2020,7 +2020,7 @@ if SCENARIO == "map" then
 			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
 		end
 		check("Settings sırası: filtreler, toggle'lar, çizgi, saat, Owned", table.concat(order, ",") ==
-			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Divider,Game time (EST),Owned", table.concat(order, ","))
+			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Element Control in menu,Divider,Game time (EST),Owned", table.concat(order, ","))
 		-- category: the menu's section above each button
 		W:SetFlag("sc_categories", { "Summoning" })
 		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing", codesOf(timed))
@@ -2062,6 +2062,48 @@ if SCENARIO == "map" then
 		check("saat ilerleyince: 12:00 yaklaşıyor, gerisi geçti", codesOf(timed) == "airbending", codesOf(timed))
 		check("tur başındaki 12:00 gri (10 dk var)", timed.Items[1] and timed.Items[1].Dot == "muted")
 		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() rsMain:Destroy()
+	end)
+
+	test("Element Control: gizli Control hareketleri menünün sonunda kendi başlığıyla", function()
+		local function child(parent, name, class) return parent:FindFirstChild(name) or mock.folder(name, parent, class) end
+		local menu = child(child(child(pg, "Main", "ScreenGui"), "ingame", "Frame"), "Menu", "Frame")
+		local tab = mock.folder("JutsuTab", menu, "ScrollingFrame")
+		local function header(text, y)
+			local h = mock.folder("amt", tab, "TextLabel")
+			h.Text, h.Position = text, UDim2.new(0, 0, y, 0)
+			mock.folder("line", h, "TextLabel")
+		end
+		local function button(code, x, y, visible)
+			local b = mock.folder(code, tab, "ImageButton")
+			b.Position, b.Visible = UDim2.new(x, 0, y, 0), visible ~= false
+			return b
+		end
+		header("[Taijutsu-Arts]", 0)
+		button("a1", 0, 0.01) button("a2", 0.22, 0.01) button("a3", 0.44, 0.01) button("a4", 0.66, 0.01) button("a5", 0, 0.02)
+		header("[Race-Spec]", 0.04)
+		button("racespec", 0.22, 0.05)
+		local flame = button("swordflame", 0.22, 0.05, false)
+		local air = button("swordair", 0, 0.06, false)
+		header("[Hidden-Technique]", 0.08)
+		button("h1", 0, 0.09) button("h2", 0.22, 0.09) button("h3", 0, 0.10)
+		mock.advance(3.5)
+		local new = tab:FindFirstChild("QustahElementControl")
+		check("başlık eklendi: [Element-Control], çizgisiyle", new and new.Text == "[Element-Control]" and new:FindFirstChild("line") ~= nil)
+		local near = function(a, b) return math.abs(a - b) < 1e-6 end
+		-- the last header sits 0.03 below the row before it, its first row 0.01 under it; so 0.13 and 0.14
+		check("başlık son satırdan aynı mesafede", new and near(new.Position.Y.Scale, 0.13), new and tostring(new.Position.Y.Scale))
+		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.14)
+			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.14),
+			tostring(air.Position) .. " / " .. tostring(flame.Position))
+		-- the game hides them again (a respawn): put back
+		flame.Visible = false
+		mock.advance(3.5)
+		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 15)
+		W:SetFlag("sc_elementcontrol", false)
+		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahElementControl") == nil and flame.Visible == false
+			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
+		W:SetFlag("sc_elementcontrol", true)
+		tab:Destroy()
 	end)
 
 	----- Server -----
