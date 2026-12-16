@@ -197,7 +197,7 @@ if SCENARIO == "map" then
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
-			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Skill slot", "Visibility check",
+			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
@@ -527,32 +527,34 @@ if SCENARIO == "map" then
 		mouse:Destroy() mine.Parent:Destroy()
 	end)
 
-	test("TP Mark key: imleci en yakın işaretine verip skill slotuna basıyor", function()
+	test("TP Mark key: sol tık gibi FOV'daki işarete, önce vuruşla", function()
 		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
-		local root = me.Character.HumanoidRootPart
-		local function mark(offset, owner)
-			local w = mock.part("weewoo", root.Position + offset, pp, "MeshPart")
-			mock.value("ObjectValue", "owner", owner, w)
-			return w
+		mock.cam.CFrame = CFrame.new(0, 10, 30)
+		mock.mouse = V2(640, 420)
+		me.Character.HumanoidRootPart.CFrame = CFrame.new(0, 3, 20)
+		mock.frame()
+		local function mark(pos)
+			local w = mock.folder("weewoo", pp, "Model")
+			local holder = mock.folder("clickpart", w)
+			local part = mock.part("CLICKPART", pos, holder)
+			local cd = mock.folder("ClickDetector", part, "ClickDetector")
+			cd.MaxActivationDistance = 300
+			return cd
 		end
-		local near = mark(V3(30, 0, 0), me.Character)
-		mark(V3(300, 0, 0), me.Character)
-		mark(V3(5, 0, 0), enemy.Character)                       -- someone else's: not ours
-		W:SetFlag("sa_tpmarkslot", "G")
-		local t0 = mock.now
+		local inFov = mark(V3(0, 10, -20))                       -- right in front of da camera
+		mark(V3(0, 10, 200))                                     -- behind da camera: not in da FOV
+		local clicked0, t0 = mock.clicked or 0, mock.now
 		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
 		mock.advance(0.3)
-		local sent = {}
-		for _, r in ipairs(mock.remotesSince(t0, "update")) do sent[#sent + 1] = r.args end
-		check("fixmouse, key g, fixmouse, key gend", #sent == 4 and sent[1][1] == "fixmouse" and sent[2][1] == "key" and sent[2][2] == "g"
-			and sent[3][1] == "fixmouse" and sent[4][2] == "gend", tostring(#sent))
-		check("fixmouse en yakın kendi işaretimde", sent[1] and typeof(sent[1][2]) == "CFrame" and (sent[1][2].Position - near.Position).Magnitude < 0.01)
+		local swing = {}
+		for _, r in ipairs(mock.remotesSince(t0, "update")) do if r.args[1] == "mouse1" then swing[#swing + 1] = r.args[2] end end
+		check("önce vuruş: mouse1 true, false", #swing == 2 and swing[1] == true and swing[2] == false, tostring(#swing))
+		check("FOV'daki işarete tıkladı", (mock.clicked or 0) == clicked0 + 1 and mock.lastClicked == inFov)
 		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
-		t0 = mock.now
+		clicked0 = mock.clicked or 0
 		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
 		mock.advance(0.3)
-		check("işaret yoksa bir şey göndermiyor", #mock.remotesSince(t0, "update") == 0)
-		W:SetFlag("sa_tpmarkslot", "T")
+		check("işaret yoksa bir şey yapmıyor", (mock.clicked or 0) == clicked0)
 	end)
 
 	test("Kunai TP: tuşla kendi işaretine çekiyor, squad'a otomatik", function()
