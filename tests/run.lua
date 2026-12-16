@@ -2020,7 +2020,7 @@ if SCENARIO == "map" then
 			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
 		end
 		check("Settings sırası: filtreler, toggle'lar, çizgi, saat, Owned", table.concat(order, ",") ==
-			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Element Control in menu,Divider,Game time (EST),Owned", table.concat(order, ","))
+			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Kendo Arts in menu,Divider,Game time (EST),Owned", table.concat(order, ","))
 		-- category: the menu's section above each button
 		W:SetFlag("sc_categories", { "Summoning" })
 		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing", codesOf(timed))
@@ -2064,7 +2064,7 @@ if SCENARIO == "map" then
 		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() rsMain:Destroy()
 	end)
 
-	test("Element Control: gizli Control hareketleri menünün sonunda kendi başlığıyla", function()
+	test("Kendo Arts: gizli Control hareketleri menünün sonunda kendi başlığıyla", function()
 		local function child(parent, name, class) return parent:FindFirstChild(name) or mock.folder(name, parent, class) end
 		local menu = child(child(child(pg, "Main", "ScreenGui"), "ingame", "Frame"), "Menu", "Frame")
 		local tab = mock.folder("JutsuTab", menu, "ScrollingFrame")
@@ -2087,8 +2087,8 @@ if SCENARIO == "map" then
 		header("[Hidden-Technique]", 0.08)
 		button("h1", 0, 0.09) button("h2", 0.22, 0.09) button("h3", 0, 0.10)
 		mock.advance(3.5)
-		local new = tab:FindFirstChild("QustahElementControl")
-		check("başlık eklendi: [Element-Control], çizgisiyle", new and new.Text == "[Element-Control]" and new:FindFirstChild("line") ~= nil)
+		local new = tab:FindFirstChild("QustahKendoArts")
+		check("başlık eklendi: [Kendo-Arts], çizgisiyle", new and new.Text == "[Kendo-Arts]" and new:FindFirstChild("line") ~= nil)
 		local near = function(a, b) return math.abs(a - b) < 1e-6 end
 		-- the last header sits 0.03 below the row before it, its first row 0.01 under it; so 0.13 and 0.14
 		check("başlık son satırdan aynı mesafede", new and near(new.Position.Y.Scale, 0.13), new and tostring(new.Position.Y.Scale))
@@ -2099,10 +2099,10 @@ if SCENARIO == "map" then
 		flame.Visible = false
 		mock.advance(3.5)
 		check("oyun gizlerse geri açılıyor, ikinci başlık yok", flame.Visible == true and #tab:GetChildren() == 15)
-		W:SetFlag("sc_elementcontrol", false)
-		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahElementControl") == nil and flame.Visible == false
+		W:SetFlag("sc_kendoarts", false)
+		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahKendoArts") == nil and flame.Visible == false
 			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
-		W:SetFlag("sc_elementcontrol", true)
+		W:SetFlag("sc_kendoarts", true)
 		tab:Destroy()
 	end)
 
