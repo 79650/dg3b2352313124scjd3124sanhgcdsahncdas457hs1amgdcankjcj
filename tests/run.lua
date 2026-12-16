@@ -1955,9 +1955,12 @@ if SCENARIO == "map" then
 			b.Image = "rbxassetid://" .. #code
 			b.Position = UDim2.new(0, (i % 4) * 90, 0, i <= 4 and 40 or 240)
 		end
-		local hiddenButton = mock.folder("swordflame", jutsuTab, "ImageButton")   -- taken out of the game: left out
+		local hiddenButton = mock.folder("oldmove", jutsuTab, "ImageButton")      -- taken out of the game: left out
 		hiddenButton.Visible = false
-		entry("swordflame", "02:50", "[RPG] Village: Ember", 10)
+		entry("oldmove", "02:50", "[RPG] Village: Ember", 10)
+		local kendo = mock.folder("swordair", jutsuTab, "ImageButton")          -- hidden too, but a Kendo Arts move: in
+		kendo.Visible, kendo.Position = false, UDim2.new(0, 0, 0, 240)
+		entry("swordair", "01:30", "[RPG] Village: Nimbus", 10)
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local have = mock.value("BoolValue", "toadsagescroll", true, un)
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
@@ -1986,10 +1989,10 @@ if SCENARIO == "map" then
 		check("çıkmış olan: gerçek isim, yer, saatler, yeşil", line(timed.Items[1]) == "Fire Bending|Training Field|02:20|02:45|1/5|success", line(timed.Items[1]))
 		check("5 dk içinde çıkacak: turuncu, despawn saat başı", line(timed.Items[2]) == "Water Bending|Forest of Embers|02:45|03:00|1/10|warning", line(timed.Items[2]))
 		check("uzaktaki: gri", line(timed.Items[3]) == "boxing|Ember|06:00|06:25|1/8|muted", line(timed.Items[3]))
-		check("Passed: tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
+		check("Passed: tekrar çıkmasına en az kalan üstte; gizli Kendo Arts hareketi de var", codesOf(passed) == "airbending,ironfist,swordair", codesOf(passed))
 		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|danger", line(passed.Items[2]))
 		local ownedBar = L.find("Owned", "Progress")
-		check("Settings: Owned çubuğu 1 / 6 (zamanlılar, gizlenenler dahil)", ownedBar and ownedBar:Get() == 1 and ownedBar.Max == 6, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
+		check("Settings: Owned çubuğu 1 / 7 (zamanlılar, gizlenenler dahil)", ownedBar and ownedBar:Get() == 1 and ownedBar.Max == 7, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
 		local fmt = ownedBar and rawget(ownedBar, "cfg").Format
 		check("çubuk yazısı '2 / 9'", fmt and fmt(2, 9) == "2 / 9")
 		-- My time: the PC's clock, by how far each one is from the game's clock
