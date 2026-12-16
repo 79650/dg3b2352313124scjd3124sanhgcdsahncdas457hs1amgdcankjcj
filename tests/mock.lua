@@ -1119,7 +1119,7 @@ gethui = function() return service("CoreGui") end
 setclipboard = function(s) M.clipboard = s end
 toclipboard = setclipboard
 queue_on_teleport = function(code) M.queued[#M.queued + 1] = code end
-fireclickdetector = function(cd) M.clicked = (M.clicked or 0) + 1 end
+fireclickdetector = function(cd) M.clicked = (M.clicked or 0) + 1 M.lastClicked = cd end
 firetouchinterest = function() end
 identifyexecutor = function() return "Mock", "1.0" end
 getfenv = getfenv or function() return _G end                    -- Luau has it; Lua 5.3 does not

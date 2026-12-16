@@ -197,7 +197,7 @@ if SCENARIO == "map" then
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
-			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "TP mark", "Visibility check",
+			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
@@ -525,6 +525,30 @@ if SCENARIO == "map" then
 		check("3 sn sonra (spam bitince) yeni tek model kalıyor", later.Parent == mouse)
 		W:SetFlag("sh_antilag", false)
 		mouse:Destroy() mine.Parent:Destroy()
+	end)
+
+	test("TP Mark key: menzildeki en yakın işaret, FOV'a bakmıyor", function()
+		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
+		local root = me.Character.HumanoidRootPart
+		local function mark(offset)
+			local w = mock.folder("weewoo", pp, "Model")
+			local holder = mock.folder("clickpart", w)
+			local part = mock.part("CLICKPART", root.Position + offset, holder)
+			local cd = mock.folder("ClickDetector", part, "ClickDetector")
+			cd.MaxActivationDistance = 60
+			return w, cd
+		end
+		local _, nearCd = mark(V3(0, 0, -40))                    -- behind da camera is fine for da key
+		local _, farCd = mark(V3(20, 0, 0))
+		mark(V3(200, 0, 0))                                      -- out of range
+		local clicked0 = mock.clicked or 0
+		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
+		check("bir işarete tıkladı", (mock.clicked or 0) == clicked0 + 1)
+		check("en yakını seçti", mock.lastClicked == farCd, tostring(mock.lastClicked == nearCd))
+		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
+		mock.clicked = clicked0
+		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
+		check("işaret yoksa bir şey yapmıyor", (mock.clicked or 0) == clicked0)
 	end)
 
 	test("Kunai TP: tuşla kendi işaretine çekiyor, squad'a otomatik", function()
