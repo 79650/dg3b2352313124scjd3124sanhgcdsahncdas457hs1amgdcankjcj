@@ -822,6 +822,26 @@ if SCENARIO == "map" then
 		check("Prediction %200: hedefin önüne", ray and nearV(ray.Direction, (predicted - origin).Unit, 1e-6))
 		W:SetFlag("sa_predict", false)
 		enemy.Character.Head.AssemblyLinearVelocity = V3(0, 0, 0)
+		-- cursor on ur own TP / kunai mark: the real ray, so the mark skill sees where u point
+		local pp = WS:FindFirstChild("projectileparent") or mock.folder("projectileparent", WS)
+		local markPos = V3(5, 10, -40)
+		local mark = mock.part("weewoo", markPos, pp, "MeshPart")
+		mock.value("ObjectValue", "owner", me.Character, mark)
+		mock.raycastResult = { Position = markPos + V3(0, 0, 10) }
+		mock.frame()
+		ray = mock.gameNamecall(cam, "ScreenPointToRay", 640, 420)
+		check("imleç kendi işaretimde: gerçek ışın", ray and nearV(ray.Direction, mock.cam.CFrame.LookVector, 1e-6))
+		mock.raycastResult = { Position = markPos + V3(0, 0, 60) }
+		mock.frame()
+		ray = mock.gameNamecall(cam, "ScreenPointToRay", 640, 420)
+		check("işaretten uzakta: yine hedefe", ray and nearV(ray.Direction, (head - origin).Unit, 1e-6))
+		mark.owner.Value = enemy.Character
+		mock.raycastResult = { Position = markPos }
+		mock.frame()
+		ray = mock.gameNamecall(cam, "ScreenPointToRay", 640, 420)
+		check("başkasının işareti: yine hedefe", ray and nearV(ray.Direction, (head - origin).Unit, 1e-6))
+		mark:Destroy()
+		mock.raycastResult = nil
 		-- no target outside the FOV: the real ray
 		mock.mouse = V2(50, 50)
 		mock.frame()
