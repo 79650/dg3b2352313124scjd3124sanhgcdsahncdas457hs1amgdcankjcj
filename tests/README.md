@@ -14,6 +14,20 @@ this one: `../jewvjs-s-savhas-sh-sahsvsjebebs-wneve` (the hub) and `../79650/gwa
 `../gwanjkcdsjawbdnjascdas-ui-lib` (the UI lib); `HUB_SRC` / `LIB_SRC` point elsewhere. The raw files the hub downloads
 (`rellauto`, `shindo/esp.lua`, `shindo/teleports.lua`) are served from this repo instead of HttpGet.
 
+## Screenshots
+
+The hub on the mock with the real UI lib, dumped and drawn as PNGs (one per page):
+
+```
+SNAP_DIR=/tmp/shots SNAP_INVIEW=1 SNAP_WAIT=1 [SNAP_ONLY=Farm] [SNAP_PREP=tests/preps/all.lua] tests/snap.sh map   # or menu
+python3 tests/ui_render.py /tmp/shots/map --png
+```
+
+`SNAP_PREP` runs a Lua file (given the mock) after the hub loads: `tests/preps/tall.lua` makes the window 880 px tall,
+`huge.lua` 1100 px with the spawn list, `scroll.lua` / `idle.lua` a spawn list (with / without a scroll out),
+`all.lua` the spawn list plus requirements, Mastery menu percentages and a bag. The drawing has no icons (grey
+squares), strokes, gradients or rotations. Icon previews in the Qustah style: `tools/preview_icons.py` in the UI lib.
+
 ## Files
 
 | File | Purpose |
