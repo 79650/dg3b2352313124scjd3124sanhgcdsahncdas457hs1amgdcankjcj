@@ -513,7 +513,7 @@ test("Fontlar ve ikonlar: repodan indirilip getcustomasset ile", function()
 			return body
 		end
 	end
-	serve("refs/heads/main/qustah/icons/", root .. "/qustah/icons/")
+	serve("/qustah-loader/refs/heads/main/icons/sheet/", root .. "/qustah/icons/")   -- (the sheet is built here and copied to the public qustah-loader repo)
 	local oldAsset = getcustomasset
 	getcustomasset = function(path) return "rbxasset://custom/" .. path end
 
