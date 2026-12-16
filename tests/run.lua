@@ -2064,7 +2064,7 @@ if SCENARIO == "map" then
 		have:Destroy() have2:Destroy() gt:Destroy() tj:Destroy() rsMain:Destroy()
 	end)
 
-	test("Kendo Arts: gizli Control hareketleri menünün sonunda kendi başlığıyla", function()
+	test("Kendo Arts: gizli Control hareketleri Taijutsu-Arts'ın altında kendi bölümünde, alttakiler kayıyor", function()
 		local function child(parent, name, class) return parent:FindFirstChild(name) or mock.folder(name, parent, class) end
 		local menu = child(child(child(pg, "Main", "ScreenGui"), "ingame", "Frame"), "Menu", "Frame")
 		local tab = mock.folder("JutsuTab", menu, "ScrollingFrame")
@@ -2081,20 +2081,25 @@ if SCENARIO == "map" then
 		header("[Taijutsu-Arts]", 0)
 		button("a1", 0, 0.01) button("a2", 0.22, 0.01) button("a3", 0.44, 0.01) button("a4", 0.66, 0.01) button("a5", 0, 0.02)
 		header("[Race-Spec]", 0.04)
-		button("racespec", 0.22, 0.05)
+		local race = tab:GetChildren()[#tab:GetChildren()]
+		local raceButton = button("racespec", 0.22, 0.05)
 		local flame = button("swordflame", 0.22, 0.05, false)
 		local air = button("swordair", 0, 0.06, false)
 		header("[Hidden-Technique]", 0.08)
-		button("h1", 0, 0.09) button("h2", 0.22, 0.09) button("h3", 0, 0.10)
+		button("h1", 0, 0.09) button("h2", 0.22, 0.09)
+		local h3 = button("h3", 0, 0.10)
 		mock.advance(3.5)
 		local new = tab:FindFirstChild("QustahKendoArts")
 		check("başlık eklendi: [Kendo-Arts], çizgisiyle", new and new.Text == "[Kendo-Arts]" and new:FindFirstChild("line") ~= nil)
 		local near = function(a, b) return math.abs(a - b) < 1e-6 end
-		-- the last header sits 0.03 below the row before it, its first row 0.01 under it; so 0.13 and 0.14
-		check("başlık son satırdan aynı mesafede", new and near(new.Position.Y.Scale, 0.13), new and tostring(new.Position.Y.Scale))
-		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.14)
-			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.14),
+		-- it takes Race-Spec's place (0.04), its row where Race-Spec's was (0.05); one row, so all below moves 0.03
+		-- (Race-Spec sat 0.02 under Taijutsu's last row: the same gap again)
+		check("başlık Race-Spec'in yerinde (Taijutsu-Arts'ın altında)", new and near(new.Position.Y.Scale, 0.04), new and tostring(new.Position.Y.Scale))
+		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.05)
+			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.05),
 			tostring(air.Position) .. " / " .. tostring(flame.Position))
+		check("alttakiler 0.03 aşağı kaydı", near(race.Position.Y.Scale, 0.07) and near(raceButton.Position.Y.Scale, 0.08) and near(h3.Position.Y.Scale, 0.13),
+			tostring(race.Position) .. " / " .. tostring(raceButton.Position) .. " / " .. tostring(h3.Position))
 		-- the game hides them again (a respawn): put back
 		flame.Visible = false
 		mock.advance(3.5)
@@ -2102,6 +2107,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sc_kendoarts", false)
 		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahKendoArts") == nil and flame.Visible == false
 			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
+		check("kapalı: alttakiler eski yerinde", near(race.Position.Y.Scale, 0.04) and near(raceButton.Position.Y.Scale, 0.05) and near(h3.Position.Y.Scale, 0.10))
 		W:SetFlag("sc_kendoarts", true)
 		tab:Destroy()
 	end)
