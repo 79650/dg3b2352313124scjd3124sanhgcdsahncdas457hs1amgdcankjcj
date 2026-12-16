@@ -1986,7 +1986,7 @@ if SCENARIO == "map" then
 		check("5 dk içinde çıkacak: turuncu, despawn saat başı", line(timed.Items[2]) == "Water Bending|Forest of Embers|02:45|03:00|1/10|warning", line(timed.Items[2]))
 		check("uzaktaki: gri", line(timed.Items[3]) == "boxing|Ember|06:00|06:25|1/8|muted", line(timed.Items[3]))
 		check("Passed: tekrar çıkmasına en az kalan üstte", codesOf(passed) == "airbending,ironfist", codesOf(passed))
-		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|muted", line(passed.Items[2]))
+		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|danger", line(passed.Items[2]))
 		local ownedBar = L.find("Owned", "Progress")
 		check("Settings: Owned çubuğu 2 / 9 (gizlenenler dahil)", ownedBar and ownedBar:Get() == 2 and ownedBar.Max == 9, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
 		local fmt = ownedBar and rawget(ownedBar, "cfg").Format
