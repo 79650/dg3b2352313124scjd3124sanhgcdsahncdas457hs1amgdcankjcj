@@ -197,7 +197,7 @@ if SCENARIO == "map" then
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
-			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Visibility check",
+			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Key", "Outside FOV", "Visibility check",
 				"Team check", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
@@ -550,6 +550,18 @@ if SCENARIO == "map" then
 		for _, r in ipairs(mock.remotesSince(t0, "update")) do if r.args[1] == "mouse1" then swing[#swing + 1] = r.args[2] end end
 		check("önce vuruş: mouse1 true, false", #swing == 2 and swing[1] == true and swing[2] == false, tostring(#swing))
 		check("FOV'daki işarete tıkladı", (mock.clicked or 0) == clicked0 + 1 and mock.lastClicked == inFov)
+		inFov.Parent.Parent.Parent:Destroy()
+		clicked0 = mock.clicked or 0
+		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
+		mock.advance(0.3)
+		check("FOV dışındaki işarete dokunmuyor", (mock.clicked or 0) == clicked0)
+		W:SetFlag("sa_tpmarkanywhere", true)
+		local behind = pp:FindFirstChild("weewoo").clickpart.CLICKPART.ClickDetector
+		mark(V3(0, 10, 600))                                     -- out of click range
+		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
+		mock.advance(0.3)
+		check("Outside FOV: arkadaki işarete tıkladı", (mock.clicked or 0) == clicked0 + 1 and mock.lastClicked == behind)
+		W:SetFlag("sa_tpmarkanywhere", false)
 		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
 		clicked0 = mock.clicked or 0
 		rawget(L.find("Key", "Keybind"), "cfg").Pressed()
