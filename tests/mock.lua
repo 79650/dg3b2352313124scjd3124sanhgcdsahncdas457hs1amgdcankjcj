@@ -175,6 +175,7 @@ CFm.__index = function(c, k)
 	end end
 	if k == "PointToObjectSpace" then return function(self, v) return self:Inverse() * v end end
 	if k == "PointToWorldSpace" then return function(self, v) return self * v end end
+	if k == "VectorToWorldSpace" then return function(self, v) return v3(rotate(self.r, v.X, v.Y, v.Z)) end end
 	if k == "ToWorldSpace" then return function(self, o) return self * o end end
 	if k == "ToObjectSpace" then return function(self, o) return self:Inverse() * o end end
 	if k == "GetComponents" then return function(self) local r = self.r return self.p.X, self.p.Y, self.p.Z, r[1], r[4], r[7], r[2], r[5], r[8], r[3], r[6], r[9] end end
@@ -275,6 +276,7 @@ Ray = { new = function(o, d) return setmetatable({ Origin = o, Direction = d }, 
 local RP = { __type = "RaycastParams" }
 RP.__index = RP
 RaycastParams = { new = function() return setmetatable({ FilterDescendantsInstances = {}, FilterType = nil, IgnoreWater = false }, RP) end }
+OverlapParams = { new = function() return { FilterDescendantsInstances = {}, FilterType = nil } end }
 local function dummyType(name)
 	local mt = { __type = name }
 	mt.__index = mt
@@ -792,6 +794,8 @@ METHODS.Workspace = {
 	FindPartOnRayWithIgnoreList = function(self, ray) M.lastRay = ray return nil, ray.Origin + ray.Direction end,
 	FindPartOnRayWithWhitelist = function(self, ray) M.lastRay = ray return nil, ray.Origin + ray.Direction end,
 	GetServerTimeNow = function() return M.now end,
+	Blockcast = function() return nil end, -- (nothing in the way)
+	GetPartBoundsInBox = function() return {} end,
 }
 local terrain = newInstance("Terrain") terrain.__p.Name = "Terrain" terrain.Parent = WS
 

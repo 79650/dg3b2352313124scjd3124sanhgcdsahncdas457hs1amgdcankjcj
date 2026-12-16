@@ -44,6 +44,11 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
     convert "$TESTER_SRC" "$TMP/tester53.lua"
     texlua "$HERE/tester_run.lua" "$TMP/tester53.lua" "$TMP/lib53.lua" || status=1
   fi
+  LAB_SRC="$(dirname "$MG_SRC")/QustahLab.lua"
+  if [ -f "$LAB_SRC" ]; then
+    convert "$LAB_SRC" "$TMP/lab53.lua"
+    texlua "$HERE/lab_run.lua" "$TMP/lab53.lua" "$TMP/lib53.lua" || status=1
+  fi
   PSPY_SRC="$(dirname "$MG_SRC")/QustahProjectileSpy.lua"
   if [ -f "$PSPY_SRC" ]; then
     convert "$PSPY_SRC" "$TMP/pspy53.lua"
