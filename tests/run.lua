@@ -199,7 +199,7 @@ if SCENARIO == "map" then
 				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Outside FOV", "Visibility check",
 				"All checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
-				"Target line", "Disable in combat", "Unbreakable blocks", "Block wear", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Regen while blocking", "Block regen", "Block HP", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
@@ -527,7 +527,7 @@ if SCENARIO == "map" then
 		mouse:Destroy() mine.Parent:Destroy()
 	end)
 
-	test("Block wear: Unbreakable bar'ı hiç azaltmıyor, slider hasarı oranlıyor", function()
+	test("Block: Unbreakable, Block HP, Regen while blocking, Block regen", function()
 		local module = mock.folder("blockbreaker", me.Character, "ModuleScript")
 		local got = {}
 		local bar = {
@@ -541,12 +541,41 @@ if SCENARIO == "map" then
 		bar.increasecooldown(3000000)
 		check("Unbreakable: darbe bara gitmiyor (zorla kırma da)", #got == 0, #got)
 		W:SetFlag("sh_unbreak", false)
-		W:SetFlag("sh_blockwear", 50)
+		W:SetFlag("sh_blockhp", 2)
 		bar.increasecooldown(1000)
-		check("Block wear %50: darbenin yarısı", got[1] == 500, tostring(got[1]))
-		W:SetFlag("sh_blockwear", 100)
+		check("Block HP 2x: darbenin yarısı", got[1] == 500, tostring(got[1]))
+		W:SetFlag("sh_blockhp", 1)
 		bar.increasecooldown(1000)
-		check("Block wear %100: oyunun kendisi gibi", got[2] == 1000, tostring(got[2]))
+		check("Block HP 1x: oyunun kendisi gibi", got[2] == 1000, tostring(got[2]))
+		-- regen: the module's fill (returncooldown's upvalue) and max (getmax's third)
+		local fill, max, x1, x2 = 50, 100, "rs", "player"
+		bar.returncooldown = function() return fill end
+		bar.getmax = function() local _ = x1 .. x2 return max end
+		local redraws = 0
+		barresize = function() redraws = redraws + 1 end
+		local combat = me.Character:FindFirstChild("combat") or mock.folder("combat", me.Character)
+		local deflect = combat:FindFirstChild("deflect") or mock.value("BoolValue", "deflect", false, combat)
+		local hum = me.Character.Humanoid
+		local step = 3 + hum.MaxHealth * 0.004
+		deflect.Value = true
+		mock.advance(0.5)
+		check("kapalıyken blocklarken dolmuyor", fill == 50, fill)
+		W:SetFlag("sh_blockregen", true)
+		mock.advance(0.45)
+		check("Regen while blocking: blocklarken doluyor, bar çiziliyor", math.abs(fill - (50 + step)) < 1e-6 and redraws >= 1, fill)
+		W:SetFlag("sh_blockregenx", 3)
+		local before = fill
+		mock.advance(0.45)
+		check("Block regen 3x: blocklarken 3 kat", math.abs(fill - (before + 3 * step)) < 1e-6, fill - before)
+		deflect.Value = false
+		before = fill
+		mock.advance(0.45)
+		check("Block regen 3x, blocklamıyorken: oyunun dolumuna 2 kat daha", math.abs(fill - (before + 2 * step)) < 1e-6, fill - before)
+		fill = 99
+		mock.advance(0.45)
+		check("max'ı geçmiyor", fill == 100, fill)
+		W:SetFlag("sh_blockregen", false) W:SetFlag("sh_blockregenx", 1)
+		barresize = nil
 		getgc = oldGc
 		module:Destroy()
 	end)
