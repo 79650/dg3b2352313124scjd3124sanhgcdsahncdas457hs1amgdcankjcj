@@ -89,6 +89,62 @@ check("oto adım oyuna gitti", #sent == sentAuto + 1, tostring(#sent - sentAuto)
 mock.advance(2)
 check("aynı yaklaşmada tekrar atmadı", #sent == sentAuto + 1, tostring(#sent - sentAuto))
 
+local function within(root, text) -- a label inside root with this text
+	for _, d in ipairs(root:GetDescendants()) do
+		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == text then return d end
+	end
+end
+
+-- puppet jump: puppet race, in the air, hit by someone ("attacked": the game refuses its own jump then)
+local statz = mock.folder("statz", me)
+local race = mock.value("StringValue", "race", "puppet", statz)
+hum.FloorMaterial = Enum.Material.Air
+hum.PlatformStand = false
+local attacked = mock.value("IntValue", "attacked", 0, combat)
+local pjLabel = guiHas("Through stuns")
+local pjCard = pjLabel
+while pjCard and not within(pjCard, "Enabled") do pjCard = pjCard.Parent end
+check("Puppet jump kartı bulundu", pjCard ~= nil)
+local function clickRow(root, title)
+	local label = within(root, title)
+	for _, d in ipairs(label and label.Parent:GetDescendants() or {}) do
+		if d.ClassName == "TextButton" then d.Activated:Fire() return true end
+	end
+	return false
+end
+check("Puppet jump açıldı", pjCard and clickRow(pjCard, "Enabled"))
+mock.advance(0.1)
+local function jumpRequest()
+	mock.UIS.JumpRequest:Fire()
+	mock.advance(0.1)
+end
+local sentJump = #sent
+hum.MoveDirection = V3(0, 0, -1)
+jumpRequest()
+local vel = root.AssemblyLinearVelocity
+check("vurulmuşken de zıpladı (puppetboost)", sent[#sent] and sent[#sent][1] == "puppetboost", tostring(sent[#sent] and sent[#sent][1]))
+check("yürüdüğü yöne hız 120", math.abs(vel.Z + 120) < 1, tostring(vel))
+check("yukarı hız JumpPower x1.5", vel.Y >= 74, tostring(vel.Y))
+-- the game answers a press itself (its dbljump marker): this one stays out
+mock.advance(0.3)
+local count = #sent
+mock.UIS.JumpRequest:Fire()
+mock.value("IntValue", "dbljump", 0, me.Character)
+mock.advance(0.1)
+check("oyun kendi zıpladıysa ikinci kez zıplamıyor", #sent == count, tostring(#sent - count))
+-- landing starts the count over
+hum.FloorMaterial = Enum.Material.Plastic
+mock.advance(0.1)
+check("yere inince JumpPower geri geldi", hum.JumpPower == 50, tostring(hum.JumpPower))
+-- not puppet: nothing
+hum.FloorMaterial = Enum.Material.Air
+race.Value = "celestial"
+mock.advance(0.3)
+count = #sent
+jumpRequest()
+check("puppet değilken zıplamıyor", #sent == count)
+attacked:Destroy()
+
 io.write(("[lab] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, rr in ipairs(results.list) do
 	if not rr.ok then io.write("  FAIL ", rr.name, "\n         ", tostring(rr.detail), "\n") end
