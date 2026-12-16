@@ -2091,6 +2091,10 @@ if SCENARIO == "map" then
 		local air = button("swordair", 0, 0.06, false)
 		button("swordliquid", 0.44, 0.05, false) button("swordshock", 0.66, 0.05, false)
 		local stone = button("swordstone", 0.22, 0.06, false)
+		local sub = alljutsu:FindFirstChild("subjutsu") or mock.folder("subjutsu", alljutsu)
+		local flameMove = mock.folder("swordflame", sub, "ModuleScript")
+		local airMove = mock.folder("swordair", sub, "ModuleScript")
+		mock.value("StringValue", "type", "Wind", airMove)               -- (one that has a type keeps it)
 		header("[Hidden-Technique]", 0.08)
 		button("h1", 0, 0.09) button("h2", 0.22, 0.09)
 		local h3 = button("h3", 0, 0.10)
@@ -2105,6 +2109,8 @@ if SCENARIO == "map" then
 		check("butonlar görünür, başlığın altında, sütunlara dizili", air.Visible and flame.Visible and near(air.Position.Y.Scale, 0.05)
 			and near(air.Position.X.Scale, 0) and near(flame.Position.X.Scale, 0.22) and near(flame.Position.Y.Scale, 0.05),
 			tostring(air.Position) .. " / " .. tostring(flame.Position))
+		check("Equip kartı için type: Kendo (olmayana eklendi, olana dokunulmadı)", flameMove:FindFirstChild("type") and flameMove.type.Value == "Kendo"
+			and airMove.type.Value == "Wind" and #airMove:GetChildren() == 1)
 		check("beşinci ikinci satırda, ilk sütunda", stone.Visible and near(stone.Position.Y.Scale, 0.06) and near(stone.Position.X.Scale, 0), tostring(stone.Position))
 		local fillers = {}
 		for _, c in ipairs(tab:GetChildren()) do
@@ -2122,9 +2128,10 @@ if SCENARIO == "map" then
 		check("kapalı: başlık gitti, butonlar eski yerinde ve gizli", tab:FindFirstChild("QustahKendoArts") == nil and flame.Visible == false
 			and near(flame.Position.Y.Scale, 0.05) and air.Visible == false and near(air.Position.Y.Scale, 0.06))
 		check("kapalı: boş slotlar da gitti", tab:FindFirstChild("QustahKendoSlot") == nil)
+		check("kapalı: eklenen type gitti, oyununki duruyor", flameMove:FindFirstChild("type") == nil and airMove.type.Value == "Wind")
 		check("kapalı: alttakiler eski yerinde", near(race.Position.Y.Scale, 0.04) and near(raceButton.Position.Y.Scale, 0.05) and near(h3.Position.Y.Scale, 0.10))
 		W:SetFlag("sc_kendoarts", true)
-		tab:Destroy()
+		tab:Destroy() flameMove:Destroy() airMove:Destroy()
 	end)
 
 	----- Server -----
