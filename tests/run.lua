@@ -199,7 +199,7 @@ if SCENARIO == "map" then
 				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Outside FOV", "Visibility check",
 				"All checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
-				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
+				"Target line", "Disable in combat", "Unbreakable blocks", "Block wear", "Auto perfect block", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
@@ -525,6 +525,30 @@ if SCENARIO == "map" then
 		check("3 sn sonra (spam bitince) yeni tek model kalıyor", later.Parent == mouse)
 		W:SetFlag("sh_antilag", false)
 		mouse:Destroy() mine.Parent:Destroy()
+	end)
+
+	test("Block wear: Unbreakable bar'ı hiç azaltmıyor, slider hasarı oranlıyor", function()
+		local module = mock.folder("blockbreaker", me.Character, "ModuleScript")
+		local got = {}
+		local bar = {
+			increasecooldown = function(amount) got[#got + 1] = amount end,
+			returncooldown = function() return 0 end,
+			overheat = function() return false end,
+		}
+		local oldGc = getgc
+		getgc = function() return { bar, { increasecooldown = function() end } } end   -- (the second: not a block bar)
+		W:SetFlag("sh_unbreak", true)
+		bar.increasecooldown(3000000)
+		check("Unbreakable: darbe bara gitmiyor (zorla kırma da)", #got == 0, #got)
+		W:SetFlag("sh_unbreak", false)
+		W:SetFlag("sh_blockwear", 50)
+		bar.increasecooldown(1000)
+		check("Block wear %50: darbenin yarısı", got[1] == 500, tostring(got[1]))
+		W:SetFlag("sh_blockwear", 100)
+		bar.increasecooldown(1000)
+		check("Block wear %100: oyunun kendisi gibi", got[2] == 1000, tostring(got[2]))
+		getgc = oldGc
+		module:Destroy()
 	end)
 
 	test("TP Mark: sol tıkla FOV'daki işarete, Outside FOV'da menzildeki en yakına", function()
