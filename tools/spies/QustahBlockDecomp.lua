@@ -3,14 +3,11 @@
 --      HumanoidRootPart, and every object whose name has block / deflect / guard in it, with values
 --   2. every client script that mentions block break, the block bar or blocking, decompiled, with the lines around
 --      each hit (the block bar module itself included: its full source is saved too)
---   3. for 30 s: what u send while blocking (combat.update calls, "fixmouse" left out) and what the block values do,
---      so block, get hit, let go: the order of events shows up
--- Saves to QustahBlockDecomp/ (report.txt, hits.txt, live.txt, one .lua per script) and copies a summary.
+-- Saves to QustahBlockDecomp/ (report.txt, hits.txt, one .lua per script) and copies a summary.
 local RS = game:GetService("ReplicatedStorage")
 local me = game:GetService("Players").LocalPlayer
 local folder = "QustahBlockDecomp"
-local lines, hitLines, live, summary = {}, {}, {}, {}
-local started = os.clock()
+local lines, hitLines, summary = {}, {}, {}
 local function add(s) lines[#lines + 1] = tostring(s) end
 local function clean(s) return (tostring(s):gsub(me.Name, "<you>"):gsub(me.DisplayName, "<you>")) end
 local function save(name, text) if writefile then pcall(writefile, folder .. "/" .. name, clean(text)) end end
@@ -78,50 +75,9 @@ if not ok then add("ERROR: " .. tostring(err)) end
 save("report.txt", table.concat(lines, "\n"))
 summary[#summary + 1] = "report: workspace/" .. folder .. "/report.txt (" .. #lines .. " lines)"
 
--- 3. live: what is sent, what the block values do (30 s)
-local running = true
-local function note(s)
-	if running and #live < 2000 then live[#live + 1] = string.format("%6.2f  %s", os.clock() - started, tostring(s)) end
-end
-local old
-if hookmetamethod and getnamecallmethod then
-	old = hookmetamethod(game, "__namecall", (newcclosure or function(f) return f end)(function(self, ...)
-		if running and not (checkcaller and checkcaller()) then
-			local method = getnamecallmethod()
-			if method == "FireServer" or method == "InvokeServer" then
-				local args = { ... }
-				if args[1] ~= "fixmouse" then
-					task.spawn(note, method .. " " .. show(self) .. "  " .. show(args))
-				end
-			end
-		end
-		return old(self, ...)
-	end))
-end
-local links = {}
-for _, d in ipairs(char and char:GetDescendants() or {}) do
-	if d:IsA("ValueBase") and blocky(d.Name) or (d:IsA("ValueBase") and (d.Name == "damagecounter")) then
-		links[#links + 1] = d.Changed:Connect(function(v) note("value " .. clean(d:GetFullName()) .. " = " .. show(v)) end)
-	end
-end
-local bar = char and char:FindFirstChild("HumanoidRootPart") and char.HumanoidRootPart:FindFirstChild("BLOCKBAR")
-if bar and bar:IsA("LayerCollector") then
-	links[#links + 1] = bar:GetPropertyChangedSignal("Enabled"):Connect(function() note("BLOCKBAR enabled = " .. tostring(bar.Enabled)) end)
-end
-local hum = char and char:FindFirstChildOfClass("Humanoid")
-if hum then
-	links[#links + 1] = hum.HealthChanged:Connect(function(h) note(("health %.0f"):format(h)) end)
-end
-print("[Qustah] block decompile: recording 30 s, block now (get hit, let go)")
-task.delay(30, function()
-	running = false
-	for _, l in ipairs(links) do l:Disconnect() end
-	save("live.txt", table.concat(live, "\n"))
-	summary[#summary + 1] = ("live: %d events (live.txt)"):format(#live)
-	copy()
-end)
+copy()
 
--- 2. client scripts (slow; runs alongside the recording)
+-- 2. client scripts (slow; the summary is copied again when done)
 task.spawn(function()
 	if not decompile then summary[#summary + 1] = "decompile not available" copy() return end
 	local words = { "blockbreak", "blockbar", "increasecooldown", "returncooldown", "overheat", "deflect", "isblocking", "blocking",
