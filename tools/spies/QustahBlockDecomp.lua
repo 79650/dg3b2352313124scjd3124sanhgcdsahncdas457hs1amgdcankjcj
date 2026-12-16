@@ -91,19 +91,23 @@ task.spawn(function()
 	end
 	pcall(function() for _, s in ipairs(getloadedmodules and getloadedmodules() or {}) do take(s) end end)
 	pcall(function() for _, s in ipairs(getnilinstances and getnilinstances() or {}) do take(s) end end)
-	local index, found = {}, 0
+	local index, failed, found = {}, {}, 0
 	for i, s in ipairs(list) do
 		local okD, src = pcall(decompile, s)
 		if i % 5 == 0 then task.wait() end
-		if okD and type(src) == "string" then
+		local okN, full = pcall(function() return s:GetFullName() end)
+		local named = blocky(s.Name)                             -- (blockbreaker, blockbreakpull, glockblockmagic...: always kept)
+		if not okD or type(src) ~= "string" then
+			if named then failed[#failed + 1] = clean(okN and full or s.Name) .. ": " .. tostring(src) end
+		else
 			local low, hits = src:lower(), {}
 			for _, w in ipairs(words) do
 				local count = select(2, low:gsub(w:gsub("%p", "%%%0"), ""))
 				if count > 0 then hits[#hits + 1] = w .. " x" .. count end
 			end
+			if named and #hits == 0 then hits[1] = "named after blocking" end
 			if #hits > 0 then
 				found = found + 1
-				local okN, full = pcall(function() return s:GetFullName() end)
 				local name = clean(okN and full or s.Name):gsub("[^%w%._<>-]", "_")
 				save(name .. ".lua", src)
 				index[#index + 1] = name .. "  (" .. table.concat(hits, ", ") .. ")"
@@ -125,8 +129,9 @@ task.spawn(function()
 			end
 		end
 	end
+	if #failed > 0 then index[#index + 1] = "\ncould not decompile:\n  " .. table.concat(failed, "\n  ") end
 	save("scripts.txt", table.concat(index, "\n"))
 	save("hits.txt", table.concat(hitLines, "\n"))
-	summary[#summary + 1] = ("scripts checked: %d, about blocking: %d (scripts.txt, hits.txt)"):format(#list, found)
+	summary[#summary + 1] = ("scripts checked: %d, about blocking: %d, could not decompile: %d (scripts.txt, hits.txt)"):format(#list, found, #failed)
 	copy()
 end)
