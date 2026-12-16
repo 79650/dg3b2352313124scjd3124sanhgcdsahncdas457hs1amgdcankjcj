@@ -120,6 +120,24 @@ for _, d in ipairs(assistCard:GetDescendants()) do
 end
 check("durum: hâlâ menzil dışında uyarısı", statusSeen)
 
+-- auto step: someone 15 studs away (inside the 20-stud default) and u get stepped next to them, once
+local autoLabel = guiHas("Auto step")
+local autoRow = autoLabel and autoLabel.Parent
+local autoClicked = false
+for _, d in ipairs(autoRow and autoRow:GetDescendants() or {}) do
+	if d.ClassName == "TextButton" then d.Activated:Fire() autoClicked = true break end
+end
+check("Auto step açıldı", autoClicked)
+mock.advance(1.2)
+local sentAuto = #sent
+foe.Character.HumanoidRootPart.CFrame = CFrame.new(root.Position + V3(15, 0, 0))
+mock.advance(0.2)
+local gap = (foe.Character.HumanoidRootPart.Position - root.Position).Magnitude
+check("yaklaşınca kendisi adım attı (15 -> 3)", math.abs(gap - 3) < 0.5, tostring(gap))
+check("oto adım oyuna gitti", #sent == sentAuto + 1, tostring(#sent - sentAuto))
+mock.advance(2)
+check("aynı yaklaşmada tekrar atmadı", #sent == sentAuto + 1, tostring(#sent - sentAuto))
+
 io.write(("[lab] %d geçti, %d kaldı\n"):format(results.pass, results.fail))
 for _, rr in ipairs(results.list) do
 	if not rr.ok then io.write("  FAIL ", rr.name, "\n         ", tostring(rr.detail), "\n") end
