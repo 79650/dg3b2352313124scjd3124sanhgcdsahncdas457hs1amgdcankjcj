@@ -89,6 +89,7 @@ function Esp.Create(cfg)
     esp.Colors = { back = Color3.fromRGB(18,18,18), split = Color3.fromRGB(8,8,8), red = Color3.fromRGB(195,85,85), green = Color3.fromRGB(115,185,130) }
     esp.DodgeImage = cfg.DodgeImage or ""
     esp.ModeInfo = cfg.Mode or esp.ModeInfo or function() end
+    esp.ModeActive = cfg.ModeActive or esp.ModeActive or function() return false end
     esp.DodgeCooldown = cfg.Dodge or esp.DodgeCooldown or function() end
     function esp.Compact(number)
         number = math.max(tonumber(number) or 0, 0)
@@ -265,6 +266,20 @@ function Esp.Create(cfg)
             end
         end
     end
+    -- The chams fill: the picked colour, or by health (red, yellow, green as it fills) or by mode (purple while
+    -- the player is in a mode) when ChamsBy says so
+    local hurt, half, full = Color3.fromRGB(225, 70, 70), Color3.fromRGB(235, 200, 70), Color3.fromRGB(95, 210, 120)
+    local inMode = Color3.fromRGB(170, 90, 255)
+    function esp.ChamsFill(c)
+        if settings.ChamsBy == "Health" then
+            local value = healthValue(c.hum)
+            local ratio = clamp(value / healthMax(c.hum, value), 0, 1)
+            return ratio < 0.5 and hurt:Lerp(half, ratio * 2) or half:Lerp(full, (ratio - 0.5) * 2)
+        elseif settings.ChamsBy == "Mode" and esp.ModeActive(c.char) then
+            return inMode
+        end
+        return settings.ChamsColor
+    end
     function esp.RefreshPanel(c, now, camera)
         -- Test the same camera-relative offset used by BillboardGui. Only the panel's data is throttled.
         local point, onScreen = camera:WorldToViewportPoint(c.head.Position + camera.CFrame.UpVector * 3)
@@ -288,7 +303,7 @@ function Esp.Create(cfg)
         if h and h.Parent then
             esp.SetIf(h, "Enabled", chams)
             if chams then
-                esp.SetIf(h, "FillColor", settings.ChamsColor)
+                esp.SetIf(h, "FillColor", esp.ChamsFill(c))
                 esp.SetIf(h, "OutlineColor", settings.ChamsOutline)
                 esp.SetIf(h, "FillTransparency", settings.ChamsFill)
                 esp.SetIf(h, "OutlineTransparency", settings.ChamsOutlineAlpha)

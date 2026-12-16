@@ -458,6 +458,132 @@ if SCENARIO == "map" then
 		canvas.Frame.Parent = nil
 	end)
 
+	test("Chams renk: Custom / Health / Mode", function()
+		local char = enemy.Character
+		W:SetFlag("esp_enabled", true)
+		W:SetFlag("esp_chams", true)
+		W:SetFlag("esp_chamscolor", Color3.new(0, 0, 0))
+		char.Humanoid.Health = 100
+		W:SetFlag("esp_chamsby", "Health")
+		refreshPanels()
+		local h = highlightOf("Enemy")
+		check("Health: tam can yeşil", h and h.FillColor.G > h.FillColor.R, h and tostring(h.FillColor))
+		char.Humanoid.Health = 10
+		refreshPanels()
+		check("Health: düşük can kırmızı", h and h.FillColor.R > h.FillColor.G, h and tostring(h.FillColor))
+		W:SetFlag("esp_chamsby", "Mode")
+		local combat = char:FindFirstChild("combat") or mock.folder("combat", char)
+		local kg = combat:FindFirstChild("KG") or mock.folder("KG", combat)
+		local current = mock.value("StringValue", "currentmode", "", kg)
+		refreshPanels()
+		check("Mode: mod yokken seçilen renk", h and h.FillColor == Color3.new(0, 0, 0), h and tostring(h.FillColor))
+		current.Value = "sagemode"
+		refreshPanels()
+		check("Mode: modda mor", h and h.FillColor.B > 0.8 and h.FillColor.R > 0.5 and h.FillColor.G < 0.5, h and tostring(h.FillColor))
+		W:SetFlag("esp_chamsby", "Custom")
+		refreshPanels()
+		check("Custom: seçilen renk", h and h.FillColor == Color3.new(0, 0, 0))
+		current:Destroy()
+		char.Humanoid.Health = 100
+	end)
+
+	test("Defense: Bounty alert avcıyı söylüyor", function()
+		local mt = mock.folder("missiontypes", workspace)
+		local cur = mock.folder("currentmissions", mt)
+		local m = mock.folder("1", cur)
+		mock.value("StringValue", "text", "Locate and execute Me", m)
+		mock.value("StringValue", "team", "Enemy", m)
+		local other = mock.folder("2", cur)
+		mock.value("StringValue", "text", "Locate and execute FarGuy", other)
+		mock.value("StringValue", "team", "Someone", other)
+		local n0 = #L.notifications
+		W:SetFlag("sh_bounty", true)
+		mock.advance(2)
+		local row = L.find("Hunted by", "Info")
+		check("Hunted by: Enemy (başkasının avı yok)", row and row:Get() == "Enemy", row and tostring(row:Get()))
+		local told = 0
+		for i = n0 + 1, #L.notifications do if tostring(L.notifications[i].Content):find("Enemy is hunting u", 1, true) then told = told + 1 end end
+		mock.advance(3)
+		check("bir kere bildirdi", told == 1, tostring(told))
+		m:Destroy()
+		mock.advance(2)
+		check("görev bitince -", row:Get() == "-")
+		W:SetFlag("sh_bounty", false)
+		mt:Destroy()
+	end)
+
+	test("Defense: Anti lag sadece spamleyenin modellerini siliyor", function()
+		W:SetFlag("sh_antilag", true)
+		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
+		local mouse = mock.folder("Enemymouse", pp)
+		local single = mock.folder("puppetart", mouse, "Model")
+		mock.advance(0.3)
+		check("tek model dokunulmadı", single.Parent == mouse)
+		local spam = {}
+		for i = 1, 3 do spam[i] = mock.folder("puppetart", mouse, "Model") mock.advance(0.1) end
+		check("2 sn'de 3+ model: hepsi silindi", single.Parent == nil and spam[3].Parent == nil)
+		local staff = mock.folder("airbendstaff", enemy.Character, "Model")
+		mock.advance(0.3)
+		check("işaretliyken karakterdeki staff da silindi", staff.Parent == nil)
+		local mine = mock.folder("puppetart", mock.folder("Memouse", pp), "Model")
+		for i = 1, 3 do mock.folder("puppetart", mine.Parent, "Model") end
+		mock.advance(0.3)
+		check("kendi modellerime dokunmuyor", mine.Parent ~= nil)
+		mock.advance(4)
+		local later = mock.folder("puppetart", mouse, "Model")
+		mock.advance(0.3)
+		check("3 sn sonra (spam bitince) yeni tek model kalıyor", later.Parent == mouse)
+		W:SetFlag("sh_antilag", false)
+		mouse:Destroy() mine.Parent:Destroy()
+	end)
+
+	test("Kunai TP: tuşla kendi işaretine çekiyor, squad'a otomatik", function()
+		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
+		local function mark(ownerPlayer)
+			local w = mock.folder("weewoo", pp, "Model")
+			local o = mock.value("ObjectValue", "owner", ownerPlayer, w)
+			local holder = mock.folder("clickpart", w)
+			local part = mock.part("CLICKPART", V3(500, 10, 500), holder)
+			mock.folder("ClickDetector", part, "ClickDetector")
+			return w, part
+		end
+		local clicked0 = mock.clicked or 0
+		local key = L.find("Pull key", "Keybind")
+		local own = mark(me)
+		rawget(key, "cfg").Pressed()
+		mock.advance(0.3)
+		check("kendi işaretine tıkladı", (mock.clicked or 0) == clicked0 + 1)
+		own:Destroy()
+		-- squad: Enemy is in my party
+		local vc = mock.folder("VC", workspace)
+		local parties = mock.folder("currentparties", vc)
+		local party = mock.folder("party1", parties)
+		mock.value("ObjectValue", "p1", me, party)
+		mock.value("ObjectValue", "p2", enemy, party)
+		W:SetFlag("mv_kunaiauto", true)
+		local _, part = mark(enemy)
+		mock.advance(0.3)
+		local root = me.Character.HumanoidRootPart
+		check("squad işareti: oraya ışınlandı", (root.Position - part.Position).Magnitude < 5, tostring(root.Position))
+		check("ve tıkladı", (mock.clicked or 0) == clicked0 + 2)
+		W:SetFlag("mv_kunaiauto", false)
+		local _, farPart = mark(far)
+		mock.advance(0.3)
+		check("squad dışı: bir şey yok", (mock.clicked or 0) == clicked0 + 2)
+		for _, c in ipairs(pp:GetChildren()) do if c.Name == "weewoo" then c:Destroy() end end
+		vc:Destroy()
+	end)
+
+	test("FPS cap: setfpscap ile, Default 60'a döndürüyor", function()
+		local set = {}
+		setfpscap = function(n) set[#set + 1] = n end
+		W:SetFlag("fx_fpscap", "144")
+		W:SetFlag("fx_fpscap", "Unlimited")
+		W:SetFlag("fx_fpscap", "Default")
+		check("144, 0, 60", table.concat(set, ",") == "144,0,60", table.concat(set, ","))
+		setfpscap = nil
+	end)
+
 	test("Chams Highlight ile, can Humanoid'den, mode bar üstte", function()
 		local char = enemy.Character
 		char.Humanoid.Health = 40
