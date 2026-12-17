@@ -209,8 +209,8 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles", "FOV", "Unlock zoom" },
-			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate",
+				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
+			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "FPS cap", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
@@ -674,6 +674,35 @@ if SCENARIO == "map" then
 		W:SetFlag("fx_fpscap", "Default")
 		check("144, 0, 60", table.concat(set, ",") == "144,0,60", table.concat(set, ","))
 		setfpscap = nil
+	end)
+
+	test("Spectate: izlenen oyuncunun HP / STM / bloodline satırları", function()
+		local hp, stm, kg = L.find("Health", "Info", "Player"), L.find("STM", "Info", "Player"), L.find("Bloodline", "Info", "Player")
+		check("satırlar var", hp and stm and kg)
+		mock.advance(0.3)
+		check("kimse izlenmezken gizli", hp and hp.Visible == false and kg.Visible == false)
+		local char = enemy.Character
+		char.Humanoid.Health = 100
+		local combat = char:FindFirstChild("combat") or mock.folder("combat", char)
+		local s2 = combat:FindFirstChild("stamina2") or mock.value("IntConstrainedValue", "stamina2", 300, combat)
+		s2.MaxValue, s2.Value = 500, 300
+		local st = enemy:FindFirstChild("statz") or mock.folder("statz", enemy)
+		local main = st:FindFirstChild("main") or mock.folder("main", st)
+		local k1 = main:FindFirstChild("kg1") or mock.value("StringValue", "kg1", "", main)
+		k1.Value = "testkg"
+		local list = L.find("Player", "PlayerList", "Player")
+		list.GetPlayers = function() return { enemy } end
+		L.find("Spectate", "Button", "Player"):Press()
+		mock.advance(0.3)
+		check("izlerken görünüyor", hp.Visible == true and stm.Visible == true)
+		check("HP Humanoid'den", hp.Value == "100 / 100", tostring(hp.Value))
+		check("STM stamina2'den", stm.Value == "300 / 500", tostring(stm.Value))
+		check("bloodline kg1'den", kg.Value == "testkg", tostring(kg.Value))
+		L.find("Stop", "Button", "Player"):Press()
+		mock.advance(0.3)
+		check("Stop sonrası gizli", hp.Visible == false)
+		list.GetPlayers = nil
+		k1.Value = ""
 	end)
 
 	test("Chams Highlight ile, can Humanoid'den, mode bar üstte", function()
