@@ -2051,7 +2051,7 @@ if SCENARIO == "map" then
 		end
 		local function line(row) return row and table.concat({ tostring(row[1]), tostring(row[2]), tostring(row[3]), tostring(row[4]), tostring(row[5]), tostring(row.Dot) }, "|") end
 		check("sadece sub ability; çıkmış olan, sonra yaklaşanlar; geçenler ve açık olan yok", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
-		check("çıkmış olan: gerçek isim, yer, saatler, yeşil", line(timed.Items[1]) == "Fire Bending|Training Field|02:20|02:45|1/5|success", line(timed.Items[1]))
+		check("çıkmış olan: gerçek isim, yer, saatler, yeşil", line(timed.Items[1]) == "Fire Bending|Training Field|02:20|02:45|1/5|live", line(timed.Items[1]))
 		check("5 dk içinde çıkacak: turuncu, despawn saat başı", line(timed.Items[2]) == "Water Bending|Forest of Embers|02:45|03:00|1/10|warning", line(timed.Items[2]))
 		check("uzaktaki: gri", line(timed.Items[3]) == "boxing|Ember|06:00|06:25|1/8|muted", line(timed.Items[3]))
 		check("Passed: tekrar çıkmasına en az kalan üstte; gizli Kendo Arts hareketi de var", codesOf(passed) == "airbending,ironfist,swordair", codesOf(passed))
@@ -2120,7 +2120,7 @@ if SCENARIO == "map" then
 		-- despawn: 25 min, or the next full hour if that comes first (02:45 -> gone at 03:00)
 		clock.Value = "02:55:00"
 		mock.advance(6)
-		check("02:45'te çıkan 02:55'te yeşil", rowOf(timed, "waterbending") and rowOf(timed, "waterbending").Dot == "success")
+		check("02:45'te çıkan 02:55'te yeşil", rowOf(timed, "waterbending") and rowOf(timed, "waterbending").Dot == "live")
 		clock.Value = "03:01:00"
 		mock.advance(6)
 		check("saat başı geçince Passed'a düştü", rowOf(timed, "waterbending") == nil and rowOf(passed, "waterbending") ~= nil, codesOf(passed))
@@ -2279,7 +2279,7 @@ if SCENARIO == "map" then
 		W:SetFlag("rank_on", true)
 		mock.advance(1)
 		check("Progression: Auto rank açıkken seviye başlıkta, nokta yeşil", head("Progression").Value == "Lv " .. tostring(statz.lvl.lvl.Value) .. " / 1000"
-			and rawget(head("Progression").card, "Dot") == "success", tostring(head("Progression").Value))
+			and rawget(head("Progression").card, "Dot") == "live", tostring(head("Progression").Value))
 		W:SetFlag("rank_on", false)
 		mock.advance(1)
 		check("Progression: kapanınca boş, nokta normal", head("Progression").Value == "" and rawget(head("Progression").card, "Dot") == nil,
