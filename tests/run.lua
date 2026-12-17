@@ -209,7 +209,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Lightning modes FPS fix", "Lighter lightning bolts", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Lightning bolt fix", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -596,7 +596,7 @@ if SCENARIO == "map" then
 		module:Destroy()
 	end)
 
-	test("Lightning mode FPS fix: make() hafif sürümle değişiyor, kapanınca geri", function()
+	test("Lightning bolt fix: Shock Cloak make() hafif, bolt güncellemesi 15, kapanınca geri", function()
 		local ps = me:FindFirstChild("PlayerScripts") or mock.folder("PlayerScripts", me)
 		local effects = ps:FindFirstChild("EFFECTS") or mock.folder("EFFECTS", ps)
 		local module = mock.folder("lightningmode", effects, "ModuleScript")
@@ -614,6 +614,7 @@ if SCENARIO == "map" then
 		end
 		W:SetFlag("fx_lightningfix", true)
 		check("make değişti", modeTable.make ~= original)
+		check("bolt güncellemesi 15", bolts.UpdateRate == 15)
 		local char = me.Character
 		local mode = mock.value("StringValue", "currentmode", "lightningmode", char)
 		modeTable.make(char, mode)
@@ -630,10 +631,7 @@ if SCENARIO == "map" then
 		check("mod bitince duruyor", #made == n)
 		W:SetFlag("fx_lightningfix", false)
 		check("kapanınca oyunun make'i geri", modeTable.make == original)
-		W:SetFlag("fx_boltrate", true)
-		check("Lighter lightning bolts: UpdateRate 15", bolts.UpdateRate == 15)
-		W:SetFlag("fx_boltrate", false)
-		check("kapanınca 30", bolts.UpdateRate == 30)
+		check("kapanınca bolt güncellemesi 30", bolts.UpdateRate == 30)
 		getgc, getfenv = oldGc, oldEnv
 		module:Destroy() boltModule:Destroy() mode:Destroy()
 	end)
