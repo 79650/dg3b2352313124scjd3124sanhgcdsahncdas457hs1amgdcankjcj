@@ -1710,6 +1710,50 @@ test("Sayfa sekmeleri: ortada, altı çizili", function()
 	W8:Destroy()
 end)
 
+-- Settings › Info: the numbers at a glance over both columns, a strip only for modules that were on, the others on
+-- one "Off:" line, the executor's checks in two columns
+test("Settings › Info: özet kutuları, açık modüller, kapalılar tek satırda", function()
+	local W9 = Lib:CreateWindow({ Title = "T9", Folder = "QustahLibTest9" })
+	W9:SetModule("ESP", "On")
+	W9:SetModule("Aim", "Off")
+	W9:SetModule("Farm", "Off")
+	local settings = W9:SettingsTab({ Compact = true })
+	mock.advance(0.5)
+	local info
+	for _, page in ipairs(settings.Pages) do if page.Name == "Info" then info = page end end
+	local frame = info and info.frame
+	local function labelled(text) return frame and find(frame, function(d) return d.ClassName == "TextLabel" and d.Text == text end) end
+	check("özet: 4 kutu", labelled("RUNNING FOR") and labelled("LUA MEMORY") and labelled("MODULES ON") and labelled("ERRORS"))
+	local modulesOn = frame and find(frame, function(d) return d.Name == "Modules on" end)
+	check("Modules on: 1 / 3", modulesOn and modulesOn.Value.Text == "1 / 3", modulesOn and modulesOn.Value.Text)
+	local bars = frame and find(frame, function(d) return d.Name == "StatusBars" end)
+	check("şerit sadece açık olan için", bars and bars.ESP.Visible and not bars.Aim.Visible and not bars.Farm.Visible)
+	check("kapalılar tek satırda", labelled("Off: Aim · Farm") ~= nil)
+	W9:SetModule("Aim", "On")
+	mock.advance(0.1)
+	check("açılınca şeridi çıkıyor, Off satırından düşüyor", bars and bars.Aim.Visible and labelled("Off: Farm") ~= nil)
+	W9:SetModule("Aim", "Off")
+	mock.advance(0.1)
+	check("bir kez açılan kapanınca şeridi kalıyor (geçmişi var)", bars and bars.Aim.Visible)
+	local checklist = frame and find(frame, function(d) return d.Name == "Checklist" end)
+	check("executor iki sütun", checklist and checklist:FindFirstChildOfClass("UIGridLayout") ~= nil)
+	local function shown(object)
+		while object and object ~= frame do
+			if object.Visible == false then return false end
+			object = object.Parent
+		end
+		return object ~= nil
+	end
+	local counters = labelled("Counters")
+	check("This session kartı yok, sayaç yokken Counters gizli", labelled("This session") == nil and counters ~= nil and not shown(counters))
+	settings:Select()
+	info:Select()
+	W9:Count("Kills", 3)
+	mock.advance(1.2)
+	check("sayaç gelince Counters görünüyor", shown(counters) and labelled("Kills") ~= nil)
+	W9:Destroy()
+end)
+
 -- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
 test("UI scale %5 adımlarla", function()
 	W:SetUIScale(0.87)
