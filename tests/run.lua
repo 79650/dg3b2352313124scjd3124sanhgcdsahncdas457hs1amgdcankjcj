@@ -209,7 +209,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Lightning mode FPS fix", "Lighter lightning bolts", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Lightning modes FPS fix", "Lighter lightning bolts", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -636,6 +636,69 @@ if SCENARIO == "map" then
 		check("kapanınca 30", bolts.UpdateRate == 30)
 		getgc, getfenv = oldGc, oldEnv
 		module:Destroy() boltModule:Destroy() mode:Destroy()
+	end)
+
+	test("Thor modları: 0.6 sn'de bir 3 parçalı bolt", function()
+		local ps = me:FindFirstChild("PlayerScripts") or mock.folder("PlayerScripts", me)
+		local effects = ps:FindFirstChild("EFFECTS") or mock.folder("EFFECTS", ps)
+		local module = mock.folder("thormodelightning", effects, "ModuleScript")
+		mock.part("Cylinder", V3(0, 0, 0), module)
+		local folder = workspace:FindFirstChild("ClientEffects") or mock.folder("ClientEffects", workspace)
+		local original = function() end
+		local thor = { make = original }
+		local oldGc, oldEnv = getgc, getfenv
+		getgc = function() return { thor } end
+		getfenv = function(fn) return fn == original and { script = module } or {} end
+		W:SetFlag("fx_lightningfix", true)
+		check("thor make değişti", thor.make ~= original)
+		local char = me.Character
+		local combat = char:FindFirstChild("combat") or mock.folder("combat", char)
+		local kg = combat:FindFirstChild("KG") or mock.folder("KG", combat)
+		local current = kg:FindFirstChild("currentkg") or mock.value("StringValue", "currentkg", "", kg)
+		current.Value = "thor"
+		local pieces = 0
+		local link = folder.ChildAdded:Connect(function(c) if c.Name == "Cylinder" then pieces = pieces + 1 end end)
+		thor.make(char)
+		mock.advance(1.3)
+		check("2 bolt x 3 parça", pieces == 6, pieces)
+		current.Value = ""
+		mock.advance(1)
+		link:Disconnect()
+		W:SetFlag("fx_lightningfix", false)
+		check("kapanınca geri", thor.make == original)
+		getgc, getfenv = oldGc, oldEnv
+		module:Destroy()
+	end)
+
+	test("Clone FPS fix: PClone gizleniyor, kapanınca geri", function()
+		local folder = workspace:FindFirstChild("ClientEffects") or mock.folder("ClientEffects", workspace)
+		W:SetFlag("fx_satorifix", true)
+		local clone = mock.folder("PClone", folder, "Model")
+		check("PClone oyundan çıktı", clone.Parent == nil)
+		W:SetFlag("fx_satorifix", false)
+		check("kapanınca yerine döndü", clone.Parent == folder)
+		clone:Destroy()
+	end)
+
+	test("Hide effect parts: parça, partikül, ışık; yakındakiler kalabiliyor", function()
+		local folder = workspace:FindFirstChild("ClientEffects") or mock.folder("ClientEffects", workspace)
+		W:SetFlag("fx_hideeffects", true)
+		local far = mock.part("Part", V3(500, 0, 500), folder)
+		local emitter = mock.newInstance("ParticleEmitter", far)
+		local light = mock.newInstance("SpotLight", far)
+		check("parça görünmez", far.LocalTransparencyModifier == 1)
+		check("partikül şeffaf", emitter.Transparency ~= 0)
+		check("ışık kapalı", light.Enabled == false)
+		W:SetFlag("fx_hidenear", true)
+		local root = me.Character.HumanoidRootPart
+		local near = mock.part("Part", root.Position + V3(3, 0, 0), folder)
+		local farAgain = mock.part("Part", V3(600, 0, 600), folder)
+		check("yakındaki görünüyor", near.LocalTransparencyModifier == 0)
+		check("uzaktaki gizli", farAgain.LocalTransparencyModifier == 1)
+		W:SetFlag("fx_hidenear", false)
+		W:SetFlag("fx_hideeffects", false)
+		check("kapanınca geri", far.LocalTransparencyModifier == 0 and light.Enabled == true and emitter.Transparency == 0)
+		far:Destroy() near:Destroy() farAgain:Destroy()
 	end)
 
 	test("TP Mark: sol tıkla FOV'daki işarete, Outside FOV'da menzildeki en yakına", function()

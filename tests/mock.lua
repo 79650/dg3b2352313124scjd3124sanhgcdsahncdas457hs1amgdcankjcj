@@ -403,6 +403,7 @@ local ISA = {
 	PVInstance = { Model = true, Part = true, MeshPart = true },
 	LuaSourceContainer = { LocalScript = true, ModuleScript = true, Script = true },
 	Model = { Model = true, Workspace = true },
+	Light = { PointLight = true, SpotLight = true, SurfaceLight = true },
 }
 
 local function rawprops(o) return rawget(o, "__p") end
@@ -625,7 +626,7 @@ for class in pairs(ISA.BasePart) do
 	GETTERS[class] = partGetters()
 	SETTERS[class] = partSetters()
 	DEFAULTS[class] = { CFrame = function() return cf(0, 0, 0) end, Size = function() return v3(2, 1, 2) end, Anchored = false, CanCollide = true,
-		Transparency = 0, AssemblyLinearVelocity = function() return v3(0, 0, 0) end, Velocity = function() return v3(0, 0, 0) end, Color = function() return Color3.new(0.64, 0.64, 0.64) end }
+		Transparency = 0, LocalTransparencyModifier = 0, AssemblyLinearVelocity = function() return v3(0, 0, 0) end, Velocity = function() return v3(0, 0, 0) end, Color = function() return Color3.new(0.64, 0.64, 0.64) end }
 end
 for class in pairs(ISA.ValueBase) do DEFAULTS[class] = { Value = (class == "StringValue" and "") or (class == "BoolValue" and false) or (class == "ObjectValue" and nil) or 0 } end
 local GUI = { Visible = true, BackgroundTransparency = 0, ZIndex = 1, LayoutOrder = 0, Size = function() return UDim2.new(0, 0, 0, 0) end,
@@ -674,6 +675,8 @@ do
 	scroll.ScrollingEnabled = true
 	DEFAULTS.ScrollingFrame = scroll
 end
+DEFAULTS.ParticleEmitter = { Enabled = true, Transparency = 0 }
+for _, class in ipairs({ "PointLight", "SpotLight", "SurfaceLight", "Beam", "Trail" }) do DEFAULTS[class] = { Enabled = true } end
 DEFAULTS.UIStroke = { Enabled = true, Thickness = 1, Transparency = 0, Color = function() return Color3.new(0, 0, 0) end }
 DEFAULTS.Highlight = { Enabled = true, FillTransparency = 0.5, OutlineTransparency = 0, FillColor = function() return Color3.new(1, 0, 0) end, OutlineColor = function() return Color3.new(1, 1, 1) end }
 DEFAULTS.Humanoid = { Health = 100, MaxHealth = 100, WalkSpeed = 16, JumpPower = 50, UseJumpPower = false, AutoRotate = true,
