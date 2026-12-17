@@ -1671,6 +1671,31 @@ test("Yumuşak kenar çizgisi: pencere ve dock resimle", function()
 	getcustomasset = oldAsset
 end)
 
+-- the page row over the cards (PageTabs = "Row", or a header tab's pages): a segment box in the middle, the open page
+-- filled; in the title row (PageTabs = "Header") the names stay underlined
+test("Sayfa sekmeleri: ortada segment kutusu", function()
+	local W7 = Lib:CreateWindow({ Title = "T7", Folder = "QustahLibTest7", DockSide = "Right", PageTabs = "Row" })
+	local tab = W7:Tab({ Title = "Pages", Icon = "eye" })
+	local one, two = tab:Page("Interface"), tab:Page("Profiles")
+	tab:Page("Keys")
+	tab:Select()
+	mock.advance(0.2)
+	local box = tab.strip:FindFirstChild("Segment")
+	check("segment kutusu var ve görünüyor", box ~= nil and box.Visible)
+	check("butonlar kutunun içinde", one.button.Parent == box and two.button.Parent == box)
+	check("ortada: sol kenarı yarı genişlik kadar solda", box and box.Position.X.Scale == 0.5 and box.Position.X.Offset == -math.floor(box.Size.X.Offset / 2), box and tostring(box.Position))
+	check("açık sayfa dolu, diğeri boş", one.button.BackgroundTransparency == 0 and two.button.BackgroundTransparency == 1)
+	check("alt çizgi yok", one.underline.Visible == false)
+	two:Select()
+	check("seçim değişince dolgu geçiyor", one.button.BackgroundTransparency == 1 and two.button.BackgroundTransparency == 0)
+	W7:SetPageTabs("Header")
+	mock.advance(0.2)
+	if W7.pagesInHeader then
+		check("başlık satırında: kutu gizli, altı çizili", box.Visible == false and two.underline.Visible and two.button.BackgroundTransparency == 1 and two.button.Parent == tab.strip)
+	end
+	W7:Destroy()
+end)
+
 -- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
 test("UI scale %5 adımlarla", function()
 	W:SetUIScale(0.87)
