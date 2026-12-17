@@ -1666,8 +1666,48 @@ test("Yumuşak kenar çizgisi: pencere ve dock resimle", function()
 	W5:SetDockSide("Right")
 	mock.advance(0.1)
 	check("tekrar Right: resimle", W5.dockShape.active == true)
+	-- floating frames over the game: toasts, pills, the tooltip (its UIPadding is grown back over)
+	local note = Lib:Notify({ Title = "Hi", Content = "x", Duration = 5 })
+	mock.advance(0.1)
+	local toast
+	for _, d in ipairs(game:GetService("CoreGui"):GetDescendants()) do
+		if d.Name == "Toast" and d:FindFirstChild("SmoothEdge") then toast = d end
+	end
+	check("bildirim: kenar resimle (8 px)", toast ~= nil and toast.SmoothEdge.Visible and toast.SmoothEdge.Image:find("ring%-8%-") ~= nil, toast and toast.SmoothEdge.Image)
+	note:Close()
+	local pill = Lib:Toast({ Text = "saved" })
+	mock.advance(0.1)
+	local pillFrame
+	for _, d in ipairs(game:GetService("CoreGui"):GetDescendants()) do
+		if d.Name == "SmoothEdge" and d.Parent and d.Parent.Size.Y.Offset == 30 and d.Parent:FindFirstChild("Row") then pillFrame = d.Parent end
+	end
+	check("kapsül: yarı yükseklikle sınırlı (15 px)", pillFrame ~= nil and pillFrame.SmoothEdge.Image:find("ring%-15%-") ~= nil, pillFrame and pillFrame.SmoothEdge.Image)
+	W5:SetCorners("Round")
+	check("kapsül Round: yine 15 (16 sığmaz)", pillFrame ~= nil and pillFrame.SmoothEdge.Image:find("ring%-15%-") ~= nil, pillFrame and pillFrame.SmoothEdge.Image)
+	W5:SetCorners("Normal")
+	pill:Close()
+	local tip = W5.gui:FindFirstChild("Tooltip")
+	local tipEdge = tip and tip:FindFirstChild("SmoothEdge")
+	check("tooltip: kenar resmi padding kadar dışarı taşıyor", tipEdge ~= nil and tipEdge.Position.X.Offset == -8 and tipEdge.Size.X.Offset == 16, tipEdge and tostring(tipEdge.Size))
 	W5:Destroy()
 	getcustomasset = oldAsset
+end)
+
+-- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
+test("UI scale %5 adımlarla", function()
+	W:SetUIScale(0.87)
+	check("0.87 → 0.85", math.abs(W:GetUIScale() - 0.85) < 1e-6, W:GetUIScale())
+	check("pencerenin ölçeği de 0.85", math.abs(W.scale.Scale - 0.85) < 1e-6, W.scale.Scale)
+	local camera = workspace.CurrentCamera
+	local old = camera.ViewportSize
+	camera.ViewportSize = Vector2.new(437, 333)
+	W:SetUIScale(1)
+	mock.advance(0.1)
+	local s = W.scale.Scale
+	check("ekrana sığdırılan ölçek de %5 adımında", math.abs(s * 20 - math.floor(s * 20 + 0.5)) < 1e-6 and s < 1, s)
+	camera.ViewportSize = old
+	W:SetUIScale(1)
+	mock.advance(0.1)
 end)
 
 test("Spacer: istenen boşluk (kartın aralığı düşülmüş)", function()
