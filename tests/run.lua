@@ -210,7 +210,7 @@ if SCENARIO == "map" then
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
 				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
-			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "FPS cap", "STM",
+			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
@@ -668,6 +668,39 @@ if SCENARIO == "map" then
 		check("Stop sonrası gizli", hp.Visible == false)
 		list.GetPlayers = nil
 		k1.Value = ""
+	end)
+
+	test("FPS: arka planda 15, odakta seçili cap; 3D render kapatma", function()
+		local set = {}
+		setfpscap = function(n) set[#set + 1] = n end
+		W:SetFlag("fx_fpscap", "165")
+		W:SetFlag("fx_bgfps", true)
+		mock.UIS.WindowFocusReleased:Fire()
+		check("odak gidince 15", set[#set] == 15, tostring(set[#set]))
+		mock.UIS.WindowFocused:Fire()
+		check("odak gelince 165", set[#set] == 165, tostring(set[#set]))
+		W:SetFlag("fx_bgfps", false)
+		W:SetFlag("fx_fpscap", "Default")
+		mock.UIS.WindowFocusReleased:Fire()
+		check("kapalıyken dokunmuyor (60)", set[#set] == 60, tostring(set[#set]))
+		mock.UIS.WindowFocused:Fire()
+		setfpscap = nil
+		W:SetFlag("fx_no3d", true)
+		check("3D render kapandı", mock.render3d == false)
+		W:SetFlag("fx_no3d", false)
+		check("3D render açıldı", mock.render3d == true)
+	end)
+
+	test("Max zoom: Unlock zoom açıkken slider değeri", function()
+		local me = mock.PS.LocalPlayer
+		W:SetFlag("p_zoommax", 500)
+		W:SetFlag("p_zoom", true)
+		mock.advance(0.1)
+		check("zoom 500", me.CameraMaxZoomDistance == 500, tostring(me.CameraMaxZoomDistance))
+		W:SetFlag("p_zoom", false)
+		mock.advance(0.1)
+		check("kapanınca eski değer", me.CameraMaxZoomDistance == 128, tostring(me.CameraMaxZoomDistance))
+		W:SetFlag("p_zoommax", 10000)
 	end)
 
 	test("Chams Highlight ile, can Humanoid'den, mode bar üstte", function()
