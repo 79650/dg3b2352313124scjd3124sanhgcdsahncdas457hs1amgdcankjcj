@@ -1671,27 +1671,29 @@ test("Yumuşak kenar çizgisi: pencere ve dock resimle", function()
 	getcustomasset = oldAsset
 end)
 
--- the page row over the cards (PageTabs = "Row", or a header tab's pages): a segment box in the middle, the open page
--- filled; in the title row (PageTabs = "Header") the names stay underlined
-test("Sayfa sekmeleri: ortada segment kutusu", function()
+-- the page row over the cards (PageTabs = "Row", or a header tab's pages): the names in the middle, the open one
+-- underlined like the header tabs; in the title row (PageTabs = "Header") the same look from the left
+test("Sayfa sekmeleri: ortada, altı çizili", function()
 	local W7 = Lib:CreateWindow({ Title = "T7", Folder = "QustahLibTest7", DockSide = "Right", PageTabs = "Row" })
 	local tab = W7:Tab({ Title = "Pages", Icon = "eye" })
 	local one, two = tab:Page("Interface"), tab:Page("Profiles")
-	tab:Page("Keys")
+	local three = tab:Page("Keys")
 	tab:Select()
 	mock.advance(0.2)
-	local box = tab.strip:FindFirstChild("Segment")
-	check("segment kutusu var ve görünüyor", box ~= nil and box.Visible)
-	check("butonlar kutunun içinde", one.button.Parent == box and two.button.Parent == box)
-	check("ortada: sol kenarı yarı genişlik kadar solda", box and box.Position.X.Scale == 0.5 and box.Position.X.Offset == -math.floor(box.Size.X.Offset / 2), box and tostring(box.Position))
-	check("açık sayfa dolu, diğeri boş", one.button.BackgroundTransparency == 0 and two.button.BackgroundTransparency == 1)
-	check("alt çizgi yok", one.underline.Visible == false)
+	check("kutu yok", tab.strip:FindFirstChild("Segment") == nil)
+	check("butonlar şeritte, ortaya göre yerleşik", one.button.Parent == tab.strip and one.button.Position.X.Scale == 0.5)
+	local left = one.button.Position.X.Offset
+	local right = three.button.Position.X.Offset + three.button.Size.X.Offset
+	check("ortada: sol ve sağ uç eşit (en fazla 1 px fark)", math.abs(left + right) <= 1, ("%d .. %d"):format(left, right))
+	check("tam piksel", left == math.floor(left) and one.button.Size.X.Offset == math.floor(one.button.Size.X.Offset))
+	check("yan yana sıra", two.button.Position.X.Offset == left + one.button.Size.X.Offset)
+	check("açık sayfanın altı çizili, diğerinin değil", one.underline.Visible and not two.underline.Visible)
 	two:Select()
-	check("seçim değişince dolgu geçiyor", one.button.BackgroundTransparency == 1 and two.button.BackgroundTransparency == 0)
+	check("seçim değişince çizgi geçiyor", two.underline.Visible and not one.underline.Visible)
 	W7:SetPageTabs("Header")
 	mock.advance(0.2)
 	if W7.pagesInHeader then
-		check("başlık satırında: kutu gizli, altı çizili", box.Visible == false and two.underline.Visible and two.button.BackgroundTransparency == 1 and two.button.Parent == tab.strip)
+		check("başlık satırında: soldan, yine altı çizili", two.button.Position.X.Scale == 0 and two.underline.Visible)
 	end
 	W7:Destroy()
 	-- from the sidebar (pages listed there) to a dock: the row comes back and the cards move down for it at once
