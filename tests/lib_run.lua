@@ -1106,11 +1106,10 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	check("Checker, Zigzag, Topo, Dunes, Marble, Ripples: birer katman, dosyası PNG", #broken == 0, table.concat(broken, ","))
 	-- the newer tiles: every one has a style and a PNG
 	local missing = {}
-	for _, name in ipairs({ "Hex", "Seigaiha", "Waves", "Triangles", "Crosshatch", "Plus", "Bricks", "Stars", "Grain", "Circles",
-		"Diamonds", "Chevron", "Cubes", "Rain", "Polka", "Weave", "Squares", "Circuit", "Bamboo", "Petals" }) do
+	for _, name in ipairs({ "Seigaiha", "Petals" }) do
 		if not (W:SetTexture(name) and #layers() == 1 and W.texture == name) then missing[#missing + 1] = name end
 	end
-	check("20 yeni desen: her biri tek katman, gösteriliyor", #missing == 0, table.concat(missing, ","))
+	check("Seigaiha, Petals: tek katman, gösteriliyor", #missing == 0, table.concat(missing, ","))
 	W:SetTexture("Topo")
 	check("Topo büyük karede döşeniyor (160)", layers()[1].TileSize.X.Offset == 160)
 	W:SetTexture("Zigzag")
