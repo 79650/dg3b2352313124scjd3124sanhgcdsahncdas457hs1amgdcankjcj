@@ -95,12 +95,13 @@ local function within(root, text) -- a label inside root with this text
 	end
 end
 
--- puppet jump: puppet race, in the air, hit by someone ("attacked": the game refuses its own jump then)
+-- puppet jump (the hub's, plus Through stuns): puppet race, in the air, moving
 local statz = mock.folder("statz", me)
 local race = mock.value("StringValue", "race", "puppet", statz)
 hum.FloorMaterial = Enum.Material.Air
 hum.PlatformStand = false
-local attacked = mock.value("IntValue", "attacked", 0, combat)
+mock.folder("Animator", hum, "Animator")
+local attacked = mock.value("IntValue", "attacked", 0, combat) -- hit: the game makes no puppet jump of its own
 local pjLabel = guiHas("Through stuns")
 local pjCard = pjLabel
 while pjCard and not within(pjCard, "Enabled") do pjCard = pjCard.Parent end
@@ -113,36 +114,35 @@ local function clickRow(root, title)
 	return false
 end
 check("Puppet jump açıldı", pjCard and clickRow(pjCard, "Enabled"))
-mock.advance(0.1)
+mock.advance(0.5)
 local function jumpRequest()
 	mock.UIS.JumpRequest:Fire()
 	mock.advance(0.1)
 end
-local sentJump = #sent
 hum.MoveDirection = V3(0, 0, -1)
+root.AssemblyLinearVelocity = V3(0, 0, 0)
+local count = #sent
 jumpRequest()
 local vel = root.AssemblyLinearVelocity
-check("vurulmuşken de zıpladı (puppetboost)", sent[#sent] and sent[#sent][1] == "puppetboost", tostring(sent[#sent] and sent[#sent][1]))
-check("yürüdüğü yöne hız 120", math.abs(vel.Z + 120) < 1, tostring(vel))
-check("yukarı hız JumpPower x1.5", vel.Y >= 74, tostring(vel.Y))
--- the game answers a press itself (its dbljump marker): no second jump, but its jump gets the same push
-mock.advance(0.3)
-local count = #sent
-root.AssemblyLinearVelocity = V3(0, 0, 0)
-hum.MoveDirection = V3(1, 0, 0)
-mock.UIS.JumpRequest:Fire()
-mock.value("IntValue", "dbljump", 0, me.Character)
-mock.advance(0.1)
-check("oyun kendi zıpladıysa ikinci kez zıplamıyor", #sent == count, tostring(#sent - count))
-check("oyunun zıplamasına da aynı itiş", math.abs(root.AssemblyLinearVelocity.X - 120) < 1, tostring(root.AssemblyLinearVelocity))
--- landing starts the count over
-hum.FloorMaterial = Enum.Material.Plastic
-mock.advance(0.1)
-check("yere inince JumpPower geri geldi", hum.JumpPower == 50, tostring(hum.JumpPower))
+check("vurulmuşken ilk zıplamadan zıpladı (puppetboost)", #sent > count and sent[count + 1][1] == "puppetboost", tostring(sent[count + 1] and sent[count + 1][1]))
+check("hızı 200 (hub'daki gibi)", math.abs(Vector3.new(vel.X, 0, vel.Z).Magnitude - 200) < 1, tostring(vel))
+-- not hit: the first two air jumps stay the game's own (as in the hub)
+attacked:Destroy()
+mock.advance(0.5)
+count = #sent
+jumpRequest()
+check("vurulmamışken ilk iki zıplama oyunun", #sent == count, tostring(#sent - count))
+-- Through stuns off: hit again, nothing (as the hub)
+check("Through stuns kapandı", clickRow(pjCard, "Through stuns"))
+attacked = mock.value("IntValue", "attacked", 0, combat)
+mock.advance(0.5)
+count = #sent
+jumpRequest()
+check("Through stuns kapalı: vurulmuşken zıplamıyor", #sent == count, tostring(#sent - count))
 -- not puppet: nothing
-hum.FloorMaterial = Enum.Material.Air
+clickRow(pjCard, "Through stuns")
 race.Value = "celestial"
-mock.advance(0.3)
+mock.advance(0.5)
 count = #sent
 jumpRequest()
 check("puppet değilken zıplamıyor", #sent == count)

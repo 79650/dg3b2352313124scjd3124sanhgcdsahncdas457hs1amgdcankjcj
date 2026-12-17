@@ -387,7 +387,7 @@ local EVENTS = {
 	MouseButton2Click = true, InputBegan = true, InputEnded = true, InputChanged = true, FocusLost = true, Focused = true, Touched = true, TouchEnded = true,
 	OnClientEvent = true, Event = true, Died = true, HealthChanged = true, StateChanged = true, Completed = true, CharacterAdded = true, CharacterRemoving = true,
 	PlayerAdded = true, PlayerRemoving = true, RenderStepped = true, Heartbeat = true, Stepped = true, PreRender = true, PreSimulation = true, Idled = true, JumpRequest = true,
-	MouseClick = true, Chatted = true, OnTeleport = true, TeleportInitFailed = true, ViewportSizeChanged = true,
+	MouseClick = true, Chatted = true, AnimationPlayed = true, OnTeleport = true, TeleportInitFailed = true, ViewportSizeChanged = true,
 }
 local NILABLE = { Character = true, Team = true, PrimaryPart = true, Adornee = true, CameraSubject = true, Target = true, Value = true,
 	Image = true, Font = true, FontFace = true, Archivable = true, Locked = true }
@@ -694,6 +694,10 @@ METHODS.RemoteEvent = {
 	end,
 }
 METHODS.RemoteFunction = { InvokeServer = function(self, ...) M.remotes[#M.remotes + 1] = { name = rawprops(self).Name, args = pack(...), t = M.now } return nil end }
+METHODS.Animator = { LoadAnimation = function(_, animation)
+		return { Animation = animation, IsPlaying = false, Priority = nil, Play = function(t) t.IsPlaying = true end,
+			Stop = function(t) t.IsPlaying = false end, Destroy = function() end, AdjustSpeed = function() end }
+	end, GetPlayingAnimationTracks = function() return {} end }
 METHODS.BindableEvent = { Fire = function(self, ...) self.Event:Fire(...) end }
 METHODS.Model = {
 	GetPivot = function(self) local r = self:FindFirstChild("HumanoidRootPart") or self.PrimaryPart return r and r.CFrame or cf(0, 0, 0) end,
