@@ -1694,6 +1694,18 @@ test("Sayfa sekmeleri: ortada segment kutusu", function()
 		check("başlık satırında: kutu gizli, altı çizili", box.Visible == false and two.underline.Visible and two.button.BackgroundTransparency == 1 and two.button.Parent == tab.strip)
 	end
 	W7:Destroy()
+	-- from the sidebar (pages listed there) to a dock: the row comes back and the cards move down for it at once
+	local W8 = Lib:CreateWindow({ Title = "T8", Folder = "QustahLibTest8", DockSide = "Side", PageTabs = "Sidebar" })
+	local tab8 = W8:Tab({ Title = "Settings", Icon = "eye", Header = true })
+	tab8:Page("Interface")
+	tab8:Page("Profiles")
+	tab8:Select()
+	mock.advance(0.2)
+	check("sidebar'da: kartlar en üstte (satır yok)", W8.pages.Position.Y.Offset == 6, W8.pages.Position.Y.Offset)
+	W8:SetDockSide("Right")
+	mock.advance(0.1)
+	check("dock'a geçince ilk seferde: satır için yer açılıyor (header tab)", W8.pagesInHeader == false and W8.pages.Position.Y.Offset == 38, W8.pages.Position.Y.Offset)
+	W8:Destroy()
 end)
 
 -- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
