@@ -303,9 +303,9 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	local rows = tableFrame:FindFirstChild("Rows")
 	local function row(name) return rows:FindFirstChild("Profile_" .. name) end
 	-- (ClipsDescendants does not follow a UICorner: the head and the last row round their own outer corners)
-	local headFill = head:FindFirstChild("EdgeFill")
-	check("başlık şeridinin üst köşeleri yuvarlak, alt yarısı düz", head:FindFirstChildWhichIsA("UICorner") ~= nil and headFill and headFill.AnchorPoint.Y == 1
-		and headFill.BackgroundColor3 == head.BackgroundColor3)
+	local headCorner = head:FindFirstChildWhichIsA("UICorner")
+	check("başlık şeridinin sadece üst köşeleri yuvarlak, yama yok (tek renk)", headCorner ~= nil and head:FindFirstChild("EdgeFill") == nil
+		and headCorner.TopLeftRadius.Offset > 0 and headCorner.BottomLeftRadius.Offset == 0)
 	local function tags(r)
 		local out = {}
 		local t = r and find(r, function(d) return d.Name == "Tags" end)
@@ -352,9 +352,9 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	check("profil varken boş satır gizli", not emptyLine.Visible)
 	local last
 	for _, r in ipairs(rows:GetChildren()) do if r:IsA("GuiObject") and r.Name ~= "Empty" and (not last or r.LayoutOrder > last.LayoutOrder) then last = r end end
-	local lastFill = last and last:FindFirstChild("EdgeFill")
-	check("son satırın alt köşeleri yuvarlak, çizgisi yok", last and last:FindFirstChildWhichIsA("UICorner") ~= nil and lastFill and lastFill.AnchorPoint.Y == 0
-		and lastFill.BackgroundTransparency == last.BackgroundTransparency and not last:FindFirstChild("Line").Visible)
+	local lastCorner = last and last:FindFirstChildWhichIsA("UICorner")
+	check("son satırın sadece alt köşeleri yuvarlak, yama ve çizgi yok", lastCorner ~= nil and last:FindFirstChild("EdgeFill") == nil
+		and lastCorner.BottomLeftRadius.Offset > 0 and lastCorner.TopLeftRadius.Offset == 0 and not last:FindFirstChild("Line").Visible)
 
 	-- hovering "· N unsaved" lists the changes (saved -> now)
 	local toggleFlag, before
