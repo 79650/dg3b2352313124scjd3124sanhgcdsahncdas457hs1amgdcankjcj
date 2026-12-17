@@ -631,13 +631,13 @@ if SCENARIO == "map" then
 		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
 	end)
 
-	test("FPS cap: setfpscap ile, Default 60'a döndürüyor", function()
+	test("FPS cap: setfpscap ile, Default hiçbir şey yapmıyor", function()
 		local set = {}
 		setfpscap = function(n) set[#set + 1] = n end
 		W:SetFlag("fx_fpscap", "165")
 		W:SetFlag("fx_fpscap", "Unlimited")
 		W:SetFlag("fx_fpscap", "Default")
-		check("165, 0, 60", table.concat(set, ",") == "165,0,60", table.concat(set, ","))
+		check("165, 0; Default dokunmadı", table.concat(set, ",") == "165,0", table.concat(set, ","))
 		setfpscap = nil
 	end)
 
@@ -682,8 +682,13 @@ if SCENARIO == "map" then
 		W:SetFlag("fx_bgfps", false)
 		W:SetFlag("fx_fpscap", "Default")
 		mock.UIS.WindowFocusReleased:Fire()
-		check("kapalıyken dokunmuyor (60)", set[#set] == 60, tostring(set[#set]))
+		check("kapalıyken ve Default'ta dokunmuyor", set[#set] == 165, tostring(set[#set]))
 		mock.UIS.WindowFocused:Fire()
+		W:SetFlag("fx_bgfps", true)
+		mock.UIS.WindowFocusReleased:Fire()
+		mock.UIS.WindowFocused:Fire()
+		check("Default'ta arka plandan dönünce 60", set[#set] == 60, tostring(set[#set]))
+		W:SetFlag("fx_bgfps", false)
 		setfpscap = nil
 		W:SetFlag("fx_no3d", true)
 		check("3D render kapandı", mock.render3d == false)
