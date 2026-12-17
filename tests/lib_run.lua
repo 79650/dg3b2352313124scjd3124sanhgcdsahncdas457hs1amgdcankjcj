@@ -1885,10 +1885,12 @@ test("Kart sekmeleri: başlıkta ok işaretine değmiyor, durum yazısı sekmele
 	check("başlıkta, okun solunda 4 px boşlukla", holder ~= nil and holder.Position.X.Offset == -(22 + 4), holder and holder.Position.X.Offset)
 	card:HeaderText({ Text = "Off" })
 	local status = card.titleLabel.Parent:FindFirstChild("HeaderText")
-	local width = 0
-	for _, b in ipairs(holder:GetChildren()) do if b:IsA("TextButton") then width = width + b.Size.X.Offset + 4 end end
-	check("sekmeler başlıkta kaldı", holder.Parent == card.titleLabel.Parent)
-	check("durum yazısı sekmelerin 8 px solunda", status.Position.X.Offset == -(22 + 4 + (width - 4) + 8), status.Position.X.Offset)
+	-- (in the title row the names sit in one segment box: its width is what the status keeps clear of)
+	local box = holder:FindFirstChild("Segment")
+	local width = box and box.Size.X.Offset or 0
+	check("sekmeler başlıkta kaldı, tek kutuda", holder.Parent == card.titleLabel.Parent and box ~= nil and box.Visible)
+	check("seçilen dolu, diğeri boş", box and box.Auto.BackgroundTransparency == 0 and box.Tasks.BackgroundTransparency == 1)
+	check("durum yazısı kutunun 8 px solunda", status.Position.X.Offset == -(22 + 4 + width + 8), status.Position.X.Offset)
 	local plain = Page:Card({ Title = "TabsBody" })
 	plain:Tabs({ "A", "B", "C" }, { Header = false })
 	check("Header = false: kartın içinde, üç eşit parça", plain.body:FindFirstChild("Tabs") ~= nil and math.abs(plain.body.Tabs.A.Size.X.Scale - 1 / 3) < 1e-6)
