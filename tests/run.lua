@@ -1296,7 +1296,7 @@ if SCENARIO == "map" then
 	test("Boss sayaçları (hazır / toplam) ve yeşil sayaç yok", function()
 		check("yeşil sayaç kaldırıldı", L.find("Green quests on map", "Info") == nil)
 		local b = L.find("Bosses on map", "Progress")
-		check("boss sayacı slider gibi (Progress) ve x / y ready yazıyor", b and b.cfg.Format and (b.cfg.Format(b.Value, 1):match("^%d+ / %d+ ready$") or b.cfg.Format(b.Value, 1) == "none"), tostring(b and b.Value))
+		check("boss sayacı slider gibi (Progress) ve x / y ready yazıyor", b and b.cfg.Format and (b.cfg.Format(b.Value, 1):match("^%d+ / %d+ ready$") or b.cfg.Format(b.Value, 1) == "—"), tostring(b and b.Value))
 	end)
 
 	test("Player sekmesi: Player ve Movement aynı sekmede iki sayfa", function()

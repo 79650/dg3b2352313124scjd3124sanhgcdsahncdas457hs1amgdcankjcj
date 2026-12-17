@@ -41,7 +41,7 @@ visual() {
   if SNAP_DIR="$shots" LIB_SRC="$LIB_SRC" bash "$HERE/snap.sh" map >/dev/null 2>&1 && python3 "$HERE/ui_render.py" "$shots/map" --png >/dev/null 2>&1; then
     python3 "$HERE/visual.py" "$shots/map" | tail -8
     [ "${PIPESTATUS[0]}" -eq 0 ] || bad=1
-    python3 "$HERE/halfpixel.py" "$shots/map" --max "${HALFPIXEL_MAX:-136}" | tail -1 | sed 's/^/[halfpixel] /'
+    python3 "$HERE/halfpixel.py" "$shots/map" --max "${HALFPIXEL_MAX:-123}" | tail -1 | sed 's/^/[halfpixel] /'
     [ "${PIPESTATUS[0]}" -eq 0 ] || bad=1
   else
     echo "[visual] snapshot or render failed"; bad=1
