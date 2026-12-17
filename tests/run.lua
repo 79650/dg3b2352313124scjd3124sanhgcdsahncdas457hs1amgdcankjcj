@@ -35,6 +35,12 @@ if os.getenv("SNAP_DIR") then
 	mock.fallbackScale, mock.glyphDelay = 0.85, 1.5
 	-- files the lib writes and shows through getcustomasset (texture tiles...) are saved next to the snapshots
 	getcustomasset = function(path) return "rbxasset://custom/" .. path end
+	-- (a fixed Lua memory figure: the real one differs on every run and the renders are compared: tests/visual.py)
+	local realGarbage = collectgarbage
+	collectgarbage = function(what, ...)
+		if what == "count" then return 51200 end
+		return realGarbage(what, ...)
+	end
 	local f = assert(io.open(os.getenv("LIB53")))
 	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
 	-- SNAP_INVIEW=1: every panel counts as on screen (the mock has no real layout), so panels that update only

@@ -65,6 +65,17 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
   else
     echo "[minigames] skipped: QustahMinigames.lua not found (set MG_SRC)"
   fi
+  # every hub page rendered: compared with the references (tests/visual.py) and scanned for elements on a fraction of
+  # a pixel (tests/halfpixel.py; the known ones are counted, a new one fails)
+  SHOTS="$TMP/shots"
+  if SNAP_DIR="$SHOTS" LIB_SRC="$LIB_SRC" bash "$HERE/snap.sh" map >/dev/null 2>&1 && python3 "$HERE/ui_render.py" "$SHOTS/map" --png >/dev/null 2>&1; then
+    python3 "$HERE/visual.py" "$SHOTS/map" | tail -8 || status=1
+    [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+    python3 "$HERE/halfpixel.py" "$SHOTS/map" --max "${HALFPIXEL_MAX:-136}" | tail -1 | sed 's/^/[halfpixel] /'
+    [ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+  else
+    echo "[visual] snapshot or render failed"; status=1
+  fi
 else
   echo "[lib] skipped: qustah-ui-lib not found (set LIB_SRC)"
 fi
