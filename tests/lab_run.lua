@@ -125,13 +125,16 @@ local vel = root.AssemblyLinearVelocity
 check("vurulmuşken de zıpladı (puppetboost)", sent[#sent] and sent[#sent][1] == "puppetboost", tostring(sent[#sent] and sent[#sent][1]))
 check("yürüdüğü yöne hız 120", math.abs(vel.Z + 120) < 1, tostring(vel))
 check("yukarı hız JumpPower x1.5", vel.Y >= 74, tostring(vel.Y))
--- the game answers a press itself (its dbljump marker): this one stays out
+-- the game answers a press itself (its dbljump marker): no second jump, but its jump gets the same push
 mock.advance(0.3)
 local count = #sent
+root.AssemblyLinearVelocity = V3(0, 0, 0)
+hum.MoveDirection = V3(1, 0, 0)
 mock.UIS.JumpRequest:Fire()
 mock.value("IntValue", "dbljump", 0, me.Character)
 mock.advance(0.1)
 check("oyun kendi zıpladıysa ikinci kez zıplamıyor", #sent == count, tostring(#sent - count))
+check("oyunun zıplamasına da aynı itiş", math.abs(root.AssemblyLinearVelocity.X - 120) < 1, tostring(root.AssemblyLinearVelocity))
 -- landing starts the count over
 hum.FloorMaterial = Enum.Material.Plastic
 mock.advance(0.1)
