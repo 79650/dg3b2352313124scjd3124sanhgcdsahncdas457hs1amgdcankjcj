@@ -694,6 +694,14 @@ if SCENARIO == "map" then
 		mock.UIS.WindowFocused:Fire()
 		check("Default'ta arka plandan dönünce menüdeki 144", set[#set] == 144, tostring(set[#set]))
 		W:SetFlag("fx_bgfps", false)
+		-- Roblox drops to 60 on its own: Default puts the menu's value back within 2 s
+		UserSettings = function()
+			return { GetService = function() return { FramerateCap = 240 } end }
+		end
+		getfpscap = function() return 60 end
+		mock.advance(2.5)
+		check("Roblox 60'a düşünce menüdeki 240 geri", set[#set] == 240, tostring(set[#set]))
+		getfpscap = nil
 		UserSettings = savedUS
 		setfpscap = nil
 		W:SetFlag("fx_no3d", true)
