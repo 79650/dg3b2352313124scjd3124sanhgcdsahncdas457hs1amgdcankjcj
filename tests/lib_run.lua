@@ -1777,6 +1777,22 @@ test("Dashboard: tekrar yok, ID kartı ayrı", function()
 	W11:Destroy()
 end)
 
+-- ListItem rows: a line between them, none under the card's last shown element
+test("ListItem: son satırın altında çizgi yok", function()
+	local card = Page:Card({ Title = "Rows" })
+	local a = card:ListItem({ Title = "A", Toggle = true, Flag = "li_a" })
+	local b = card:ListItem({ Title = "B", Toggle = true, Flag = "li_b" })
+	mock.advance(0.1)
+	local rowA = card.body:FindFirstChild("A")
+	local rowB = card.body:FindFirstChild("B")
+	check("aradaki satırda çizgi var", rowA and rowA.Line.Visible)
+	check("son satırda çizgi yok", rowB and rowB.Line.Visible == false)
+	card:ListItem({ Title = "C", Toggle = true, Flag = "li_c" })
+	mock.advance(0.1)
+	check("altına satır eklenince çizgisi geliyor", rowB and rowB.Line.Visible)
+	local _ = a and b
+end)
+
 -- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
 test("UI scale %5 adımlarla", function()
 	W:SetUIScale(0.87)
