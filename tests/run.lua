@@ -669,10 +669,10 @@ if SCENARIO == "map" then
 	test("FPS cap: setfpscap ile, Default 60'a döndürüyor", function()
 		local set = {}
 		setfpscap = function(n) set[#set + 1] = n end
-		W:SetFlag("fx_fpscap", "144")
+		W:SetFlag("fx_fpscap", "165")
 		W:SetFlag("fx_fpscap", "Unlimited")
 		W:SetFlag("fx_fpscap", "Default")
-		check("144, 0, 60", table.concat(set, ",") == "144,0,60", table.concat(set, ","))
+		check("165, 0, 60", table.concat(set, ",") == "165,0,60", table.concat(set, ","))
 		setfpscap = nil
 	end)
 
