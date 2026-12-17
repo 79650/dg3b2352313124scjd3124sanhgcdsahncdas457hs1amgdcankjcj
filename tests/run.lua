@@ -233,7 +233,7 @@ if SCENARIO == "map" then
 			Visuals = { "Ally", "Box", "Corner size", "Chams style", "Enemy", "Tracer", "Skeleton", "Thickness", "Rainbow", "Team check", "Through walls", "Style", "Refresh rate", "Flash when full", "Use display name", "Health number", "Text size", "Look direction", "Head dot", "Weapon", "Behind wall", "Silent aim target", "Use team color", "Visibility color", "Fade with distance", "Performance mode" },
 			Farm = { "Claim daily missions", "Claim main missions", "Mode", "Height", "Distance", "Cancel stuck mission", "Melee distance", "Refresh lists", "Beasts Farm", "Specific Beast", "Random Beasts", "Bosses this session" },
 			Player = { "WalkSpeed", "JumpPower", "Infinite jump", "Hold to respawn", "Power", "Range", "Fly", "Fly speed", "Camera FOV",
-				"Override FOV", "Lock FOV while flying", "Gap", "Teleport to map", "Join private server", "Bed", "Seat 1" },
+				"Override FOV", "Lock FOV while flying", "Auto squad TP", "Kunai TP", "Gap", "Teleport to map", "Join private server", "Bed", "Seat 1" },
 		}
 		for tab, list in pairs(gone) do
 			local have = L.titles(tab)
@@ -629,41 +629,6 @@ if SCENARIO == "map" then
 		click()
 		check("Left click kapalı: bir şey yok", (mock.clicked or 0) == clicked0 + 2)
 		for _, c in ipairs(pp:GetChildren()) do c:Destroy() end
-	end)
-
-	test("Kunai TP: squad arkadaşının işaretine otomatik, çekme tuşu yok", function()
-		local pp = workspace:FindFirstChild("projectileparent") or mock.folder("projectileparent", workspace)
-		local function mark(ownerPlayer)
-			local w = mock.folder("weewoo", pp, "Model")
-			local o = mock.value("ObjectValue", "owner", ownerPlayer, w)
-			mock.folder("ftg", w, "Weld")                         -- (every mark has these, as in the game)
-			mock.part("ftg", V3(500, 10, 500), w, "MeshPart")
-			local holder = mock.folder("clickpart", w)
-			local part = mock.part("CLICKPART", V3(500, 10, 500), holder)
-			mock.folder("ClickDetector", part, "ClickDetector")
-			return w, part
-		end
-		local clicked0 = mock.clicked or 0
-		check("Pull key ve Squad marks kaldırıldı", L.find("Pull key", "Keybind") == nil and L.find("Squad marks", "Toggle") == nil)
-		clicked0 = clicked0 - 1 -- (the counts below were from after one pull)
-		-- squad: Enemy is in my party
-		local vc = mock.folder("VC", workspace)
-		local parties = mock.folder("currentparties", vc)
-		local party = mock.folder("party1", parties)
-		mock.value("ObjectValue", "p1", me, party)
-		mock.value("ObjectValue", "p2", enemy, party)
-		W:SetFlag("mv_kunaiauto", true)
-		local _, part = mark(enemy)
-		mock.advance(0.3)
-		local root = me.Character.HumanoidRootPart
-		check("squad işareti: oraya ışınlandı", (root.Position - part.Position).Magnitude < 5, tostring(root.Position))
-		check("ve tıkladı", (mock.clicked or 0) == clicked0 + 2)
-		W:SetFlag("mv_kunaiauto", false)
-		local _, farPart = mark(far)
-		mock.advance(0.3)
-		check("squad dışı: bir şey yok", (mock.clicked or 0) == clicked0 + 2)
-		for _, c in ipairs(pp:GetChildren()) do if c.Name == "weewoo" then c:Destroy() end end
-		vc:Destroy()
 	end)
 
 	test("FPS cap: setfpscap ile, Default 60'a döndürüyor", function()
