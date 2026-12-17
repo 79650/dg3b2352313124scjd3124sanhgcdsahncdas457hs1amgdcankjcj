@@ -1621,6 +1621,50 @@ test("Card Rule / SetRule: başlık altı çizgi, Menu kartında yok", function(
 	W4:Destroy()
 end)
 
+-- Smooth edges: with getcustomasset the window, footer and floating dock draw their rounded back and outline from
+-- antialiased 9-slice images (shape.lua); without it they stay plain UICorner / UIStroke frames
+test("Yumuşak kenarlar: pencere ve dock resimle çiziliyor", function()
+	local oldAsset = getcustomasset
+	-- (before any image is loaded: a loaded one stays in use)
+	getcustomasset = nil
+	local W6 = Lib:CreateWindow({ Title = "T6", Folder = "QustahLibTest6" })
+	check("getcustomasset yokken: pencere düz (eski hal)", W6.mainShape.active == false and W6.main.SmoothBack.Visible == false and W6.main.SmoothHide.Enabled == false)
+	W6:Destroy()
+	getcustomasset = function(path) return "rbxasset://custom/" .. path end
+	local W5 = Lib:CreateWindow({ Title = "T5", Folder = "QustahLibTest5", DockSide = "Right" })
+	W5:Tab({ Title = "X", Icon = "eye" })
+	mock.advance(0.3)
+	local main, dock = W5.main, W5.dock
+	local back, edge = main:FindFirstChild("SmoothBack"), main:FindFirstChild("SmoothEdge")
+	check("pencere: arka ve kenar resmi var", back ~= nil and edge ~= nil and back.Visible and edge.Visible)
+	check("pencere: Normal köşe 12 px resmi", back and back.Image:find("fill%-12") ~= nil, back and back.Image)
+	check("pencere: kendi arkası gizli (UIGradient)", main:FindFirstChild("SmoothHide") and main.SmoothHide.Enabled == true)
+	check("pencere: UIStroke gizli", W5.mainStroke:FindFirstChild("SmoothHide") and W5.mainStroke.SmoothHide.Enabled == true)
+	check("pencere: renk temadan kopyalanıyor", back and back.ImageColor3 == main.BackgroundColor3 and back.ImageTransparency == main.BackgroundTransparency)
+	check("pencere: kenar rengi stroke'tan", edge and edge.ImageColor3 == W5.mainStroke.Color)
+	check("footer: alt köşeler de resimle", W5.footerShape and W5.footerShape.active == true)
+	check("dock: resimle çiziliyor", W5.dockShape and W5.dockShape.active == true and dock:FindFirstChild("SmoothEdge") ~= nil)
+	W5:SetCorners("Round")
+	check("Round → 16 px resmi", back and back.Image:find("fill%-16") ~= nil and dock.SmoothBack.Image:find("fill%-16") ~= nil, back and back.Image)
+	W5:SetCorners("Sharp")
+	check("Sharp → 3 px resmi", back and back.Image:find("fill%-3") ~= nil, back and back.Image)
+	W5:SetCorners("Normal")
+	W5:SetEdgeGradient(true)
+	mock.advance(0.1)
+	check("Edge gradient kenar resmine taşındı", edge and edge:FindFirstChild("EdgeGradient") ~= nil)
+	check("kalın kenar (1.5) → kalın halka", edge and edge.Image:find("ring%-12%-15") ~= nil, edge and edge.Image)
+	W5:SetEdgeGradient(false)
+	check("Edge gradient kapanınca kenar ince", edge and edge.Image:find("ring%-12%-10") ~= nil, edge and edge.Image)
+	W5:SetDockSide("Side")
+	mock.advance(0.1)
+	check("sidebar dock: düz panel, resim yok", W5.dockShape.active == false and dock.SmoothBack.Visible == false and dock.SmoothHide.Enabled == false)
+	W5:SetDockSide("Right")
+	mock.advance(0.1)
+	check("tekrar Right: resimle", W5.dockShape.active == true)
+	W5:Destroy()
+	getcustomasset = oldAsset
+end)
+
 test("Spacer: istenen boşluk (kartın aralığı düşülmüş)", function()
 	local card = Page:Card({ Title = "Sp" })
 	local gap = card:Spacer(10)
