@@ -706,6 +706,20 @@ test("Dock: sağ / alt / kenar çubuğu (Side)", function()
 	check("Bottom: dock dışarıda", W.dock.Parent == W.dockParent)
 	check("Bottom: sekme adı gizli, yuvarlak buton", tab.nameLabel.Visible == false and tab.button.Size.X.Offset == 30)
 	check("Bottom: profil kartı gizli, yuvarlak avatar görünüyor", not W._profileCard.Visible and W._profile.Visible)
+	-- SidebarIcons = false: an icon tab shows only its name in the sidebar, its icon in the dock
+	local iconTab = W:Tab({ Title = "Iconed", Icon = "swords" })
+	W.sidebarIcons = false
+	W:SetDockSide("Side")
+	mock.advance(0.1)
+	check("SidebarIcons false: kenar çubuğunda ikon yok, ad solda", iconTab.icon.Visible == false and iconTab.nameLabel.Position.X.Offset == 12, tostring(iconTab.icon.Visible))
+	W:SetDockSide("Right")
+	mock.advance(0.1)
+	check("SidebarIcons false: dock'ta ikon görünüyor, ortada", iconTab.icon.Visible == true and iconTab.icon.Position == UDim2.fromScale(0.5, 0.5))
+	W.sidebarIcons = true
+	W:SetDockSide("Side")
+	mock.advance(0.1)
+	check("SidebarIcons (varsayılan): kenar çubuğunda ikon solda", iconTab.icon.Visible == true and iconTab.nameLabel.Position.X.Offset == 34)
+	iconTab:SetHidden(true)
 	W:SetDockSide("Right")
 	mock.advance(0.1)
 	check("Right: pencere eski genişlikte, sayfalar solda", W.main.Size.X.Offset == width and W.body.Position.X.Offset == 0)
@@ -1588,7 +1602,23 @@ test("Card Rule / SetRule: başlık altı çizgi, Menu kartında yok", function(
 	local menu
 	for card in pairs(W2._cards or {}) do if card.title == "Menu" then menu = card end end
 	check("Settings › Menu kartında çizgi yok", menu ~= nil and rule(menu) == nil)
+	local function hasText(root, text)
+		for _, d in ipairs(root:GetDescendants()) do
+			if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text == text then return true end
+		end
+		return false
+	end
+	check("Simple: Dock satırı yok", menu ~= nil and not hasText(menu.frame, "Dock"))
 	W2:Destroy()
+	-- Simple + Dock = true: the Dock row is there
+	local W4 = Lib:CreateWindow({ Title = "T4", Folder = "QustahLibTest4" })
+	W4:Tab({ Title = "X" })
+	W4:SettingsTab({ Simple = true, Dock = true })
+	mock.advance(0.3)
+	local menu4
+	for card in pairs(W4._cards or {}) do if card.title == "Menu" then menu4 = card end end
+	check("Simple + Dock = true: Dock satırı var", menu4 ~= nil and hasText(menu4.frame, "Dock") and hasText(menu4.frame, "Sidebar"))
+	W4:Destroy()
 end)
 
 test("Spacer: istenen boşluk (kartın aralığı düşülmüş)", function()
