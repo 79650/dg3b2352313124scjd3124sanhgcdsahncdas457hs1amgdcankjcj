@@ -48,7 +48,7 @@ end
 local KEEP = { "Name", "ClassName", "Visible", "Size", "Position", "AnchorPoint", "Text", "TextSize", "Font", "FontFace", "TextXAlignment",
 	"TextYAlignment", "TextWrapped", "TextTruncate", "RichText", "BackgroundColor3", "BackgroundTransparency", "TextColor3", "TextTransparency",
 	"ImageColor3", "ImageTransparency", "Image", "AutomaticSize", "LayoutOrder", "ZIndex", "ClipsDescendants", "FillDirection", "Padding",
-	"HorizontalAlignment", "VerticalAlignment", "SortOrder", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "CornerRadius",
+	"HorizontalAlignment", "VerticalAlignment", "SortOrder", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "CornerRadius", "TopLeftRadius", "TopRightRadius", "BottomLeftRadius", "BottomRightRadius",
 	"Color", "Thickness", "Enabled", "Scale", "CanvasPosition", "CanvasSize", "CellSize", "CellPadding", "FillDirectionMaxCells",
 	"MinSize", "MaxSize", "Rotation", "PlaceholderText", "ScaleType", "AspectRatio", "Transparency", "ImageRectOffset", "ImageRectSize",
 	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "LineJoinMode", "GroupTransparency", "TileSize",

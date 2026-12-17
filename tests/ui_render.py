@@ -213,13 +213,13 @@ class Layout:
                 self.place(k, kx, ky, w, h)
 
 
-def blend(img, box, color, alpha, radius=0):
+def blend(img, box, color, alpha, radius=0, corners=None):
     if alpha <= 0.01: return
     over = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(over)
     x0, y0, x1, y1 = [v * S for v in box]
     if x1 <= x0 or y1 <= y0: return
-    d.rounded_rectangle([x0, y0, x1, y1], radius=radius * S, fill=tuple(color) + (int(255 * alpha),))
+    d.rounded_rectangle([x0, y0, x1, y1], radius=radius * S, fill=tuple(color) + (int(255 * alpha),), corners=corners)
     img.alpha_composite(over)
 
 
@@ -246,19 +246,26 @@ class Painter:
             return
         cls = n.get("ClassName")
         corner = child(n, "UICorner")
-        rad = 0
+        rad, rounded = 0, None
         if corner:
-            cr = corner.get("CornerRadius") or [0, 0]
-            rad = min(r[2], r[3]) * cr[0] + cr[1]
+            names = ("TopLeftRadius", "TopRightRadius", "BottomRightRadius", "BottomLeftRadius")
+            if any(corner.get(name) for name in names):
+                # per-corner radii (Util.corner's `only`): the largest one, on the corners that have one
+                radii = [corner.get(name) or [0, 0] for name in names]
+                rad = max(min(r[2], r[3]) * cr[0] + cr[1] for cr in radii)
+                rounded = tuple(cr[0] > 0 or cr[1] > 0 for cr in radii)
+            else:
+                cr = corner.get("CornerRadius") or [0, 0]
+                rad = min(r[2], r[3]) * cr[0] + cr[1]
         bt = n.get("BackgroundTransparency", 0 if cls in ("Frame", "ScrollingFrame") else 1)
         if cls == "TextLabel" and "BackgroundTransparency" not in n: bt = 1
         if bt < 1:
-            blend(self.img, box_c, n.get("BackgroundColor3") or [255, 255, 255], 1 - bt, rad)
+            blend(self.img, box_c, n.get("BackgroundColor3") or [255, 255, 255], 1 - bt, rad, rounded)
         st = child(n, "UIStroke")
         if st and st.get("Enabled", True) is not False and cls not in TEXT and st.get("Transparency", 0) < 1:
             d = ImageDraw.Draw(self.img)
             c = tuple(st.get("Color") or [60, 60, 60])
-            d.rounded_rectangle([v * S for v in box_c], radius=rad * S, outline=c, width=max(1, int(st.get("Thickness", 1) * S)))
+            d.rounded_rectangle([v * S for v in box_c], radius=rad * S, outline=c, width=max(1, int(st.get("Thickness", 1) * S)), corners=rounded)
         if cls in ("ImageLabel", "ImageButton") and n.get("Image") and n.get("ImageTransparency", 0) < 1:
             col = n.get("ImageColor3") or [200, 200, 200]
             blend(self.img, box_c, col, 0.45 * (1 - n.get("ImageTransparency", 0)), 3)
