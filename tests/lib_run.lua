@@ -330,16 +330,17 @@ test("Profiles: tablo, sağ tık menüsü, yeniden adlandırma, auto, silme", fu
 	local holder = find(root, function(d) return d.Name == "CreateProfile" end)
 	local box = holder and find(holder, function(d) return d.ClassName == "TextBox" end)
 	local action = holder and find(holder, function(d) return d.Name == "Action" end)
-	local function b6(name, word)
-		local h = find(root, function(d) return d.Name == name end)
-		local field = h and h:FindFirstChild("Field")
-		local l = field and field:FindFirstChild("Label")
-		local action = field and field:FindFirstChild("Action")
-		return l and l.Text == word and field:FindFirstChild("Divider") ~= nil and field:FindFirstChild("FieldIcon") ~= nil
-			and action and action.BackgroundTransparency == 0 and field.Box.Position.X.Offset > l.Position.X.Offset
-	end
-	check("New / Import tek satır: ikon, kalın kelime, çizgi, gri buton", b6("CreateProfile", "New") and b6("ImportProfile", "Import"))
+	-- one bar: a New / Import switch, then the chosen field (the other hidden)
 	local createHolder = find(root, function(d) return d.Name == "CreateProfile" end)
+	local importHolder = find(root, function(d) return d.Name == "ImportProfile" end)
+	local mode = createHolder and createHolder.Parent:FindFirstChild("Mode")
+	check("New / Import tek çubuk: anahtar + seçilen alan", mode ~= nil and createHolder.Visible and not importHolder.Visible
+		and mode.New.BackgroundTransparency == 0 and mode.Import.BackgroundTransparency == 1)
+	if mode then
+		mode.Import.Activated:Fire()
+		check("Import seçilince alanı değişiyor", importHolder.Visible and not createHolder.Visible and mode.Import.BackgroundTransparency == 0)
+		mode.New.Activated:Fire()
+	end
 	local bottomPad = createHolder and createHolder.Parent:FindFirstChildOfClass("UIPadding")
 	check("tablo ile New / Import arasında boşluk", bottomPad and bottomPad.PaddingTop.Offset == 6 and bottomPad.PaddingBottom.Offset == 0)
 	check("Create kutusu tablonun altında, Import yanında", holder and holder.Parent and holder.Parent.Name == "Bottom" and holder.Parent:FindFirstChild("ImportProfile") ~= nil)
