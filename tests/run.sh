@@ -57,7 +57,7 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
   SPY_SRC="$(dirname "$MG_SRC")/QustahSpy.lua"
   if [ -f "$SPY_SRC" ]; then
     convert "$SPY_SRC" "$TMP/spy53.lua"
-    texlua "$HERE/spy_run.lua" "$TMP/spy53.lua" "$TMP/lib53.lua" || status=1
+    texlua "$HERE/spy_run.lua" "$TMP/spy53.lua" "$TMP/lib53.lua" "$MG_SRC" || status=1
   fi
   if [ -f "$MG_SRC" ]; then
     convert "$MG_SRC" "$TMP/mg53.lua"

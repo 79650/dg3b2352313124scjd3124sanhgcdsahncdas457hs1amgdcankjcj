@@ -3,7 +3,7 @@
 -- Usage: texlua spy_run.lua <QustahSpy.lua converted to Lua 5.3> <qustah-ui-lib.lua converted>
 local HERE = arg[0]:match("(.*/)") or "./"
 package.path = HERE .. "?.lua;" .. package.path
-local SPY, LIB = arg[1], arg[2]
+local SPY, LIB, MINIGAMES = arg[1], arg[2], arg[3]
 
 local mock = dofile(HERE .. "mock.lua")
 local V3 = Vector3.new
@@ -86,6 +86,16 @@ check("pencere açıldı", W ~= nil)
 if not W then finish() end
 check("yüklenirken hata yok", #mock.errors == 0, table.concat(mock.errors, "\n"))
 check("tablo: helper'sız 5 oyun, 0 / 5", guiHas("0 / 5 spied") and guiHas("Lava Forecast") and not guiHas("Cake Delivery"))
+-- the spy knows every game QustahMinigames has a helper for (its games table: one map = "..." each); a helper added
+-- there and not here would be spied as a game without one
+if MINIGAMES then
+	local f = io.open(MINIGAMES)
+	local source = f and f:read("a") or ""
+	if f then f:close() end
+	local helpers = 0
+	for _ in source:gmatch('key = "[^"]+", map = "[^"]+"') do helpers = helpers + 1 end
+	check(("helper listesi QustahMinigames'le aynı (%d oyun)"):format(helpers), helpers > 0 and guiHas(("Da %d wit a helper too, to check dem"):format(helpers)))
+end
 
 test("helper'lı oyun spy'lanmıyor", function()
 	mk("Model", "Cake Delivery", workspace)
