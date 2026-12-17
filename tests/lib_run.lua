@@ -1110,6 +1110,15 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	check("kare olmayan desen kendi boyunda döşeniyor (Zigzag 12 x 8)", layers()[1].TileSize.X.Offset == 12 and layers()[1].TileSize.Y.Offset == 8)
 	W:SetTexture("None")
 	check("None: doku yok", #layers() == 0 and W.texture == "None")
+	W:SetBackdrop(true, "3D render is off")
+	local bd = W._backdrop
+	local fill = bd and bd:FindFirstChild("Backdrop")
+	local tex = fill and fill:FindFirstChild("Texture")
+	check("backdrop: ayrı ScreenGui, menünün bir altında", bd and bd.DisplayOrder == W.gui.DisplayOrder - 1)
+	check("backdrop: tam ekran, doku yokken Topo", fill and fill.Size == UDim2.fromScale(1, 1) and tex and tex.TileSize.X.Offset == 160)
+	check("backdrop: yazı ortada", fill and fill:FindFirstChild("Caption") and fill.Caption.Text == "3D render is off")
+	W:SetBackdrop(false)
+	check("backdrop kapanınca gitti", W._backdrop == nil and bd.Parent == nil)
 	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)
 end)
 
