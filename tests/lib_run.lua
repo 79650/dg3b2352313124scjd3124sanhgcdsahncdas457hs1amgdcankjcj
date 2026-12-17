@@ -1754,6 +1754,28 @@ test("Settings › Info: özet kutuları, açık modüller, kapalılar tek satı
 	W9:Destroy()
 end)
 
+-- Dashboard: each number in one place (the tiles), the ids in a card of their own, no menu size row
+test("Dashboard: tekrar yok, ID kartı ayrı", function()
+	local W10 = Lib:CreateWindow({ Title = "T10", Folder = "QustahLibTest10" })
+	local dash = W10:DashboardTab()
+	mock.advance(0.5)
+	local frame = dash.Pages[1].frame
+	local function labelled(text) return find(frame, function(d) return d.ClassName == "TextLabel" and d.Text == text end) end
+	local chips = find(frame, function(d) return d.Name == "Chips" end)
+	check("profilde FPS / ms / players kapsülü yok (kutucuklarda var)", chips ~= nil and #chips:GetChildren() <= 1)
+	check("IDs kartı var, User ID içinde", labelled("IDs") ~= nil and labelled("User ID") ~= nil)
+	check("Menu size satırı yok", labelled("Menu size") == nil)
+	check("Server kartında Players / Ping satırı yok, Uptime var", labelled("Uptime") ~= nil and labelled("Ping") == nil)
+	W10:Destroy()
+	local W11 = Lib:CreateWindow({ Title = "T11", Folder = "QustahLibTest11" })
+	local dash2 = W11:DashboardTab({ Stats = false })
+	mock.advance(0.5)
+	local frame2 = dash2.Pages[1].frame
+	local chips2 = find(frame2, function(d) return d.Name == "Chips" end)
+	check("Stats = false: kapsüller ve Server'da Ping geri", chips2 and #chips2:GetChildren() > 1 and find(frame2, function(d) return d.ClassName == "TextLabel" and d.Text == "Ping" end) ~= nil)
+	W11:Destroy()
+end)
+
 -- the UI scale goes in 5 % steps (an odd one puts everything on fractions of a pixel)
 test("UI scale %5 adımlarla", function()
 	W:SetUIScale(0.87)
