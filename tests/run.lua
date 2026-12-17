@@ -209,7 +209,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Lightning mode FPS fix", "Satori FPS fix", "Disable effects", "Disable clouds", "Disable particles" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -594,6 +594,44 @@ if SCENARIO == "map" then
 		barresize = nil
 		getgc = oldGc
 		module:Destroy()
+	end)
+
+	test("Lightning mode FPS fix: make() hafif sürümle değişiyor, kapanınca geri", function()
+		local ps = me:FindFirstChild("PlayerScripts") or mock.folder("PlayerScripts", me)
+		local effects = ps:FindFirstChild("EFFECTS") or mock.folder("EFFECTS", ps)
+		local module = mock.folder("lightningmode", effects, "ModuleScript")
+		local boltModule = mock.folder("LightningBolt", game:GetService("ReplicatedStorage"), "ModuleScript")
+		local original = function() end
+		local modeTable = { make = original }
+		local made = {}
+		local bolts = { UpdateRate = 30, new = function(a0, a1, parts) made[#made + 1] = parts return {} end }
+		local oldGc, oldEnv = getgc, getfenv
+		getgc = function() return { modeTable, bolts, { make = function() end } } end
+		getfenv = function(fn)
+			if fn == original then return { script = module } end
+			if fn == bolts.new then return { script = boltModule } end
+			return {}
+		end
+		W:SetFlag("fx_lightningfix", true)
+		check("make değişti", modeTable.make ~= original)
+		local char = me.Character
+		local mode = mock.value("StringValue", "currentmode", "lightningmode", char)
+		modeTable.make(char, mode)
+		mock.advance(1.3)
+		check("0.6 sn'de bir, 8 parçalı bolt", #made == 2 and made[1] == 8, #made .. " / " .. tostring(made[1]))
+		local root = char:FindFirstChild("HumanoidRootPart")
+		local lights = 0
+		for _, d in ipairs(root:GetDescendants()) do if d:IsA("SpotLight") then lights = lights + 1 end end
+		check("ışık yok", lights == 0)
+		mode.Value = "none"
+		mock.advance(1)
+		local n = #made
+		mock.advance(1)
+		check("mod bitince duruyor", #made == n)
+		W:SetFlag("fx_lightningfix", false)
+		check("kapanınca oyunun make'i geri", modeTable.make == original)
+		getgc, getfenv = oldGc, oldEnv
+		module:Destroy() boltModule:Destroy() mode:Destroy()
 	end)
 
 	test("TP Mark: sol tıkla FOV'daki işarete, Outside FOV'da menzildeki en yakına", function()
