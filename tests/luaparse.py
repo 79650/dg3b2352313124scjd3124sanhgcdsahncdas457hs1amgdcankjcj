@@ -20,7 +20,7 @@ def lex(src):
         if c == "\n": line += 1; i += 1; continue
         if c in " \t\r": i += 1; continue
         if src.startswith("--", i):
-            m = re.match(r"--\[(=*)\[", src[i:])
+            m = re.compile(r"--\[(=*)\[").match(src, i)
             if m:
                 close = "]" + m.group(1) + "]"
                 j = src.find(close, i)
@@ -29,7 +29,7 @@ def lex(src):
             else:
                 j = src.find("\n", i); i = n if j < 0 else j
             continue
-        m = re.match(r"\[(=*)\[", src[i:])
+        m = re.compile(r"\[(=*)\[").match(src, i)
         if m:
             close = "]" + m.group(1) + "]"
             j = src.find(close, i)
@@ -47,10 +47,10 @@ def lex(src):
                 if ch == c: break
                 j += 1
             out.append(Tok("str", src[i + 1:j], line)); i = j + 1; continue
-        m = re.match(r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|(\d[\d_]*\.?[\d_]*|\.\d[\d_]*)([eE][+-]?\d+)?", src[i:])
+        m = re.compile(r"0[xX][0-9a-fA-F_]+|0[bB][01_]+|(\d[\d_]*\.?[\d_]*|\.\d[\d_]*)([eE][+-]?\d+)?").match(src, i)
         if m and m.group(0):
             out.append(Tok("num", m.group(0), line)); i += len(m.group(0)); continue
-        m = re.match(r"[A-Za-z_][A-Za-z0-9_]*", src[i:])
+        m = re.compile(r"[A-Za-z_][A-Za-z0-9_]*").match(src, i)
         if m:
             w = m.group(0)
             out.append(Tok("kw" if w in KEYWORDS else "name", w, line)); i += len(w); continue

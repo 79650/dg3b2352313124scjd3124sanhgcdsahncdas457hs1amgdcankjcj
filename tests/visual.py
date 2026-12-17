@@ -3,6 +3,7 @@ images in tests/visual/ref and writes a picture of every page that changed.
 
     python3 tests/visual.py /tmp/snap/map            compare (exit 1 when a page changed)
     python3 tests/visual.py /tmp/snap/map --update   take the current renders as the new references
+    --ref visual/ref-dock                           another reference folder (under tests/): the dock-on-the-right set
 
 A page counts as changed when more than --limit (default 0 %) of its pixels differ by more than a small tolerance. The
 test runs on a mock clock, so a page renders the same every time and any change shows. For each changed page, <out>/<page>.png shows the
@@ -15,7 +16,7 @@ import sys
 from PIL import Image, ImageChops
 
 HERE = pathlib.Path(__file__).resolve().parent
-REF = HERE / "visual" / "ref"
+REF = HERE / "visual" / "ref"  # (--ref picks another folder under tests/)
 TOLERANCE = 24  # per channel, out of 255
 
 
@@ -51,6 +52,8 @@ def main():
         args.remove("--update")
     limit = float(option(args, "--limit", "0")) / 100
     out = pathlib.Path(option(args, "--out", "/tmp/visual"))
+    global REF
+    REF = HERE / option(args, "--ref", "visual/ref")
     folder = pathlib.Path(args[0] if args else "/tmp/snap/map")
     renders = sorted(folder.glob("*.png"))
     if not renders:
