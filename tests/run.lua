@@ -213,7 +213,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles", "Disable rain", "Disable fog", "No camera shake" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -2653,6 +2653,50 @@ if SCENARIO == "map" then
 		W:SetFlag("fx_outfitfix", false)
 		check("kapanınca oyunun make'i geri", outfit.make == original)
 		other:Destroy()
+		getgc, getfenv = oldGc, oldEnv
+		module:Destroy()
+	end)
+
+	test("Effects: Disable rain, Disable fog, No camera shake", function()
+		local pp = WS:FindFirstChild("projectileparent") or mock.folder("projectileparent", WS)
+		local rain = pp:FindFirstChild("rain") or mock.folder("rain", pp)
+		local old = mock.part("drop", V3(0, 150, 0), rain)
+		W:SetFlag("fx_disablerain", true)
+		mock.advance(0.1)
+		check("eski damlalar silindi", old.Parent == nil)
+		local drop = mock.part("drop", V3(0, 150, 0), rain)
+		mock.advance(0.1)
+		check("yeni damla geldiği gibi silindi", drop.Parent == nil)
+		W:SetFlag("fx_disablerain", false)
+		local kept = mock.part("drop", V3(0, 150, 0), rain)
+		mock.advance(0.1)
+		check("kapanınca yağmur geri", kept.Parent == rain)
+		kept:Destroy()
+
+		local lighting = game:GetService("Lighting")
+		local atmosphere = lighting:FindFirstChildOfClass("Atmosphere") or mock.newInstance("Atmosphere", lighting)
+		atmosphere.Density, atmosphere.Haze = 0.4, 2
+		W:SetFlag("fx_disablefog", true)
+		check("sis 0", atmosphere.Density == 0 and atmosphere.Haze == 0)
+		atmosphere.Density = 0.6                                -- (the game's tween to the next area)
+		check("oyun sisi geri getiremiyor", atmosphere.Density == 0, atmosphere.Density)
+		W:SetFlag("fx_disablefog", false)
+		check("kapanınca sis geri", atmosphere.Density == 0.4 and atmosphere.Haze == 2, atmosphere.Density)
+
+		local module = mock.folder("CameraShaker", game:GetService("ReplicatedStorage"), "ModuleScript")
+		local shakeCf = CFrame.new(1, 2, 3)
+		local updates = 0
+		local update = function() updates = updates + 1 return shakeCf end
+		local shaker = { Update = update, ShakeOnce = function() end }
+		local oldGc, oldEnv = getgc, getfenv
+		getgc = function() return { shaker } end
+		getfenv = function(fn) return fn == update and { script = module } or {} end
+		W:SetFlag("fx_nocamerashake", true)
+		local cf = shaker.Update({}, 0.016)
+		check("sallama yok", cf == CFrame.new() or (cf.Position.Magnitude == 0), tostring(cf))
+		check("oyunun Update'i yine çalışıyor", updates == 1)
+		W:SetFlag("fx_nocamerashake", false)
+		check("kapanınca geri", shaker.Update == update)
 		getgc, getfenv = oldGc, oldEnv
 		module:Destroy()
 	end)
