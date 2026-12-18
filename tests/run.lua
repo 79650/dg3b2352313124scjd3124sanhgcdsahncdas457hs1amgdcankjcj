@@ -214,7 +214,7 @@ if SCENARIO == "map" then
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
-			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Codes", "Refresh",
+			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Buy style", "Codes", "Refresh",
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
@@ -405,11 +405,19 @@ if SCENARIO == "map" then
 		mock.advance(2.1)
 		check("bitince claim gönderildi", #mock.remotesSince(t0, "startevent") > 0 or #mock.remotesSince(t0) > 0)
 		check("bitince Tree jumps kapandı", L.Flags.dl_tree == false)
-		check("Schedule kartı yok", L.find("Start at reset", "Toggle") == nil and L.find("Next reset", "Info") == nil)
+		check("Schedule kartı yok (Start at reset Auto daily'de)", L.find("Next reset", "Info") == nil
+			and L.find("Start at reset", "Toggle") ~= nil)
 		amount.Value = 0                                       -- new day
 		mock.advance(2.1)
+		check("yeni gün: Start at reset Tree jumps'ı geri açtı", L.Flags.dl_tree == true)
 		W:SetFlag("dl_tree", false)
+		amount.Value = 87
+		mock.advance(2.1)
+		amount.Value = 0
+		mock.advance(2.1)
+		check("elle kapatılan toggle yeni günde açılmıyor", L.Flags.dl_tree == false)
 	end)
+
 
 	test("Chams kartında önizleme yok", function()
 		local view
@@ -2548,6 +2556,70 @@ if SCENARIO == "map" then
 		check("seviye 1000'den düşünce Ranks +1", tonumber(boxes.Values.Ranks) == ranks0 + 1, tostring(ranks0) .. " → " .. tostring(boxes.Values.Ranks))
 		statz.lvl.lvl.Value = 500
 		mock.advance(1.1)
+	end)
+
+	test("Daily: Boss quest boss farm'ı açıp kapatıyor, hepsi bitince bildirim", function()
+		local m = me.statz.mission
+		local saved = {}
+		for i = 1, 3 do
+			local q = m:FindFirstChild("dailyquest" .. i)
+			saved[i] = q.Value
+			q.Value = ""
+		end
+		local q = m.dailyquest2
+		q.Value = "fightboss"
+		q.amount.Value, q.maxamount.Value, q.claim.Value = 0, 1, false
+		mock.advance(2.1)
+		W:SetFlag("dl_boss", true)
+		mock.advance(2.1)
+		check("boss daily varken boss farm açıldı", L.Flags.farm_boss == true)
+		local n0 = #L.notifications
+		q.amount.Value = 1
+		mock.advance(2.1)
+		check("boss daily bitince Boss quest kapandı", L.Flags.dl_boss == false)
+		check("boss farm da kapandı", L.Flags.farm_boss == false)
+		local told = false
+		for i = n0 + 1, #L.notifications do
+			if tostring(L.notifications[i].Content or ""):find("All dailies done", 1, true) then told = true end
+		end
+		check("hepsi bitince bildirim", told)
+		W:SetFlag("dl_start", false)
+		q.amount.Value = 0
+		mock.advance(2.1)
+		check("Start at reset kapalıyken açılmıyor", L.Flags.dl_boss == false)
+		W:SetFlag("dl_start", true)
+		W:SetFlag("dl_boss", false)
+		q.maxamount.Value = 87
+		q.amount.Value, q.claim.Value = 0, false
+		for i = 1, 3 do m:FindFirstChild("dailyquest" .. i).Value = saved[i] end
+		mock.advance(2.1)
+	end)
+
+	test("Loadout › Changer: Buy style (selectmartialstyle, RC kontrolü)", function()
+		local buy = L.find("Buy style", "Button")
+		check("Buy style butonu var", buy ~= nil)
+		local karate = alljutsu.FIGHTINGSTYLES.karate
+		local price = karate:FindFirstChild("spins") or mock.value("IntValue", "spins", 500, karate)
+		W:SetFlag("ld_fs", "karate")
+		local function sent(t0)
+			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do
+				if r.args[1] == "selectmartialstyle" then return r.args[2] end
+			end
+		end
+		price.Value = 500
+		local t0 = mock.now
+		buy:Press()
+		check("RC yetmiyorsa gönderilmiyor", sent(t0) == nil)
+		price.Value = 100
+		t0 = mock.now
+		buy:Press()
+		check("RC yetiyorsa selectmartialstyle stilin kendisiyle", sent(t0) == karate)
+		local owned = mock.folder("karate", me.statz.unlocked)
+		price.Value = 9999
+		t0 = mock.now
+		buy:Press()
+		check("sahip olunan stil fiyata bakmadan takılıyor", sent(t0) == karate)
+		owned:Destroy()
 	end)
 
 	test("Unload her şeyi durduruyor", function()
