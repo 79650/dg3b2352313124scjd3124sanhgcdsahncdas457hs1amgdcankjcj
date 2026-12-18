@@ -1924,7 +1924,7 @@ test("Table: Actions satırın sağında küçük butonlar, Show false yerini bo
 	})
 	local rows = card.frame:FindFirstChild("Acts").Box.Rows
 	local join1, priv1 = rows.Row1:FindFirstChild("Join"), rows.Row1:FindFirstChild("Private")
-	check("ilk satırda iki buton, Private en sağda", join1 ~= nil and priv1 ~= nil and priv1.Position.X.Offset == -4
+	check("ilk satırda iki buton, Private en sağda", join1 ~= nil and priv1 ~= nil and priv1.Position.X.Offset == -12
 		and join1.Position.X.Offset < priv1.Position.X.Offset)
 	local join2 = rows.Row2:FindFirstChild("Join")
 	check("Show false: Private yok, Join yerinde", rows.Row2:FindFirstChild("Private") == nil and join2 ~= nil
