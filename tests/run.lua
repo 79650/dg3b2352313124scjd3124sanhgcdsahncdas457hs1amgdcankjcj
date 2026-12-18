@@ -1745,8 +1745,12 @@ if SCENARIO == "map" then
 	test("Re-execute after teleport: kuyruğa GitHub raw linki gidiyor", function()
 		local q0 = #mock.queued
 		W:SetFlag("misc_queue", true)
+		check("açınca hemen kuyruğa girmiyor", #mock.queued == q0)
+		me.OnTeleport:Fire(Enum.TeleportState.Started)
 		local q = mock.queued[#mock.queued]
-		check("kuyruğa bir şey eklendi", #mock.queued > q0)
+		check("teleport başlayınca kuyruğa eklendi (bir kere)", #mock.queued == q0 + 1)
+		me.OnTeleport:Fire(Enum.TeleportState.InProgress)
+		check("ikinci state'te tekrar eklenmiyor", #mock.queued == q0 + 1)
 		check("kuyruktaki kod önce raw linki, olmazsa jsDelivr'ı deniyor", q and q:find("get(\"https://raw.githubusercontent.com/79650/jewvjs", 1, true) ~= nil
 			and q:find("get(\"https://cdn.jsdelivr.net/gh/79650/jewvjs-s-savhas-sh-sahsvsjebebs-wneve@main/QustahShindo.lua", 1, true) ~= nil, tostring(q))
 		check("kuyruktaki kod derleniyor", q and load(q) ~= nil, tostring(q))
