@@ -1910,6 +1910,29 @@ test("Table: satırın Info'su ismin hemen yanında yuvarlak '?'", function()
 	check("Info'suz satırda yok", rows.Row2:FindFirstChild("Info") == nil)
 end)
 
+test("Table: Actions satırın sağında küçük butonlar, Show false yerini boş bırakıyor", function()
+	local card = Page:Card({ Title = "Ta" })
+	local got
+	card:Table({
+		Title = "Acts",
+		Columns = { "Item", "Place" },
+		Items = { { "A", "x" }, { "B", "" } },
+		Actions = {
+			{ Title = "Join", Callback = function(row, index) got = row[1] .. index end },
+			{ Title = "Private", Callback = function() end, Show = function(row) return row[2] ~= "" end },
+		},
+	})
+	local rows = card.frame:FindFirstChild("Acts").Box.Rows
+	local join1, priv1 = rows.Row1:FindFirstChild("Join"), rows.Row1:FindFirstChild("Private")
+	check("ilk satırda iki buton, Private en sağda", join1 ~= nil and priv1 ~= nil and priv1.Position.X.Offset == -4
+		and join1.Position.X.Offset < priv1.Position.X.Offset)
+	local join2 = rows.Row2:FindFirstChild("Join")
+	check("Show false: Private yok, Join yerinde", rows.Row2:FindFirstChild("Private") == nil and join2 ~= nil
+		and join2.Position.X.Offset == join1.Position.X.Offset)
+	join2.Activated:Fire()
+	check("Callback(row, index)", got == "B2", got)
+end)
+
 test("Card: başlıksız kartta üst boşluk alttakiyle aynı", function()
 	local card = Page:Card({})
 	local pad = card.frame:FindFirstChildOfClass("UIPadding")

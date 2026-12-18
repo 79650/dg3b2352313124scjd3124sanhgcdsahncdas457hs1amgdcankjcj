@@ -2717,6 +2717,109 @@ if SCENARIO == "map" then
 		module:Destroy()
 	end)
 
+	test("Server › Private server: map seç, aç, arkadaş kodu, kendi kodum", function()
+		local mapDrop = L.find("Map", "Dropdown")
+		check("Map dropdown'ı haritalarla", mapDrop and table.find(mapDrop.Items or {}, "Nimbus") ~= nil and table.find(mapDrop.Items, "Dawn Hideout") ~= nil)
+		local open = L.find("Open private server", "Button")
+		local t0 = mock.now
+		W:SetFlag("ps_map", "Nimbus")
+		open:Press()
+		check("pass yokken gönderilmiyor", #mock.remotesSince(t0, "startevent") == 0)
+		local pass = mock.folder("privateservers", me.gamepasses)
+		open:Press()
+		local sent = mock.remotesSince(t0, "startevent")
+		check("createprivateserver Nimbus id'siyle", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350656,
+			sent[1] and tostring(sent[1].args[2]))
+		local join
+		for _, e in ipairs(L.elements) do if e.Kind == "ActionInput" and e.cfg.Placeholder == "Friend's code" then join = e end end
+		t0 = mock.now + 0.001
+		mock.advance(0.01)
+		join:Press("ab12cd")
+		sent = mock.remotesSince(t0, "startevent")
+		check("arkadaş kodu: teleporttoprivate", #sent == 1 and sent[1].args[1] == "teleporttoprivate" and sent[1].args[2] == "ab12cd")
+		local ps = me.statz:FindFirstChild("ps") or mock.folder("ps", me.statz)
+		mock.value("StringValue", "mycode", "zz9", ps)
+		mock.advance(6)
+		local mine = L.find("My code", "Info")
+		check("My code satırı kodu gösteriyor", mine and mine.Value == "zz9", mine and tostring(mine.Value))
+		pass:Destroy()
+	end)
+
+	test("Scrolls › Sniper: boss'u atlıyor, mapine gidiyor, yoksa server değiştiriyor", function()
+		local gt = workspace:FindFirstChild("GLOBALTIME") or mock.folder("GLOBALTIME", workspace)
+		local clock = gt:FindFirstChild("globalesttime") or mock.value("StringValue", "globalesttime", "03:00:00", gt)
+		local ct = gt:FindFirstChild("clienttell") or mock.folder("clienttell", gt)
+		local rsMain = RS_:FindFirstChild("Main") or mock.folder("Main", RS_, "ScreenGui")
+		local ingame = rsMain:FindFirstChild("ingame") or mock.folder("ingame", rsMain, "Frame")
+		local menu = ingame:FindFirstChild("Menu") or mock.folder("Menu", ingame, "Frame")
+		local jutsuTab = menu:FindFirstChild("JutsuTab") or mock.folder("JutsuTab", menu, "Frame")
+		local function entry(code, value, loc)
+			local e = mock.value("StringValue", code, value, ct)
+			mock.value("StringValue", "location", loc, e)
+			mock.value("IntValue", "rarity", 7, e)
+			local b = mock.folder(code, jutsuTab, "ImageButton")
+			b.Position = UDim2.new(0, 0, 0, 40)
+		end
+		entry("tail2", "03:04", "[RPG] Village: Nimbus")      -- boss: skipped
+		entry("snowmen", "03:05", "[RPG] Village: Obelisk ")  -- this map
+		entry("flyingraijin", "03:10", "[RPG] Village: Haze")
+		clock.Value = "03:00:00"
+		W:SetFlag("sc_maps", { "Nimbus", "Obelisk", "Haze" })
+		mock.advance(6)
+		local timed
+		for _, e in ipairs(L.elements) do
+			if e.Kind == "Table" and tostring(rawget(e, "cfg").Empty):find("No more scrolls") then timed = e end
+		end
+		local function row(code) for _, it in ipairs(timed.Items or {}) do if it.Code == code then return it end end end
+		check("boss scroll listede (Boss) diye", row("tail2") and row("tail2")[1]:find("(Boss)", 1, true) ~= nil, row("tail2") and row("tail2")[1])
+		check("satırda map id'si", row("flyingraijin") and row("flyingraijin").PlaceId == 4601350760)
+		local acts = rawget(timed, "cfg").Actions
+		local t0 = mock.now + 0.001
+		mock.advance(0.01)
+		acts[1].Callback(row("flyingraijin"))
+		local sent = mock.remotesSince(t0, "startevent")
+		check("Join: rpgteleport Haze", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350760)
+		local before = #L.notifications
+		acts[2].Callback(row("flyingraijin"))
+		check("Private: pass yoksa uyarı", #L.notifications == before + 1 and tostring(L.notifications[#L.notifications].Content):find("Server Creator") ~= nil)
+
+		local status = L.find("Status", "Info")
+		W:SetFlag("sn_on", true)
+		mock.advance(2.1)
+		check("aynı mapte bekliyor (boss atlandı)", status and tostring(status.Value):find("Here, snowmen", 1, true) ~= nil, status and tostring(status.Value))
+		clock.Value = "03:06:00"
+		mock.advance(2.1)
+		check("çıktı, server'da yok: arıyor", tostring(status.Value):find("Looking for snowmen", 1, true) ~= nil, tostring(status.Value))
+		t0 = mock.now
+		mock.advance(20)
+		sent = mock.remotesSince(t0, "startevent")
+		check("20 sn sonra aynı mapin başka server'ına (pass yok: normal)", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350809,
+			sent[1] and tostring(sent[1].args[1]))
+		check("durum: not in this server", tostring(status.Value):find("not in this server", 1, true) ~= nil, tostring(status.Value))
+		-- here it is: the snipe loop grabs it; then on to the next one
+		local model = mock.folder("snowmen", workspace, "Model")
+		mock.part("sh", Vector3.new(0, 10, 0), model)
+		mock.advance(2.1)
+		check("buldu: Grabbing", tostring(status.Value):find("Grabbing snowmen", 1, true) ~= nil, tostring(status.Value))
+		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		mock.value("BoolValue", "snowmen", true, un)
+		mock.advance(2.1)
+		check("aldı: sıradaki Haze'deki", tostring(status.Value):find("Next: flyingraijin", 1, true) ~= nil, tostring(status.Value))
+		clock.Value = "03:08:00"
+		t0 = mock.now
+		mock.advance(30)
+		sent = mock.remotesSince(t0, "startevent")
+		local haze = false
+		for _, r in ipairs(sent) do if r.args[1] == "rpgteleport" and r.args[2] == 4601350760 then haze = true end end
+		check("3 dk kala Haze'e gidiyor", haze, tostring(status.Value))
+		W:SetFlag("sn_on", false)
+		mock.advance(2.1)
+		check("kapalı: Off", status.Value == "Off")
+		W:SetFlag("sc_maps", {})
+		model:Destroy()
+		for _, c in ipairs({ "tail2", "snowmen", "flyingraijin" }) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
