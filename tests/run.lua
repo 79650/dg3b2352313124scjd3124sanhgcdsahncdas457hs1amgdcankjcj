@@ -2902,10 +2902,10 @@ if SCENARIO == "map" then
 		local root = me.Character.HumanoidRootPart
 		local ground = root.Position
 		mock.advance(2.1)
-		check("beklerken gökyüzünde", root.Position.Y > 1e9, tostring(root.Position.Y))
+		check("beklerken 1000 stud yukarıda, sabit (anchored)", near(root.Position.Y, ground.Y + 1000, 1) and root.Anchored == true, tostring(root.Position.Y))
 		clock.Value = "05:19:45"
 		mock.advance(2.1)
-		check("spawn'a az kala aşağı", near(root.Position.Y, ground.Y, 1), tostring(root.Position.Y))
+		check("spawn'a az kala aşağı, serbest", near(root.Position.Y, ground.Y, 1) and not root.Anchored, tostring(root.Position.Y))
 		clock.Parent = nil                                    -- teleported in, the game's clock not loaded yet
 		mock.value("BoolValue", "hz2", true, un)
 		mock.advance(2.1)
