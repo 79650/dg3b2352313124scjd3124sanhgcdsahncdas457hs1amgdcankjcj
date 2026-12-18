@@ -2981,8 +2981,18 @@ if SCENARIO == "map" then
 			tostring(status.Value):find("Going to bunnyrealitywarp", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0
 			and nearV(root.Position, Vector3.new(3000, 57, 3000), 1), tostring(status.Value) .. " " .. tostring(root.Position))
 		mock.advance(12)
-		check("pass yok: oyunun bedava pass alma ekranını açıyor, bekliyor", tostring(status.Value):find("free Server Creator pass", 1, true) ~= nil
-			and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		local tw = me.statz:FindFirstChild("twitter")
+		local usedCode = tw and tw:FindFirstChild("RELLGIFTsc!")
+		if usedCode then usedCode.Parent = nil end
+		t0 = mock.now
+		W:SetFlag("sn_on", false) W:SetFlag("sn_on", true)
+		mock.advance(12)
+		local sentCode = false
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do
+			if r.args[1] == "addtwitter" and r.args[2] == "RELLGIFTsc!" then sentCode = true end
+		end
+		check("pass yok: bedava Server Creator kodunu (RELLGIFTsc!) giriyor", sentCode)
+		check("pass gelene kadar server değiştirmiyor", #mock.remotesSince(t0, "startevent") == 1, tostring(status.Value))
 		local pass = mock.folder("privateservers", me.gamepasses)
 		mock.advance(3)
 		check("pass gelince: not kaldı ama 10 sn'de model gelmedi, yeni private server", #mock.remotesSince(t0, "startevent") > 0, tostring(status.Value))
