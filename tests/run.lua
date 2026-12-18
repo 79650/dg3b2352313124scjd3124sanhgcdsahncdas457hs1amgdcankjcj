@@ -2939,6 +2939,10 @@ if SCENARIO == "map" then
 		mock.value("StringValue", "location", "[RPG] Village: Obelisk", e)
 		mock.value("IntValue", "rarity", 10, e)
 		local b = mock.folder("soundflute", weaponsTab, "ImageButton")
+		local saber = RS_:FindFirstChild("saber") or mock.folder("saber", RS_)
+		local powers = saber:FindFirstChild("powers") or mock.folder("powers", saber)
+		local flute = mock.folder("soundflute", powers)
+		mock.value("StringValue", "REALNAME", "Sound Flute", flute)
 		local gone = mock.value("StringValue", "notaweapon", "07:40", ct) -- in no menu: left out
 		W:SetFlag("sc_maps", {})
 		mock.advance(6)
@@ -2946,14 +2950,14 @@ if SCENARIO == "map" then
 		for _, el in ipairs(L.elements) do
 			if el.Kind == "Table" then
 				for _, it in ipairs(el.Items or {}) do
-					if it.Code == "soundflute" then seen = true end
+					if it.Code == "soundflute" then seen = it[1] end
 					if it.Code == "notaweapon" then other = true end
 				end
 			end
 		end
-		check("silah scroll'u listede", seen)
+		check("silah scroll'u listede, oyundaki adıyla", seen == "Sound Flute", tostring(seen))
 		check("menüde olmayan yine yok", not other)
-		e:Destroy() b:Destroy() gone:Destroy()
+		e:Destroy() b:Destroy() gone:Destroy() flute:Destroy()
 	end)
 
 	test("Sniper: scroll modeli başka adla olsa da server'da var sayıp almaya çalışıyor", function()
