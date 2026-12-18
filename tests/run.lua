@@ -96,8 +96,8 @@ local mainmission = mock.folder("mainmission", statz)
 for _, n in ipairs({ "arena", "conquest", "tournament" }) do mock.value("StringValue", n, "", mainmission) end
 mock.folder("unlocked", statz)
 local twitter = mock.folder("twitter", statz)                    -- (gift codes: the Bloodline Bag one is already used)
-mock.folder("rellgiftbag", twitter)
--- (snapshots: both used, so no code notice lands in Dashboard › Activity with the clock's time)
+mock.folder("RELLGIFTbag!", twitter)
+-- (snapshots: both used, so no code is tried and no code notice shows up)
 if os.getenv("SNAP_DIR") then mock.folder("RELLGIFTsc!", twitter) end
 local combatF = mock.folder("combat", me.Character)
 mock.value("RemoteEvent", "update", nil, combatF)
@@ -427,19 +427,6 @@ if SCENARIO == "map" then
 		local view
 		for _, e in ipairs(L.elements) do if e.Kind == "Viewport" and e.card and e.card.Title == "Chams" then view = e end end
 		check("chams önizleme Viewport'u kaldırıldı", view == nil)
-	end)
-
-	test("Dashboard › Activity: bildirimler akışa düşüyor", function()
-		local feed
-		for _, e in ipairs(L.elements) do if e.Kind == "Timeline" and e.card and e.card.Title == "Activity" then feed = e end end
-		check("Activity kartı var", feed ~= nil)
-		local added = {}
-		local old = feed.Add
-		feed.Add = function(self, item) added[#added + 1] = item if old then return old(self, item) end end
-		L.find("Claim all", "Button"):Press()            -- (notifies "Missions: Requested ...")
-		feed.Add = old
-		check("bildirim akışa eklendi", added[1] and tostring(added[1].Title):find("Missions: ", 1, true) ~= nil,
-			added[1] and tostring(added[1].Title) or ("hiç eklenmedi, " .. tostring(#added)))
 	end)
 
 	test("FOV rengi: sadece Style'daki custom picker", function()
@@ -2600,6 +2587,43 @@ if SCENARIO == "map" then
 			if r.args[1] == "addtwitter" then sent[#sent + 1] = r.args[2] end
 		end
 		check("sadece RELLGIFTsc! girildi (bag zaten kullanılmış)", #sent == 1 and sent[1] == "RELLGIFTsc!", table.concat(sent, ","))
+		local warned = false
+		for _, n in ipairs(L.notifications) do
+			if tostring(n.Content or ""):find("RELLGIFTsc! wasn't accepted", 1, true) then warned = true end
+		end
+		check("listeye düşmeyen kod 'kabul edilmedi' diye bildirildi", warned)
+	end)
+
+	test("Dashboard › Codes: girilmiş kodlar ve toplu kod deneme", function()
+		check("Activity kartı yok", L.find(nil, "Timeline") == nil)
+		local tbl
+		for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and e.card.Title == "Codes" then tbl = e end end
+		check("Codes tablosu var", tbl ~= nil)
+		local box
+		for _, e in ipairs(L.elements) do if e.Kind == "ActionInput" and e.card and e.card.Title == "Codes" then box = e end end
+		check("kod kutusu var", box ~= nil)
+		local twitter = me.statz.twitter
+		local old = mock.onFire[me.startevent]
+		mock.onFire[me.startevent] = function(cmd, code)       -- (the server: only "GOOD!" works)
+			if cmd == "addtwitter" and code == "GOOD!" then mock.folder(code, twitter) end
+		end
+		box:Press("GOOD!  bad!, RELLGIFTbag!")
+		mock.advance(8)
+		mock.onFire[me.startevent] = old
+		local hint = tostring(box.hint or box.Hint or "")
+		local told
+		for _, n in ipairs(L.notifications) do
+			local c = tostring(n.Content or "")
+			if c:find("1 accepted", 1, true) and c:find("1 invalid", 1, true) and c:find("1 already used", 1, true)
+				and c:find("bad!", 1, true) then told = true end
+		end
+		check("sonuç: 1 kabul, 1 geçersiz, 1 zaten kullanılmış", told, hint)
+		W:SelectTab("Dashboard")
+		mock.advance(2.5)
+		local names = {}
+		for _, row in ipairs(tbl and tbl.Items or {}) do names[#names + 1] = row[1] end
+		check("tablo yeni kodu gösteriyor", table.concat(names, ",") == "GOOD!,RELLGIFTbag!", table.concat(names, ","))
+		twitter:FindFirstChild("GOOD!"):Destroy()
 	end)
 
 	test("Outfit rebuild fix: başkalarının kıyafeti bir kez, uzaktakiler yaklaşınca", function()
