@@ -2930,6 +2930,32 @@ if SCENARIO == "map" then
 		for _, c in ipairs(made) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
 	end)
 
+	test("Scrolls: Weapons menüsündeki zamanlı silah scroll'ları da listede", function()
+		local gt = workspace.GLOBALTIME
+		local ct = gt.clienttell
+		local menu = RS_.Main.ingame.Menu
+		local weaponsTab = menu:FindFirstChild("WeaponsTab") or mock.folder("WeaponsTab", menu, "ScrollingFrame")
+		local e = mock.value("StringValue", "soundflute", "07:40", ct)
+		mock.value("StringValue", "location", "[RPG] Village: Obelisk", e)
+		mock.value("IntValue", "rarity", 10, e)
+		local b = mock.folder("soundflute", weaponsTab, "ImageButton")
+		local gone = mock.value("StringValue", "notaweapon", "07:40", ct) -- in no menu: left out
+		W:SetFlag("sc_maps", {})
+		mock.advance(6)
+		local seen, other = false, false
+		for _, el in ipairs(L.elements) do
+			if el.Kind == "Table" then
+				for _, it in ipairs(el.Items or {}) do
+					if it.Code == "soundflute" then seen = true end
+					if it.Code == "notaweapon" then other = true end
+				end
+			end
+		end
+		check("silah scroll'u listede", seen)
+		check("menüde olmayan yine yok", not other)
+		e:Destroy() b:Destroy() gone:Destroy()
+	end)
+
 	test("Sniper: scroll modeli başka adla olsa da server'da var sayıp almaya çalışıyor", function()
 		local gt = workspace.GLOBALTIME
 		local clock, ct = gt.globalesttime, gt.clienttell
@@ -2989,20 +3015,17 @@ if SCENARIO == "map" then
 		model:Destroy() own:Destroy()
 	end)
 
-	test("Scroll snipe: alamazsa 20 sn sonra bırakıyor (farm vs. devam), 10 sn sonra tekrar deniyor", function()
+	test("Scroll snipe: alana kadar bırakmadan deniyor (süre sınırı yok)", function()
 		local gt = workspace.GLOBALTIME
 		local model = mock.folder("hardscroll", gt, "Model")
 		local sh = mock.part("sh", Vector3.new(80, 20, 80), model)
 		mock.folder("ClickDetector", sh, "ClickDetector")
 		W:SetFlag("sh_scrollspawn", false)
 		W:SetFlag("sh_scroll", true)
-		mock.advance(5)
-		mock.advance(17)
+		mock.advance(30)
 		local after = mock.clicked or 0
-		mock.advance(3)
-		check("20 sn sonra bıraktı (tıklama durdu)", (mock.clicked or 0) - after <= 1, (mock.clicked or 0) - after)
-		mock.advance(10)
-		check("10 sn sonra tekrar deniyor", (mock.clicked or 0) > after + 1, (mock.clicked or 0) - after)
+		mock.advance(5)
+		check("30 sn sonra hâlâ tıklıyor", (mock.clicked or 0) > after + 1, (mock.clicked or 0) - after)
 		W:SetFlag("sh_scroll", false)
 		W:SetFlag("sh_scrollspawn", true)
 		model:Destroy()
