@@ -2810,6 +2810,81 @@ if SCENARIO == "map" then
 		for _, c in ipairs({ "tail2", "snowmen", "flyingraijin" }) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
 	end)
 
+	test("Sniper: en kalabalık map önce, private olmazsa normal, max server, gökyüzü, bitince kapanır", function()
+		local gt = workspace:FindFirstChild("GLOBALTIME")
+		local clock, ct = gt.globalesttime, gt.clienttell
+		local jutsuTab = RS_.Main.ingame.Menu.JutsuTab
+		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		local made = {}
+		local function entry(code, value, loc)
+			local e = mock.value("StringValue", code, value, ct)
+			mock.value("StringValue", "location", loc, e)
+			mock.value("IntValue", "rarity", 7, e)
+			local b = mock.folder(code, jutsuTab, "ImageButton")
+			b.Position = UDim2.new(0, 0, 0, 40)
+			made[#made + 1] = code
+		end
+		entry("hz1", "05:02", "[RPG] Village: Haze")
+		entry("du1", "05:03", "[RPG] Village: Dunes")
+		entry("du2", "05:03", "[RPG] Village: Dunes")
+		entry("hz2", "05:20", "[RPG] Village: Haze")
+		clock.Value = "05:00:00"
+		W:SetFlag("sc_maps", { "Haze", "Dunes" })
+		W:SetFlag("sn_maxservers", 1)
+		mock.advance(31)                                      -- (past the last test's teleport)
+		local status, session = L.find("Status", "Info"), L.find("Session", "Info")
+		local function sentSince(t0)
+			local out = {}
+			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do out[#out + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) end
+			return table.concat(out, ",")
+		end
+		local t0 = mock.now
+		W:SetFlag("sn_on", true)
+		mock.advance(2.1)
+		check("çakışınca 2 scroll'lu Dunes, 1'li Haze'den önce", sentSince(t0) == "rpgteleport:4601350394", sentSince(t0))
+		check("Session: 0 got · 1 servers", session and session.Value == "0 got · 1 servers", session and tostring(session.Value))
+		-- private that does not happen: a normal server next
+		local pass = mock.folder("privateservers", me.gamepasses)
+		t0 = mock.now
+		mock.advance(31)
+		check("pass var: private", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
+		t0 = mock.now
+		mock.advance(31)
+		check("30 sn'de gitmedi: normal server", sentSince(t0) == "rpgteleport:4601350394", sentSince(t0))
+		check("durumda private failed", tostring(status.Value):find("private failed", 1, true) ~= nil, tostring(status.Value))
+		pass:Destroy()
+		-- on Dunes: du1 out but not here; Max servers 1 -> one other server, then it is skipped
+		mock.game.__p.PlaceId = 4601350394
+		mock.advance(31)
+		clock.Value = "05:04:00"
+		mock.advance(22)
+		local before = #L.notifications
+		mock.advance(65)
+		local skipped = false
+		for i = before + 1, #L.notifications do
+			if tostring(L.notifications[i].Content):find("skipped", 1, true) then skipped = true end
+		end
+		check("1 server denendi, bulunamayınca atlandı", skipped)
+		-- Haze, the next one 15 min away: up in the sky, down just before it
+		for _, c in ipairs({ "du1", "du2", "hz1" }) do mock.value("BoolValue", c, true, un) end
+		mock.game.__p.PlaceId = 4601350760
+		clock.Value = "05:05:00"
+		local root = me.Character.HumanoidRootPart
+		local ground = root.Position
+		mock.advance(2.1)
+		check("beklerken gökyüzünde", root.Position.Y > 1e9, tostring(root.Position.Y))
+		clock.Value = "05:19:45"
+		mock.advance(2.1)
+		check("spawn'a az kala aşağı", near(root.Position.Y, ground.Y, 1), tostring(root.Position.Y))
+		mock.value("BoolValue", "hz2", true, un)
+		mock.advance(2.1)
+		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done", tostring(status.Value))
+		mock.game.__p.PlaceId = 4601350809
+		W:SetFlag("sc_maps", {})
+		W:SetFlag("sn_maxservers", 5)
+		for _, c in ipairs(made) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
