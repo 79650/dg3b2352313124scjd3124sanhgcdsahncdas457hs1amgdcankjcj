@@ -710,7 +710,7 @@ if SCENARIO == "map" then
 		aura:Destroy() mine:Destroy()
 	end)
 
-	test("Ali Baba Pro: J yukarı, K rastgele spawn'a; kapalıyken bir şey yapmıyor", function()
+	test("Panic TP: J yukarı, K rastgele spawn'a; kapalıyken bir şey yapmıyor", function()
 		local up, back = L.find("Go up", "Keybind"), L.find("Back to spawn", "Keybind")
 		check("tuşlar var", up and back)
 		local root = me.Character.HumanoidRootPart
