@@ -95,6 +95,7 @@ for i = 1, 3 do mock.value("StringValue", "dailyquest" .. i, "punch", mission) e
 local mainmission = mock.folder("mainmission", statz)
 for _, n in ipairs({ "arena", "conquest", "tournament" }) do mock.value("StringValue", n, "", mainmission) end
 mock.folder("unlocked", statz)
+mock.folder("rellgiftbag", mock.folder("twitter", statz))          -- (gift codes: the Bloodline Bag one is already used)
 local combatF = mock.folder("combat", me.Character)
 mock.value("RemoteEvent", "update", nil, combatF)
 
@@ -2610,6 +2611,14 @@ if SCENARIO == "map" then
 		buy:Press()
 		check("sahip olunan stil fiyata bakmadan takılıyor", sent(t0) == karate)
 		owned:Destroy()
+	end)
+
+	test("Gift codes: girilmemiş kod addtwitter ile giriliyor", function()
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(0, "startevent")) do
+			if r.args[1] == "addtwitter" then sent[#sent + 1] = r.args[2] end
+		end
+		check("sadece RELLGIFTsc! girildi (bag zaten kullanılmış)", #sent == 1 and sent[1] == "RELLGIFTsc!", table.concat(sent, ","))
 	end)
 
 	test("Unload her şeyi durduruyor", function()
