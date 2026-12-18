@@ -213,7 +213,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -2622,6 +2622,39 @@ if SCENARIO == "map" then
 			if r.args[1] == "addtwitter" then sent[#sent + 1] = r.args[2] end
 		end
 		check("sadece RELLGIFTsc! girildi (bag zaten kullanılmış)", #sent == 1 and sent[1] == "RELLGIFTsc!", table.concat(sent, ","))
+	end)
+
+	test("Outfit rebuild fix: başkalarının kıyafeti bir kez, uzaktakiler yaklaşınca", function()
+		local module = mock.folder("custocharacter", game:GetService("ReplicatedStorage"), "ModuleScript")
+		local calls = {}
+		local original = function(owner, char) calls[#calls + 1] = owner end
+		local outfit = { make = original }
+		local oldGc, oldEnv = getgc, getfenv
+		getgc = function() return { outfit } end
+		getfenv = function(fn) return fn == original and { script = module } or {} end
+		W:SetFlag("fx_outfitfix", true)
+		check("make değişti", outfit.make ~= original)
+		outfit.make(me, me.Character)
+		check("kendi kıyafetim hemen", #calls == 1)
+		local other = mock.player("Other", WS.CurrentCamera.CFrame.Position + V3(20, 0, 0))
+		local root = other.Character.HumanoidRootPart
+		root.CFrame = CFrame.new(WS.CurrentCamera.CFrame.Position + V3(20, 0, 0))
+		for _ = 1, 3 do outfit.make(other, other.Character) end
+		check("başkasınınki hemen kurulmuyor", #calls == 1)
+		mock.advance(0.6)
+		check("art arda 3 çağrı tek kurulum", #calls == 2 and calls[2] == other, #calls)
+		root.CFrame = CFrame.new(WS.CurrentCamera.CFrame.Position + V3(400, 0, 0))
+		outfit.make(other, other.Character)
+		mock.advance(1.6)
+		check("uzaktaki bekliyor", #calls == 2, #calls)
+		root.CFrame = CFrame.new(WS.CurrentCamera.CFrame.Position + V3(20, 0, 0))
+		mock.advance(1.1)
+		check("yaklaşınca kuruldu", #calls == 3, #calls)
+		W:SetFlag("fx_outfitfix", false)
+		check("kapanınca oyunun make'i geri", outfit.make == original)
+		other:Destroy()
+		getgc, getfenv = oldGc, oldEnv
+		module:Destroy()
 	end)
 
 	test("Unload her şeyi durduruyor", function()
