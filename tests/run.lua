@@ -710,6 +710,28 @@ if SCENARIO == "map" then
 		aura:Destroy() mine:Destroy()
 	end)
 
+	test("Ali Baba Pro: J yukarı, K rastgele spawn'a; kapalıyken bir şey yapmıyor", function()
+		local up, back = L.find("Go up", "Keybind"), L.find("Back to spawn", "Keybind")
+		check("tuşlar var", up and back)
+		local root = me.Character.HumanoidRootPart
+		local y0 = root.Position.Y
+		up.cfg.Pressed()
+		check("kapalıyken yerinde", root.Position.Y == y0)
+		W:SetFlag("ab_on", true)
+		up.cfg.Pressed()
+		check("J: gökyüzüne", root.Position.Y > y0 + 1e9, root.Position.Y)
+		local spawn = mock.part("Spawn", V3(100, 10, 100), workspace, "SpawnLocation")
+		back.cfg.Pressed()
+		local onSpawn = false
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("SpawnLocation") and (root.Position - (d.Position + V3(0, 5, 0))).Magnitude < 1 then onSpawn = true end
+		end
+		check("K: bir spawn'ın üstüne", onSpawn, tostring(root.Position))
+		W:SetFlag("ab_on", false)
+		spawn:Destroy()
+		root.CFrame = CFrame.new(0, 5, 20)
+	end)
+
 	test("Clone FPS fix: PClone gizleniyor, kapanınca geri", function()
 		local folder = workspace:FindFirstChild("ClientEffects") or mock.folder("ClientEffects", workspace)
 		W:SetFlag("fx_satorifix", true)
