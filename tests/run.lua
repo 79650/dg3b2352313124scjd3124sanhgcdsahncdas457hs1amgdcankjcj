@@ -142,6 +142,7 @@ if os.getenv("STRIPE_IMAGE") then getcustomasset = function(path) return "rbxass
 ----- Load the hub -----
 local src = assert(io.open(HUB)):read("a")
 local chunk = assert(load(src, "@hub"))
+script_key = "k-test" -- (a Luarmor key, as the user sets it before the loader: it goes along in the teleport queue)
 local loadErrs = #mock.errors
 task.spawn(chunk, "", src)
 mock.advance(2)
@@ -1749,6 +1750,7 @@ if SCENARIO == "map" then
 		check("kuyruktaki kod önce raw linki, olmazsa jsDelivr'ı deniyor", q and q:find("get(\"https://raw.githubusercontent.com/79650/jewvjs", 1, true) ~= nil
 			and q:find("get(\"https://cdn.jsdelivr.net/gh/79650/jewvjs-s-savhas-sh-sahsvsjebebs-wneve@main/QustahShindo.lua", 1, true) ~= nil, tostring(q))
 		check("kuyruktaki kod derleniyor", q and load(q) ~= nil, tostring(q))
+		check("Luarmor key'i de kuyrukta (yeni yerde key sorulmasın)", q and q:find('\nscript_key = "k-test"\n', 1, true) ~= nil, tostring(q))
 		check("kaynağın kendisi kuyruğa gömülmüyor", q and #q < 1000, tostring(q and #q))
 		W:SetFlag("misc_queue", false)
 	end)
