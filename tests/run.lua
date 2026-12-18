@@ -3077,6 +3077,26 @@ if SCENARIO == "map" then
 		weapon:Destroy()
 	end)
 
+	test("Scroll snipe: alırken hub penceresi kapalı (tık hub'a gitmesin), bitince geri açık", function()
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("guiscroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(90, 20, 90), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		local holder = mock.folder("HubHolder", workspace)
+		local gui = mock.folder("QustahUI_Qustah", holder, "ScreenGui")
+		gui.Enabled = true
+		W.gui = gui
+		W:SetFlag("sh_scroll", true)
+		mock.advance(1)
+		check("alırken kapalı", gui and gui.Enabled == false, gui and tostring(gui.Enabled))
+		model:Destroy()
+		mock.advance(1)
+		check("bitince açık", gui and gui.Enabled == true, gui and tostring(gui.Enabled))
+		W:SetFlag("sh_scroll", false)
+		W.gui = nil
+		holder:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
