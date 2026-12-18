@@ -2907,7 +2907,17 @@ if SCENARIO == "map" then
 		check("saat yokken kapanmıyor, bekliyor", L.Flags.sn_on == true and status.Value == "Waiting for da game's clock", tostring(status.Value))
 		clock.Parent = gt
 		mock.advance(2.1)
-		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done: all got", tostring(status.Value))
+		check("liste az (teleport sonrası yükleniyor): kapanmıyor", L.Flags.sn_on == true and status.Value == "Reading da scroll list...", tostring(status.Value))
+		for i = 1, 40 do                                      -- the whole list is there: 40 more, all owned
+			local code = "own" .. i
+			entry(code, "06:00", "[RPG] Village: Haze")
+			mock.value("BoolValue", code, true, un)
+		end
+		mock.advance(2.1)
+		check("liste tam, hiçbiri kalmadı: önce sebebi gösteriyor, hemen kapanmıyor", L.Flags.sn_on == true
+			and tostring(status.Value):find("None left of", 1, true) ~= nil and tostring(status.Value):find("owned", 1, true) ~= nil, tostring(status.Value))
+		mock.advance(31)
+		check("30 sn öyle kalınca kapandı, sebep durumda kalıyor", L.Flags.sn_on == false and tostring(status.Value):find("None left of", 1, true) ~= nil, tostring(status.Value))
 		mock.game.__p.PlaceId = 4601350809
 		pass:Destroy()
 		W:SetFlag("sc_maps", {})
