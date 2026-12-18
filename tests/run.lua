@@ -2824,6 +2824,26 @@ if SCENARIO == "map" then
 			b.Position = UDim2.new(0, 0, 0, 40)
 			made[#made + 1] = code
 		end
+		do -- two moves named Reaper Spirit: the Halloween one says so
+			local subj = mock.folder("subjutsu", alljutsu)
+			for _, c in ipairs({ "demondeath", "demondeathhalloween2" }) do
+				mock.value("StringValue", "REALNAME", "Reaper Spirit", mock.folder(c, subj))
+			end
+			entry("demondeath", "08:25", "[RPG] Forest of Embers")
+			entry("demondeathhalloween2", "07:25", "[RPG] Forest of Embers")
+			W:SetFlag("sc_maps", {})
+			mock.advance(6)
+			local names = {}
+			for _, e in ipairs(L.elements) do
+				if e.Kind == "Table" and tostring(rawget(e, "cfg").Empty):find("No more scrolls") then
+					for _, it in ipairs(e.Items or {}) do
+						if it.Code == "demondeath" or it.Code == "demondeathhalloween2" then names[it.Code] = it[1] end
+					end
+				end
+			end
+			check("iki Reaper Spirit ayrı: biri (Halloween)", names.demondeath == "Reaper Spirit"
+				and names.demondeathhalloween2 == "Reaper Spirit (Halloween)", tostring(names.demondeath) .. " / " .. tostring(names.demondeathhalloween2))
+		end
 		entry("hz1", "05:02", "[RPG] Village: Haze")
 		entry("du1", "05:03", "[RPG] Village: Dunes")
 		entry("du2", "05:03", "[RPG] Village: Dunes")
