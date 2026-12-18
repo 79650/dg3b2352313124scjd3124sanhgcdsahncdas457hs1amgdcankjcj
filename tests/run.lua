@@ -2930,6 +2930,29 @@ if SCENARIO == "map" then
 		for _, c in ipairs(made) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
 	end)
 
+	test("Sniper: scroll modeli başka adla olsa da server'da var sayıp almaya çalışıyor", function()
+		local gt = workspace.GLOBALTIME
+		local clock, ct = gt.globalesttime, gt.clienttell
+		local jutsuTab = RS_.Main.ingame.Menu.JutsuTab
+		local e = mock.value("StringValue", "bunnyrealitywarp", "03:13", ct)
+		mock.value("StringValue", "location", "[RPG] Village: Obelisk ", e)
+		mock.value("IntValue", "rarity", 10, e)
+		mock.folder("bunnyrealitywarp", jutsuTab, "ImageButton").Position = UDim2.new(0, 0, 0, 40)
+		local model = mock.folder("Scroll", workspace, "Model")       -- not named by its code
+		mock.part("sh", Vector3.new(0, 10, 0), model)
+		clock.Value = "03:27:55"
+		W:SetFlag("sc_maps", { "Obelisk" })
+		local status = L.find("Status", "Info")
+		local t0 = mock.now
+		W:SetFlag("sn_on", true)
+		mock.advance(12)
+		check("Grabbing (as Scroll), server değiştirmiyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
+			and tostring(status.Value):find("as Scroll", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		W:SetFlag("sn_on", false)
+		W:SetFlag("sc_maps", {})
+		model:Destroy() e:Destroy() jutsuTab.bunnyrealitywarp:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
