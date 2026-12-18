@@ -924,6 +924,14 @@ M.json = json
 -- other services
 service("ReplicatedStorage") service("CoreGui") service("StarterGui") service("VirtualUser") service("TweenService") service("SoundService")
 service("GuiService") service("TextService") service("Stats") service("ContentProvider") service("MarketplaceService") service("Teams") service("Debris")
+-- ContextActionService: M.actions[name] = { fn, keys } while bound
+M.actions = {}
+service("ContextActionService")
+METHODS.ContextActionService = {
+	BindAction = function(_, name, fn, _, ...) M.actions[name] = { fn = fn, keys = { ... } } end,
+	BindActionAtPriority = function(_, name, fn, _, _, ...) M.actions[name] = { fn = fn, keys = { ... } } end,
+	UnbindAction = function(_, name) M.actions[name] = nil end,
+}
 METHODS.VirtualUser = { CaptureController = function() end, ClickButton2 = function() M.antiAfkClicks = (M.antiAfkClicks or 0) + 1 end, Button2Down = function() end, Button2Up = function() end }
 METHODS.TweenService = { Create = function(_, obj, info, props) return { Play = function() for k, v in pairs(props or {}) do obj[k] = v end end, Cancel = function() end, Pause = function() end, Completed = newSignal() } end }
 -- M.fontWidths (tests/snap.sh: Ubuntu's advance widths per weight): every measurement uses the real font, so the lib

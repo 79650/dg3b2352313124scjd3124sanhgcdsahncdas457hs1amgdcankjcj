@@ -831,9 +831,29 @@ if SCENARIO == "map" then
 		check("HP Humanoid'den", hp.Value == "100 / 100", tostring(hp.Value))
 		check("STM stamina2'den", stm.Value == "300 / 500", tostring(stm.Value))
 		check("bloodline kg1'den", kg.Value == "testkg", tostring(kg.Value))
+		local act = mock.actions.QustahSpectateCycle
+		check("izlerken A / D bağlı", act ~= nil)
+		local third = mock.player("Third", V3(30, 5, 0))
+		local others = {}
+		for _, p in ipairs(PS:GetPlayers()) do
+			if p ~= PS.LocalPlayer then others[#others + 1] = p end
+		end
+		local at = table.find(others, enemy)
+		local cam = WS.CurrentCamera
+		local function press(key)
+			return act.fn("QustahSpectateCycle", Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode[key] })
+		end
+		local res = press("D")
+		local nextP = others[at % #others + 1]
+		check("D sonraki oyuncu", cam.CameraSubject == nextP.Character.Humanoid, tostring(cam.CameraSubject))
+		check("tuş karaktere gitmiyor", res == Enum.ContextActionResult.Sink)
+		press("A")
+		check("A geri dönüyor", cam.CameraSubject == enemy.Character.Humanoid)
+		third:Destroy()
 		L.find("Stop", "Button", "Player"):Press()
 		mock.advance(0.3)
 		check("Stop sonrası gizli", hp.Visible == false)
+		check("Stop sonrası A / D serbest", mock.actions.QustahSpectateCycle == nil)
 		list.GetPlayers = nil
 		k1.Value = ""
 	end)
