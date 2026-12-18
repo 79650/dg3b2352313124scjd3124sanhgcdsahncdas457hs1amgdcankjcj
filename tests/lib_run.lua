@@ -546,11 +546,29 @@ test("Fontlar ve ikonlar: repodan indirilip getcustomasset ile", function()
 	house.Parent = W.gui
 	mock.advance(0.5)
 	Icons.Apply(house, "house")
-	local page = mock.files["QustahUI/icons/qustah-v41-qustah-v41-1.png"]
-	check("qustah sayfasi indirildi (v41)", page ~= nil)
-	check("house: qustah sayfasindan", tostring(house.Image):find("qustah%-v41") ~= nil, house.Image)
+	local page = mock.files["QustahUI/icons/qustah-v42-qustah-v42-1.png"]
+	check("qustah sayfasi indirildi (v42)", page ~= nil)
+	check("house: qustah sayfasindan", tostring(house.Image):find("qustah%-v42") ~= nil, house.Image)
 	check("house 16 px hucre", house.ImageRectSize == Vector2.new(16, 16), tostring(house.ImageRectSize))
 	check("sayfa ikonu Pixelated", house.ResampleMode == Enum.ResamplerMode.Pixelated, tostring(house.ResampleMode))
+	-- smooth (the dock): the same cell from the smooth page, with the smooth filter
+	local soft = Icons.Image("house", { Size = UDim2.fromOffset(20, 20) })
+	soft.AbsoluteSize = Vector2.new(20, 20)
+	soft.Parent = W.gui
+	Icons.Apply(soft, "house", true)
+	mock.advance(0.2)
+	check("yumuşak sayfa da indirildi", mock.files["QustahUI/icons/qustah-v42-qustah-v42-s1.png"] ~= nil)
+	check("smooth: yumuşak sayfadan, Default filtre", tostring(soft.Image):find("qustah%-v42%-s1") ~= nil
+		and soft.ResampleMode == Enum.ResamplerMode.Default, tostring(soft.Image) .. " " .. tostring(soft.ResampleMode))
+	check("normal ikon pikselli sayfada kaldı", tostring(house.Image):find("%-s1") == nil)
+	local dockIcons, smoothIcons = 0, 0
+	for _, d in ipairs(W.dock:GetDescendants()) do
+		if d.Name == "Icon" and d.ClassName == "ImageLabel" and d.Parent and d.Parent.Name:sub(-3) == "Tab" then
+			dockIcons = dockIcons + 1
+			if d:GetAttribute("QSmooth") == true then smoothIcons = smoothIcons + 1 end
+		end
+	end
+	check("dock'taki sekme ikonları yumuşak", dockIcons > 0 and smoothIcons == dockIcons, smoothIcons .. "/" .. dockIcons)
 	local crown = Instance.new("ImageLabel")
 	crown.Size = UDim2.fromOffset(16, 16)
 	crown.AbsoluteSize = Vector2.new(16, 16)
@@ -558,7 +576,7 @@ test("Fontlar ve ikonlar: repodan indirilip getcustomasset ile", function()
 	Icons.Apply(crown, "crown")
 	mock.advance(0.2)
 	check("sadece sayfada olan ikon (frog) bulunuyor", Icons.Get("frog") ~= nil and Icons.Get("record") ~= nil)
-	check("hub ikonu crown da sayfada", tostring(crown.Image):find("qustah%-v41") ~= nil, crown.Image)
+	check("hub ikonu crown da sayfada", tostring(crown.Image):find("qustah%-v42") ~= nil, crown.Image)
 	local anchor = Instance.new("ImageLabel")
 	anchor.Size = UDim2.fromOffset(16, 16)
 	anchor.AbsoluteSize = Vector2.new(16, 16)
