@@ -2558,7 +2558,8 @@ if SCENARIO == "map" then
 		mock.advance(1.1)
 	end)
 
-	test("Daily: Boss quest boss farm'ı açıp kapatıyor, hepsi bitince bildirim", function()
+	test("Daily: Boss quest toggle'ı yok, hepsi bitince bildirim", function()
+		check("Boss quest toggle'ı yok", L.find("Boss quest", "Toggle") == nil)
 		local m = me.statz.mission
 		local saved = {}
 		for i = 1, 3 do
@@ -2567,29 +2568,18 @@ if SCENARIO == "map" then
 			q.Value = ""
 		end
 		local q = m.dailyquest2
-		q.Value = "fightboss"
-		q.amount.Value, q.maxamount.Value, q.claim.Value = 0, 1, false
+		q.Value = "treejump"
+		q.maxamount.Value = 87
+		q.amount.Value, q.claim.Value = 0, false
 		mock.advance(2.1)
-		W:SetFlag("dl_boss", true)
-		mock.advance(2.1)
-		check("boss daily varken boss farm açıldı", L.Flags.farm_boss == true)
 		local n0 = #L.notifications
-		q.amount.Value = 1
+		q.amount.Value = 87
 		mock.advance(2.1)
-		check("boss daily bitince Boss quest kapandı", L.Flags.dl_boss == false)
-		check("boss farm da kapandı", L.Flags.farm_boss == false)
 		local told = false
 		for i = n0 + 1, #L.notifications do
 			if tostring(L.notifications[i].Content or ""):find("All dailies done", 1, true) then told = true end
 		end
 		check("hepsi bitince bildirim", told)
-		W:SetFlag("dl_start", false)
-		q.amount.Value = 0
-		mock.advance(2.1)
-		check("Start at reset kapalıyken açılmıyor", L.Flags.dl_boss == false)
-		W:SetFlag("dl_start", true)
-		W:SetFlag("dl_boss", false)
-		q.maxamount.Value = 87
 		q.amount.Value, q.claim.Value = 0, false
 		for i = 1, 3 do m:FindFirstChild("dailyquest" .. i).Value = saved[i] end
 		mock.advance(2.1)
