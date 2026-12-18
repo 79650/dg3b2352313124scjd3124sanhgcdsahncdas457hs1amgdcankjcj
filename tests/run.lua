@@ -2948,9 +2948,16 @@ if SCENARIO == "map" then
 		mock.advance(12)
 		check("Grabbing (as Scroll), server değiştirmiyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
 			and tostring(status.Value):find("as Scroll", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		model:Destroy()
+		local notes = mock.folder("DOSPAWM", gt)
+		mock.value("StringValue", "note", "[ bunnyrealitywarp HAS SPAWNED ]", notes)
+		mock.advance(6)
+		check("model yokken oyunun HAS SPAWNED notu da var sayılıyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
+			and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		notes:Destroy()
 		W:SetFlag("sn_on", false)
 		W:SetFlag("sc_maps", {})
-		model:Destroy() e:Destroy() jutsuTab.bunnyrealitywarp:Destroy()
+		e:Destroy() jutsuTab.bunnyrealitywarp:Destroy()
 	end)
 
 	test("Scroll snipe: DogeHub gibi alınana kadar her karede üstüne ışınlanıp tıklıyor", function()
@@ -2963,7 +2970,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sh_scrollspawn", false)
 		W:SetFlag("sh_scroll", true)
 		mock.advance(1)
-		check("scroll'un üstünde", nearV(root.Position, sh.Position, 1), tostring(root.Position))
+		check("scroll'un 7 stud üstünde (5 stud içine ışınlanmıyor)", nearV(root.Position, sh.Position + Vector3.new(0, 7, 0), 1), tostring(root.Position))
 		check("sürekli tıklıyor (1 sn'de 10'dan fazla)", (mock.clicked or 0) - clicks > 10, (mock.clicked or 0) - clicks)
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local own = mock.value("BoolValue", "vanishingrasengan", true, un)
