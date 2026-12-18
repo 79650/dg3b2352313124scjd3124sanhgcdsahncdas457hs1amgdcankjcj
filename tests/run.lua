@@ -2868,7 +2868,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sn_on", true)
 		mock.advance(2.1)
 		check("çakışınca 2 scroll'lu Dunes, 1'li Haze'den önce (private)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
-		check("Session: 0 got · 1 servers", session and session.Value == "0 got · 1 servers", session and tostring(session.Value))
+		check("Session: 0 got · 1 servers · tp ~60 s", session and session.Value == "0 got · 1 servers · tp ~60 s", session and tostring(session.Value))
 		t0 = mock.now
 		mock.advance(31)
 		check("30 sn'de gitmediyse yine private dener (normal yok)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
