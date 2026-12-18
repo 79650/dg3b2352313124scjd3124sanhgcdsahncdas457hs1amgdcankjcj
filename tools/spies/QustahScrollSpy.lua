@@ -22,6 +22,8 @@ local wordTopics = {
     { topic = "Spawn board", words = { "AM/PM", "EST", "Rarity" } },
 }
 local scrollWords = { "scroll" }  -- object names with one of these (any case) count as scroll-like
+-- (and any Model with an "sh" part: the game names a spawned scroll by its code, e.g. bunnyrealitywarp, and the
+-- hub's snipe looks for exactly these, under workspace and workspace.GLOBALTIME)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -159,9 +161,23 @@ end
 
 ----- 3. scroll-like objects -----
 local function scrollLike(inst)
+    if inst:IsA("Model") and inst:FindFirstChild("sh") then return true end
     local name = inst.Name:lower()
     for _, w in ipairs(scrollWords) do if name:find(w, 1, true) then return true end end
     return false
+end
+-- one with an sh part: is it in reach (the snipe skips one below -1000 or above 2000), can it be clicked, do u own it
+local function shInfo(inst)
+    local sh = inst:IsA("Model") and inst:FindFirstChild("sh")
+    if not (sh and sh:IsA("BasePart")) then return "" end
+    local cd = sh:FindFirstChildWhichIsA("ClickDetector")
+    local u = player:FindFirstChild("statz") and player.statz:FindFirstChild("unlocked")
+    local own = u and (u:FindFirstChild(inst.Name) or u:FindFirstChild(inst.Name .. "scroll"))
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    return string.format("\n        sh: in reach %s · click %s · owned %s · %s studs away",
+        tostring(sh.Position.Y > -1000 and sh.Position.Y < 2000),
+        cd and ("range " .. tostring(cd.MaxActivationDistance)) or "NO ClickDetector",
+        tostring(own ~= nil), root and string.format("%.0f", (sh.Position - root.Position).Magnitude) or "?")
 end
 local function describe(inst)
     local where = ""
@@ -176,8 +192,8 @@ local function describe(inst)
         inside[#inside + 1] = c.Name .. "[" .. c.ClassName .. "]" .. (v and ("=" .. v) or "")
         if #inside >= 12 then inside[#inside + 1] = "..." break end
     end
-    return string.format("%s  %s%s%s%s", inst.ClassName, full(inst), where, attributesOf(inst),
-        #inside > 0 and ("\n        has: " .. table.concat(inside, ", ")) or "")
+    return string.format("%s  %s%s%s%s%s", inst.ClassName, full(inst), where, attributesOf(inst),
+        #inside > 0 and ("\n        has: " .. table.concat(inside, ", ")) or "", shInfo(inst))
 end
 say("looking for scrolls in workspace")
 add("")
@@ -197,12 +213,11 @@ if count == 0 then add("  none") elseif count > 80 then add(string.format("  ...
 local events = {}
 local connections = {}
 connections[#connections + 1] = workspace.DescendantAdded:Connect(function(d)
-    if scrollLike(d) and not (d.Parent and seenScroll[d.Parent]) then
+    task.defer(function()                                             -- (let its children arrive first: sh comes after)
+        if seenScroll[d] or not d.Parent or not scrollLike(d) or (d.Parent and seenScroll[d.Parent]) then return end
         seenScroll[d] = true
-        task.defer(function()                                         -- (let its children arrive first)
-            if #events < 600 then events[#events + 1] = clock() .. "  NEW " .. describe(d) end
-        end)
-    end
+        if #events < 600 then events[#events + 1] = clock() .. "  NEW " .. describe(d) end
+    end)
 end)
 connections[#connections + 1] = workspace.DescendantRemoving:Connect(function(d)
     if seenScroll[d] and #events < 600 then events[#events + 1] = clock() .. "  GONE " .. full(d) end
