@@ -3035,6 +3035,22 @@ if SCENARIO == "map" then
 		model:Destroy()
 	end)
 
+	test("Scroll snipe: GLOBALTIME'da iç içe kurulmuş silah spawn'ına da gidiyor (SL2kiba)", function()
+		local gt = workspace.GLOBALTIME
+		local weapon = mock.folder("SL2kiba", gt, "Model")
+		local inner = mock.folder("Handle", weapon, "Model")
+		local part = mock.part("Blade", Vector3.new(-400, 30, 250), inner)
+		mock.folder("ClickDetector", part, "ClickDetector")
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(1)
+		local root = me.Character.HumanoidRootPart
+		check("silahın tıklanan parçasının 7 stud üstünde", near(root.Position.X, -400, 1) and near(root.Position.Y, 37, 1), tostring(root.Position))
+		W:SetFlag("sh_scroll", false)
+		W:SetFlag("sh_scrollspawn", true)
+		weapon:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
