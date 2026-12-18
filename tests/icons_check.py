@@ -13,7 +13,8 @@ sheet = set(re.search(r'Names = "([^"]*)"', open(os.path.join(lib, "src", "icons
 
 
 def names(path):
-    return {s for s in re.findall(r'"([a-z][a-z0-9\-]*)"', open(path).read()) if s in lucide}
+    # (a name looked up in the game, FindFirstChild("form") and the like, is not an icon)
+    return {s for s in re.findall(r'(?<!Child\()"([a-z][a-z0-9\-]*)"', open(path).read()) if s in lucide}
 
 
 sources = {"hub": names(hub), "lib": set()}
