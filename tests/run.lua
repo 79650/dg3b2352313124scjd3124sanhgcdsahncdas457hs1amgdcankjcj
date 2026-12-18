@@ -2786,7 +2786,7 @@ if SCENARIO == "map" then
 		t0 = mock.now
 		mock.advance(2.1)
 		sent = mock.remotesSince(t0, "startevent")
-		check("20 sn sonra aynı mapte yeni private server", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350809,
+		check("bulamayınca hemen (3 sn) aynı mapte yeni private server", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350809,
 			sent[1] and tostring(sent[1].args[1]))
 		check("durum: not in this server", tostring(status.Value):find("not in this server", 1, true) ~= nil, tostring(status.Value))
 		-- here it is: the snipe loop grabs it; then on to the next one
