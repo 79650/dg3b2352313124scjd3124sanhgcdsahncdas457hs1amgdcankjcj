@@ -2770,6 +2770,11 @@ if SCENARIO == "map" then
 		local status = L.find("Status", "Info")
 		W:SetFlag("sn_on", true)
 		mock.advance(2.1)
+		check("liste daha gelmemişken bekliyor", status.Value == "Waiting for da game to load", tostring(status.Value))
+		for i = 1, 40 do mock.value("StringValue", "drop" .. i, "", ct) end -- the rest of the game's list (boss drops)
+		mock.advance(2.1)
+		check("liste daha büyüyor: yine bekliyor", status.Value == "Waiting for da game to load", tostring(status.Value))
+		mock.advance(6)
 		check("aynı mapte bekliyor (boss atlandı)", status and tostring(status.Value):find("Here, snowmen", 1, true) ~= nil, status and tostring(status.Value))
 		clock.Value = "03:06:00"
 		mock.advance(2.1)
