@@ -213,7 +213,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles", "Disable rain", "Disable fog", "No camera shake" },
+				"Low mesh detail", "Susanoo FPS fix", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles", "Disable rain", "Disable fog", "No camera shake" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -698,28 +698,6 @@ if SCENARIO == "map" then
 		W:SetFlag("fx_susanoofix", false)
 		check("kapanınca 999", second.Rate == 999)
 		model:Destroy() outside:Destroy()
-	end)
-
-	test("Mode aura fix: başkasının aurası dörtte bir, beam kapalı; benimki seçenekle", function()
-		local aura = mock.folder("bodyeffect", enemy.Character, "Model")
-		local part = mock.part("Head", V3(0, 0, 0), aura)
-		W:SetFlag("fx_modeaurafix", true)
-		local emitter = mock.newInstance("ParticleEmitter")
-		emitter.Rate = 80
-		emitter.Parent = part
-		local beam = mock.newInstance("Beam", part)
-		check("rate 20", emitter.Rate == 20, emitter.Rate)
-		check("beam kapalı", beam.Enabled == false)
-		local mine = mock.newInstance("ParticleEmitter")
-		mine.Rate = 80
-		mine.Parent = me.Character.HumanoidRootPart
-		check("benimkine dokunmuyor", mine.Rate == 80)
-		W:SetFlag("fx_auramine", true)
-		check("Include my aura: benimki de 20", mine.Rate == 20, mine.Rate)
-		W:SetFlag("fx_auramine", false)
-		W:SetFlag("fx_modeaurafix", false)
-		check("kapanınca geri", emitter.Rate == 80 and beam.Enabled == true and mine.Rate == 80)
-		aura:Destroy() mine:Destroy()
 	end)
 
 	test("Panic TP: tuşlar boş başlıyor; yukarı, rastgele spawn; kapalıyken bir şey yapmıyor", function()
