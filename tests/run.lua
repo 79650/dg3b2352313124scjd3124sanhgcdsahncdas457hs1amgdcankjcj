@@ -2769,11 +2769,14 @@ if SCENARIO == "map" then
 		mock.advance(2.1)
 		check("çıktı, server'da yok: arıyor", tostring(status.Value):find("Looking for snowmen", 1, true) ~= nil, tostring(status.Value))
 		t0 = mock.now
-		local tps = #mock.teleports
 		mock.advance(20)
-		local hop = mock.teleports[tps + 1]
-		check("20 sn sonra aynı mapin bakılmamış başka public server'ına", #mock.teleports == tps + 1 and hop.kind == "Instance"
-			and hop.place == game.PlaceId and hop.job ~= game.JobId and #mock.remotesSince(t0, "startevent") == 0, hop and tostring(hop.job))
+		check("pass yokken gitmiyor", #mock.remotesSince(t0, "startevent") == 0 and tostring(status.Value):find("Server Creator", 1, true) ~= nil, tostring(status.Value))
+		local sniperPass = mock.folder("privateservers", me.gamepasses)
+		t0 = mock.now
+		mock.advance(2.1)
+		sent = mock.remotesSince(t0, "startevent")
+		check("20 sn sonra aynı mapte yeni private server", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350809,
+			sent[1] and tostring(sent[1].args[1]))
 		check("durum: not in this server", tostring(status.Value):find("not in this server", 1, true) ~= nil, tostring(status.Value))
 		-- here it is: the snipe loop grabs it; then on to the next one
 		local model = mock.folder("snowmen", workspace, "Model")
@@ -2789,7 +2792,7 @@ if SCENARIO == "map" then
 		mock.advance(30)
 		sent = mock.remotesSince(t0, "startevent")
 		local haze = false
-		for _, r in ipairs(sent) do if r.args[1] == "rpgteleport" and r.args[2] == 4601350760 then haze = true end end
+		for _, r in ipairs(sent) do if r.args[1] == "createprivateserver" and r.args[2] == 4601350760 then haze = true end end
 		check("3 dk kala Haze'e gidiyor", haze, tostring(status.Value))
 		-- two out at once: the one in this server is grabbed before leaving for the other map
 		entry("woodclone", "03:00", "[RPG] Village: Obelisk ")
@@ -2803,6 +2806,7 @@ if SCENARIO == "map" then
 		check("aldıktan sonra diğerine döndü", tostring(status.Value):find("flyingraijin", 1, true) ~= nil, tostring(status.Value))
 		wc:Destroy()
 		ct.woodclone:Destroy() jutsuTab.woodclone:Destroy()
+		sniperPass:Destroy()
 		W:SetFlag("sn_on", false)
 		mock.advance(2.1)
 		check("kapalı: Off", status.Value == "Off")
@@ -2859,21 +2863,15 @@ if SCENARIO == "map" then
 			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do out[#out + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) end
 			return table.concat(out, ",")
 		end
+		local pass = mock.folder("privateservers", me.gamepasses)
 		local t0 = mock.now
 		W:SetFlag("sn_on", true)
 		mock.advance(2.1)
-		check("çakışınca 2 scroll'lu Dunes, 1'li Haze'den önce", sentSince(t0) == "rpgteleport:4601350394", sentSince(t0))
+		check("çakışınca 2 scroll'lu Dunes, 1'li Haze'den önce (private)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
 		check("Session: 0 got · 1 servers", session and session.Value == "0 got · 1 servers", session and tostring(session.Value))
-		-- private that does not happen: a normal server next
-		local pass = mock.folder("privateservers", me.gamepasses)
 		t0 = mock.now
 		mock.advance(31)
-		check("pass var: private", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
-		t0 = mock.now
-		mock.advance(31)
-		check("30 sn'de gitmedi: normal server", sentSince(t0) == "rpgteleport:4601350394", sentSince(t0))
-		check("durumda private failed", tostring(status.Value):find("private failed", 1, true) ~= nil, tostring(status.Value))
-		pass:Destroy()
+		check("30 sn'de gitmediyse yine private dener (normal yok)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
 		-- on Dunes: du1 out but not here; Max servers 1 -> one other server, then it is skipped
 		mock.game.__p.PlaceId = 4601350394
 		mock.advance(31)
@@ -2908,6 +2906,7 @@ if SCENARIO == "map" then
 			tostring(got) .. " -> " .. tostring(session.Value))
 		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done: all got", tostring(status.Value))
 		mock.game.__p.PlaceId = 4601350809
+		pass:Destroy()
 		W:SetFlag("sc_maps", {})
 		W:SetFlag("sn_maxservers", 5)
 		for _, c in ipairs(made) do ct[c]:Destroy() jutsuTab[c]:Destroy() end
