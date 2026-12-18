@@ -1,12 +1,11 @@
--- Qustah ReplicatedStorage decompile: every script in ReplicatedStorage, decompiled.
+-- Qustah ReplicatedStorage decompile: every script in ReplicatedStorage, decompiled, nothing left out.
 --   index.txt      every script: path, class, lines, size (or why it failed)
---   pack_01.txt... all sources joined into files of about 1.5 MB, each one headed by its path (few files to upload)
+--   all.txt        all sources in one file, each one headed by its path
 --   outfit.txt     the path of the outfit module (the one with equipmodeltobod2 / Customize)
 -- Saves to QustahRSDecomp/ and copies a summary. Server scripts have no code on the client; they are listed as skipped.
 local RS = game:GetService("ReplicatedStorage")
 local me = game:GetService("Players").LocalPlayer
 local folder = "QustahRSDecomp"
-local packLimit = 1.5 * 1024 * 1024
 local summary, index, outfit = {}, {}, {}
 local function clean(s) return (tostring(s):gsub(me.Name, "<you>"):gsub(me.DisplayName, "<you>"):gsub(tostring(me.UserId), "<id>")) end
 local function save(name, text) if writefile then pcall(writefile, folder .. "/" .. name, clean(text)) end end
@@ -31,13 +30,7 @@ end
 summary[#summary + 1] = "scripts in ReplicatedStorage: " .. #list .. " (working, this takes a while)"
 copy()
 
-local pack, packSize, packNo, done, failed, skipped = {}, 0, 0, 0, 0, 0
-local function flush()
-	if #pack == 0 then return end
-	packNo = packNo + 1
-	save(string.format("pack_%02d.txt", packNo), table.concat(pack, "\n"))
-	pack, packSize = {}, 0
-end
+local all, done, failed, skipped = {}, 0, 0, 0
 
 for i, s in ipairs(list) do
 	local okN, path = pcall(function() return s:GetFullName() end)
@@ -50,10 +43,7 @@ for i, s in ipairs(list) do
 		local _, lines = src:gsub("\n", "")
 		index[#index + 1] = string.format("%s  [%s]  %d lines  %.1f KB", path, s.ClassName, lines + 1, #src / 1024)
 		if src:find("equipmodeltobod2", 1, true) or src:find("\"Customize\"", 1, true) then outfit[#outfit + 1] = path end
-		local block = "\n==================== " .. path .. "  [" .. s.ClassName .. "]\n" .. src
-		if packSize + #block > packLimit then flush() end
-		pack[#pack + 1] = block
-		packSize = packSize + #block
+		all[#all + 1] = "\n==================== " .. path .. "  [" .. s.ClassName .. "]\n" .. src
 	elseif isServer then
 		skipped = skipped + 1
 		index[#index + 1] = path .. "  [" .. s.ClassName .. "]  skipped (server script, no code on the client)"
@@ -67,11 +57,11 @@ for i, s in ipairs(list) do
 		copy()
 	end
 end
-flush()
+save("all.txt", table.concat(all, "\n"))
 
 save("index.txt", table.concat(index, "\n"))
 save("outfit.txt", #outfit > 0 and table.concat(outfit, "\n") or "not found")
 summary[#summary + 1] = string.format("done: %d decompiled, %d failed, %d server (skipped)", done, failed, skipped)
-summary[#summary + 1] = "files: workspace/" .. folder .. "/ (index.txt, outfit.txt, pack_01.." .. string.format("%02d", packNo) .. ".txt)"
+summary[#summary + 1] = "files: workspace/" .. folder .. "/ (index.txt, outfit.txt, all.txt)"
 summary[#summary + 1] = "outfit module: " .. (#outfit > 0 and table.concat(outfit, ", ") or "not found")
 copy()
