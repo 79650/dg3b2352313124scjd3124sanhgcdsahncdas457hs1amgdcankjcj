@@ -95,7 +95,10 @@ for i = 1, 3 do mock.value("StringValue", "dailyquest" .. i, "punch", mission) e
 local mainmission = mock.folder("mainmission", statz)
 for _, n in ipairs({ "arena", "conquest", "tournament" }) do mock.value("StringValue", n, "", mainmission) end
 mock.folder("unlocked", statz)
-mock.folder("rellgiftbag", mock.folder("twitter", statz))          -- (gift codes: the Bloodline Bag one is already used)
+local twitter = mock.folder("twitter", statz)                    -- (gift codes: the Bloodline Bag one is already used)
+mock.folder("rellgiftbag", twitter)
+-- (snapshots: both used, so no code notice lands in Dashboard › Activity with the clock's time)
+if os.getenv("SNAP_DIR") then mock.folder("RELLGIFTsc!", twitter) end
 local combatF = mock.folder("combat", me.Character)
 mock.value("RemoteEvent", "update", nil, combatF)
 
