@@ -2769,10 +2769,11 @@ if SCENARIO == "map" then
 		mock.advance(2.1)
 		check("çıktı, server'da yok: arıyor", tostring(status.Value):find("Looking for snowmen", 1, true) ~= nil, tostring(status.Value))
 		t0 = mock.now
+		local tps = #mock.teleports
 		mock.advance(20)
-		sent = mock.remotesSince(t0, "startevent")
-		check("20 sn sonra aynı mapin başka server'ına (pass yok: normal)", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350809,
-			sent[1] and tostring(sent[1].args[1]))
+		local hop = mock.teleports[tps + 1]
+		check("20 sn sonra aynı mapin bakılmamış başka public server'ına", #mock.teleports == tps + 1 and hop.kind == "Instance"
+			and hop.place == game.PlaceId and hop.job ~= game.JobId and #mock.remotesSince(t0, "startevent") == 0, hop and tostring(hop.job))
 		check("durum: not in this server", tostring(status.Value):find("not in this server", 1, true) ~= nil, tostring(status.Value))
 		-- here it is: the snipe loop grabs it; then on to the next one
 		local model = mock.folder("snowmen", workspace, "Model")
@@ -2896,9 +2897,16 @@ if SCENARIO == "map" then
 		clock.Value = "05:19:45"
 		mock.advance(2.1)
 		check("spawn'a az kala aşağı", near(root.Position.Y, ground.Y, 1), tostring(root.Position.Y))
+		local got = session.Value
+		clock.Parent = nil                                    -- teleported in, the game's clock not loaded yet
 		mock.value("BoolValue", "hz2", true, un)
 		mock.advance(2.1)
-		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done", tostring(status.Value))
+		check("saat yokken kapanmıyor, bekliyor", L.Flags.sn_on == true and status.Value == "Waiting for da game's clock", tostring(status.Value))
+		clock.Parent = gt
+		mock.advance(2.1)
+		check("Session'da alınanlar sayıldı", tostring(got):match("^(%d+) got") ~= nil and tonumber(tostring(session.Value):match("^(%d+) got")) > tonumber(tostring(got):match("^(%d+) got")),
+			tostring(got) .. " -> " .. tostring(session.Value))
+		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done: all got", tostring(status.Value))
 		mock.game.__p.PlaceId = 4601350809
 		W:SetFlag("sc_maps", {})
 		W:SetFlag("sn_maxservers", 5)
