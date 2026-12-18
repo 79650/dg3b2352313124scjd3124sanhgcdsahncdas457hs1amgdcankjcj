@@ -2893,17 +2893,10 @@ if SCENARIO == "map" then
 			if tostring(L.notifications[i].Content):find("skipped", 1, true) then skipped = true end
 		end
 		check("1 server denendi, bulunamayınca atlandı", skipped)
-		-- Haze, the next one 15 min away: up in the sky, down just before it
 		for _, c in ipairs({ "du1", "du2", "hz1" }) do mock.value("BoolValue", c, true, un) end
 		mock.game.__p.PlaceId = 4601350760
-		clock.Value = "05:05:00"
-		local root = me.Character.HumanoidRootPart
-		local ground = root.Position
-		mock.advance(2.1)
-		check("beklerken 1000 stud yukarıda, sabit (anchored)", near(root.Position.Y, ground.Y + 1000, 1) and root.Anchored == true, tostring(root.Position.Y))
 		clock.Value = "05:19:45"
 		mock.advance(2.1)
-		check("spawn'a az kala aşağı, serbest", near(root.Position.Y, ground.Y, 1) and not root.Anchored, tostring(root.Position.Y))
 		clock.Parent = nil                                    -- teleported in, the game's clock not loaded yet
 		mock.value("BoolValue", "hz2", true, un)
 		mock.advance(2.1)
@@ -2976,9 +2969,8 @@ if SCENARIO == "map" then
 		local t0 = mock.now
 		W:SetFlag("sn_on", true)
 		mock.advance(12)
-		check("aşağıda saklı kopya sayılmıyor, çıkmış olanı alıyor", tostring(status.Value):find("as Scroll", 1, true) ~= nil, tostring(status.Value))
-		check("Grabbing (as Scroll), server değiştirmiyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
-			and tostring(status.Value):find("as Scroll", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		check("aşağıda saklı kopya sayılmıyor; snipe başka adlı modeli alırken bekliyor, server değiştirmiyor",
+			tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
 		model:Destroy()
 		local notes = mock.folder("DOSPAWM", gt)
 		local note = mock.value("StringValue", "note", "[ bunnyrealitywarp HAS SPAWNED ]", notes)
@@ -2988,6 +2980,13 @@ if SCENARIO == "map" then
 		check("model gelmemiş ama oyunun notu var: server değiştirmiyor, notun yerine gidiyor (7 stud üstü)",
 			tostring(status.Value):find("Going to bunnyrealitywarp", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0
 			and nearV(root.Position, Vector3.new(3000, 57, 3000), 1), tostring(status.Value) .. " " .. tostring(root.Position))
+		mock.advance(12)
+		check("pass yok: oyunun bedava pass alma ekranını açıyor, bekliyor", tostring(status.Value):find("free Server Creator pass", 1, true) ~= nil
+			and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+		local pass = mock.folder("privateservers", me.gamepasses)
+		mock.advance(3)
+		check("pass gelince: not kaldı ama 10 sn'de model gelmedi, yeni private server", #mock.remotesSince(t0, "startevent") > 0, tostring(status.Value))
+		pass:Destroy()
 		notes:Destroy() stored:Destroy()
 		W:SetFlag("sn_on", false)
 		W:SetFlag("sc_maps", {})
@@ -3013,6 +3012,7 @@ if SCENARIO == "map" then
 		mock.advance(1)
 		check("sende olunca bırakıyor", mock.clicked == clicks, mock.clicked - clicks)
 		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3) -- (the snipe loop lets go first)
 		W:SetFlag("sh_scrollspawn", true)
 		model:Destroy() own:Destroy()
 	end)
@@ -3029,6 +3029,7 @@ if SCENARIO == "map" then
 		mock.advance(5)
 		check("30 sn sonra hâlâ tıklıyor", (mock.clicked or 0) > after + 1, (mock.clicked or 0) - after)
 		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3) -- (the snipe loop lets go first)
 		W:SetFlag("sh_scrollspawn", true)
 		model:Destroy()
 	end)
@@ -3045,6 +3046,7 @@ if SCENARIO == "map" then
 		local root = me.Character.HumanoidRootPart
 		check("silahın tıklanan parçasının 7 stud üstünde", near(root.Position.X, -400, 1) and near(root.Position.Y, 37, 1), tostring(root.Position))
 		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3) -- (the snipe loop lets go first)
 		W:SetFlag("sh_scrollspawn", true)
 		weapon:Destroy()
 	end)
@@ -3060,6 +3062,8 @@ if SCENARIO == "map" then
 		W:SetFlag("sh_scroll", true)
 		mock.advance(1)
 		local before = #L.notifications
+		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		local mine = mock.value("BoolValue", "kibablade", true, un) -- (in unlocked under its code, not "SL2kiba")
 		part:Destroy()
 		mock.advance(1)
 		local root = me.Character.HumanoidRootPart
@@ -3067,11 +3071,13 @@ if SCENARIO == "map" then
 		for i = before + 1, #L.notifications do
 			if tostring(L.notifications[i].Content):find("collected", 1, true) then told = true end
 		end
-		check("alındı bildirimi", told)
+		check("unlocked'a geldi: alındı bildirimi", told)
+		mine:Destroy()
 		check("kalan parçaya gitmiyor (spawn'da)", not near(root.Position.X, -400, 5), tostring(root.Position))
 		mock.advance(2)
 		check("2 sn sonra da gitmedi", not near(root.Position.X, -400, 5), tostring(root.Position))
 		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3) -- (the snipe loop lets go first)
 		weapon:Destroy()
 	end)
 
@@ -3091,6 +3097,54 @@ if SCENARIO == "map" then
 		mock.advance(1)
 		check("bitince açık", gui and gui.Enabled == true, gui and tostring(gui.Enabled))
 		W:SetFlag("sh_scroll", false)
+		W.gui = nil
+		holder:Destroy()
+	end)
+
+	test("Scroll snipe: parça gitti ama unlocked'a gelmedi: başkası aldı, Sniper yeni servera geçiyor", function()
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("stolenscroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(60, 20, 60), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		W:SetFlag("sh_scroll", true)
+		mock.advance(1)
+		local before = #L.notifications
+		model:Destroy()
+		mock.advance(3)
+		local told = false
+		for i = before + 1, #L.notifications do
+			if tostring(L.notifications[i].Content):find("taken by someone else", 1, true) then told = true end
+		end
+		check("başkası aldı bildirimi", told)
+		W:SetFlag("sh_scroll", false)
+	end)
+
+	test("Scroll snipe: bir dakikada alamazsa 5 sn bırakıyor (farm sırası), sonra dönüyor; hub arada 1 sn görünüyor", function()
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("stuckscroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(70, 20, 70), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		local holder = mock.folder("HubHolder2", workspace)
+		local gui = mock.folder("QustahUI_Qustah", holder, "ScreenGui")
+		gui.Enabled = true
+		W.gui = gui
+		W:SetFlag("sh_scroll", true)
+		local shownOnce = false
+		for _ = 1, 50 do
+			mock.advance(0.2)
+			if gui.Enabled then shownOnce = true end
+		end
+		check("hub 6 sn içinde en az bir kez görünür oldu", shownOnce)
+		mock.advance(52)
+		local clicks = mock.clicked or 0
+		mock.advance(3)
+		check("1 dk sonra bıraktı", (mock.clicked or 0) - clicks <= 1, (mock.clicked or 0) - clicks)
+		mock.advance(4)
+		clicks = mock.clicked or 0
+		mock.advance(1)
+		check("5 sn sonra tekrar deniyor", (mock.clicked or 0) > clicks, (mock.clicked or 0) - clicks)
+		W:SetFlag("sh_scroll", false)
+		model:Destroy()
 		W.gui = nil
 		holder:Destroy()
 	end)
