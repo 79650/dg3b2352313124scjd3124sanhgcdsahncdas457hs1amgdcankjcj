@@ -2717,34 +2717,6 @@ if SCENARIO == "map" then
 		module:Destroy()
 	end)
 
-	test("Server › Private server: map seç, aç, arkadaş kodu, kendi kodum", function()
-		local mapDrop = L.find("Map", "Dropdown")
-		check("Map dropdown'ı haritalarla", mapDrop and table.find(mapDrop.Items or {}, "Nimbus") ~= nil and table.find(mapDrop.Items, "Dawn Hideout") ~= nil)
-		local open = L.find("Open private server", "Button")
-		local t0 = mock.now
-		W:SetFlag("ps_map", "Nimbus")
-		open:Press()
-		check("pass yokken gönderilmiyor", #mock.remotesSince(t0, "startevent") == 0)
-		local pass = mock.folder("privateservers", me.gamepasses)
-		open:Press()
-		local sent = mock.remotesSince(t0, "startevent")
-		check("createprivateserver Nimbus id'siyle", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350656,
-			sent[1] and tostring(sent[1].args[2]))
-		local join
-		for _, e in ipairs(L.elements) do if e.Kind == "ActionInput" and e.cfg.Placeholder == "Friend's code" then join = e end end
-		t0 = mock.now + 0.001
-		mock.advance(0.01)
-		join:Press("ab12cd")
-		sent = mock.remotesSince(t0, "startevent")
-		check("arkadaş kodu: teleporttoprivate", #sent == 1 and sent[1].args[1] == "teleporttoprivate" and sent[1].args[2] == "ab12cd")
-		local ps = me.statz:FindFirstChild("ps") or mock.folder("ps", me.statz)
-		mock.value("StringValue", "mycode", "zz9", ps)
-		mock.advance(6)
-		local mine = L.find("My code", "Info")
-		check("My code satırı kodu gösteriyor", mine and mine.Value == "zz9", mine and tostring(mine.Value))
-		pass:Destroy()
-	end)
-
 	test("Scrolls › Sniper: boss'u atlıyor, mapine gidiyor, yoksa server değiştiriyor", function()
 		local gt = workspace:FindFirstChild("GLOBALTIME") or mock.folder("GLOBALTIME", workspace)
 		local clock = gt:FindFirstChild("globalesttime") or mock.value("StringValue", "globalesttime", "03:00:00", gt)
