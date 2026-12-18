@@ -209,7 +209,7 @@ if SCENARIO == "map" then
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
-				"Low mesh detail", "Susanoo FPS fix", "Lightning bolt fix", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
+				"Low mesh detail", "Susanoo FPS fix", "Mode aura fix", "Include my aura", "Lightning bolt fix", "Clone FPS fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles" },
 			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
@@ -666,6 +666,48 @@ if SCENARIO == "map" then
 		check("kapanınca geri", thor.make == original)
 		getgc, getfenv = oldGc, oldEnv
 		module:Destroy()
+	end)
+
+	test("Susanoo FPS fix: oyuncu full susanoo'sundaki 999'luk efektler 100'e", function()
+		local model = mock.folder("fullsusanoox", enemy.Character, "Model")
+		local head = mock.part("fhead", V3(0, 0, 0), model)
+		W:SetFlag("fx_susanoofix", true)
+		local emitter = mock.newInstance("ParticleEmitter", head)
+		emitter.Rate = 999
+		-- (the rate is set after the emitter came in; a fresh one already has it)
+		local second = mock.newInstance("ParticleEmitter")
+		second.Rate = 999
+		second.Parent = head
+		check("yeni gelen efekt 100", second.Rate == 100, second.Rate)
+		local outside = mock.newInstance("ParticleEmitter")
+		outside.Rate = 999
+		outside.Parent = enemy.Character.HumanoidRootPart
+		check("susanoo dışındakine dokunmuyor", outside.Rate == 999)
+		W:SetFlag("fx_susanoofix", false)
+		check("kapanınca 999", second.Rate == 999)
+		model:Destroy() outside:Destroy()
+	end)
+
+	test("Mode aura fix: başkasının aurası dörtte bir, beam kapalı; benimki seçenekle", function()
+		local aura = mock.folder("bodyeffect", enemy.Character, "Model")
+		local part = mock.part("Head", V3(0, 0, 0), aura)
+		W:SetFlag("fx_modeaurafix", true)
+		local emitter = mock.newInstance("ParticleEmitter")
+		emitter.Rate = 80
+		emitter.Parent = part
+		local beam = mock.newInstance("Beam", part)
+		check("rate 20", emitter.Rate == 20, emitter.Rate)
+		check("beam kapalı", beam.Enabled == false)
+		local mine = mock.newInstance("ParticleEmitter")
+		mine.Rate = 80
+		mine.Parent = me.Character.HumanoidRootPart
+		check("benimkine dokunmuyor", mine.Rate == 80)
+		W:SetFlag("fx_auramine", true)
+		check("Include my aura: benimki de 20", mine.Rate == 20, mine.Rate)
+		W:SetFlag("fx_auramine", false)
+		W:SetFlag("fx_modeaurafix", false)
+		check("kapanınca geri", emitter.Rate == 80 and beam.Enabled == true and mine.Rate == 80)
+		aura:Destroy() mine:Destroy()
 	end)
 
 	test("Clone FPS fix: PClone gizleniyor, kapanınca geri", function()

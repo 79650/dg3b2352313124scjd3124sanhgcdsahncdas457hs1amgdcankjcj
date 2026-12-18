@@ -675,7 +675,7 @@ do
 	scroll.ScrollingEnabled = true
 	DEFAULTS.ScrollingFrame = scroll
 end
-DEFAULTS.ParticleEmitter = { Enabled = true, Transparency = 0 }
+DEFAULTS.ParticleEmitter = { Enabled = true, Transparency = 0, Rate = 20 }
 for _, class in ipairs({ "PointLight", "SpotLight", "SurfaceLight", "Beam", "Trail" }) do DEFAULTS[class] = { Enabled = true } end
 DEFAULTS.UIStroke = { Enabled = true, Thickness = 1, Transparency = 0, Color = function() return Color3.new(0, 0, 0) end }
 DEFAULTS.Highlight = { Enabled = true, FillTransparency = 0.5, OutlineTransparency = 0, FillColor = function() return Color3.new(1, 0, 0) end, OutlineColor = function() return Color3.new(1, 1, 1) end }
