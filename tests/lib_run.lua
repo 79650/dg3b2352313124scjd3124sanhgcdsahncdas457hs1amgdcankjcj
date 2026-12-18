@@ -1128,6 +1128,36 @@ test("Doku: Dots / Lines / Grid kartların arkasında, dosyası bir kere yazıl�
 	writefile, isfile, getcustomasset, makefolder, isfolder = table.unpack(saved, 1, 5)
 end)
 
+test("Key memory: Default'tayken tuşlar keys.json'a, profil yüklüyken dokunmuyor", function()
+	local card = Page:Card({ Title = "Keys test" })
+	local bind = card:Keybind({ Title = "Panic", Flag = "km_bind" })
+	local tog = card:Toggle({ Title = "Fly", Flag = "km_tog", Default = false, Bind = true })
+	local savedActive, savedFlags = W.Config.Active, W.Config.ActiveFlags
+	W.Config:_setActive(nil, nil)
+	W.Config._keysReady = true
+	local file = "QustahLibTest/keys.json"
+	mock.files[file] = nil
+	bind:Set(Enum.KeyCode.J)
+	tog:SetBind(Enum.KeyCode.F)
+	mock.advance(0.1)
+	local data = mock.files[file] and mock.json.decode(mock.files[file])
+	check("keys.json yazıldı (J ve F)", data and data["km bind"] == "J" and data["km tog"] == "F", tostring(mock.files[file]))
+	-- a fresh start: keys.json brings them back
+	bind:Set(nil) tog:SetBind(nil)
+	mock.advance(0.1)
+	mock.files[file] = mock.json.encode({ ["km bind"] = "J", ["km tog"] = "F" })
+	W.Config:LoadKeys()
+	check("LoadKeys geri getirdi", bind.Value == Enum.KeyCode.J and tog.BindKey == Enum.KeyCode.F)
+	-- with a profile loaded, a key change stays with that profile
+	W.Config:_setActive("PvPkeys", {})
+	bind:Set(Enum.KeyCode.K)
+	mock.advance(0.1)
+	data = mock.json.decode(mock.files[file])
+	check("profil yüklüyken keys.json değişmedi", data["km bind"] == "J")
+	W.Config:_setActive(savedActive, savedFlags)
+	pcall(function() card.frame:Destroy() end)
+end)
+
 test("Kilitli satır: sebep düz bir kutuda, kontrolün yazısı arkadan görünmüyor", function()
 	local card = Page:Card({ Title = "Locked" })
 	local dropdown = card:Dropdown({ Title = "Texture", Items = { "None", "Dots" }, Default = "None" })

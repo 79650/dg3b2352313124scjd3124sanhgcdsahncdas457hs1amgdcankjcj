@@ -714,14 +714,6 @@ if SCENARIO == "map" then
 		local up, back = L.find("Go up", "Keybind"), L.find("Back to spawn", "Keybind")
 		check("tuşlar var", up and back)
 		check("tuşlar atanmamış", up.Value == nil and back.Value == nil)
-		-- a key picked is kept in its own file at once (no profile save needed)
-		W:SetFlag("ab_upkey", Enum.KeyCode.J)
-		local saved = mock.files["QustahShindo/panickeys.json"]
-		local data = saved and mock.json.decode(saved)
-		check("tuş dosyaya yazıldı", data and data.up == "J" and data.spawn == false, tostring(saved))
-		W:SetFlag("ab_upkey", nil)
-		data = mock.json.decode(mock.files["QustahShindo/panickeys.json"])
-		check("silinince dosyada da boş", data.up == false)
 		local root = me.Character.HumanoidRootPart
 		local y0 = root.Position.Y
 		up.cfg.Pressed()
