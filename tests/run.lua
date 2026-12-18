@@ -2868,7 +2868,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sn_on", true)
 		mock.advance(2.1)
 		check("çakışınca 2 scroll'lu Dunes, 1'li Haze'den önce (private)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
-		check("Session: 0 got · 1 servers · tp ~60 s", session and session.Value == "0 got · 1 servers · tp ~60 s", session and tostring(session.Value))
+		check("Session satırı yok", session == nil)
 		t0 = mock.now
 		mock.advance(31)
 		check("30 sn'de gitmediyse yine private dener (normal yok)", sentSince(t0) == "createprivateserver:4601350394", sentSince(t0))
@@ -2895,15 +2895,12 @@ if SCENARIO == "map" then
 		clock.Value = "05:19:45"
 		mock.advance(2.1)
 		check("spawn'a az kala aşağı", near(root.Position.Y, ground.Y, 1), tostring(root.Position.Y))
-		local got = session.Value
 		clock.Parent = nil                                    -- teleported in, the game's clock not loaded yet
 		mock.value("BoolValue", "hz2", true, un)
 		mock.advance(2.1)
 		check("saat yokken kapanmıyor, bekliyor", L.Flags.sn_on == true and status.Value == "Waiting for da game's clock", tostring(status.Value))
 		clock.Parent = gt
 		mock.advance(2.1)
-		check("Session'da alınanlar sayıldı", tostring(got):match("^(%d+) got") ~= nil and tonumber(tostring(session.Value):match("^(%d+) got")) > tonumber(tostring(got):match("^(%d+) got")),
-			tostring(got) .. " -> " .. tostring(session.Value))
 		check("bitince kapandı", L.Flags.sn_on == false and status.Value == "Done: all got", tostring(status.Value))
 		mock.game.__p.PlaceId = 4601350809
 		pass:Destroy()
