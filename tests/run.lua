@@ -2953,6 +2953,29 @@ if SCENARIO == "map" then
 		model:Destroy() e:Destroy() jutsuTab.bunnyrealitywarp:Destroy()
 	end)
 
+	test("Scroll snipe: DogeHub gibi alınana kadar her karede üstüne ışınlanıp tıklıyor", function()
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("vanishingrasengan", gt, "Model")    -- where the game puts it (named by its code)
+		local sh = mock.part("sh", Vector3.new(50, 20, 50), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		local root = me.Character.HumanoidRootPart
+		local clicks = mock.clicked or 0
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(1)
+		check("scroll'un üstünde", nearV(root.Position, sh.Position, 1), tostring(root.Position))
+		check("sürekli tıklıyor (1 sn'de 10'dan fazla)", (mock.clicked or 0) - clicks > 10, (mock.clicked or 0) - clicks)
+		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
+		local own = mock.value("BoolValue", "vanishingrasengan", true, un)
+		mock.advance(0.5)
+		clicks = mock.clicked
+		mock.advance(1)
+		check("sende olunca bırakıyor", mock.clicked == clicks, mock.clicked - clicks)
+		W:SetFlag("sh_scroll", false)
+		W:SetFlag("sh_scrollspawn", true)
+		model:Destroy() own:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
