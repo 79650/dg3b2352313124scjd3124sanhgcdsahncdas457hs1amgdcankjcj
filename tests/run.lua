@@ -98,9 +98,9 @@ mock.folder("unlocked", statz)
 -- used codes: every active code but TickDamageBugs! (the one the hub tries on start; in snapshots it is used too,
 -- so no code is tried and no code notice shows up)
 local twitter = mock.folder("twitter", statz)
-for _, code in ipairs({ "6Years0fSHINDOLIFE!", "ThankYouForPatience250Patch!", "NewFREEFALLings2026!",
-	"NewBugPatchandFixes250!", "FixUpdateIsOutEarly!", "20NewCloaksAdded!", "FixingShindoBuggyTimes!", "LetsGOOOO40k!",
-	"PatchUpdate249point5!", "FACEIDFIXUPD!", "2mLikesC0d3d!", "RELLGIFTsc!", "RELLGIFTbag!" }) do
+for _, code in ipairs({ "6Years0fSHINDOLIFE!", "ThankYouForPatience250Patch!", "NewBugPatchandFixes250!",
+	"FixUpdateIsOutEarly!", "FixingShindoBuggyTimes!", "PatchUpdate249point5!", "FACEIDFIXUPD!", "2mLikesC0d3d!",
+	"RELLGIFTsc!", "RELLGIFTbag!" }) do
 	mock.folder(code, twitter)
 end
 if os.getenv("SNAP_DIR") then mock.folder("TickDamageBugs!", twitter) end
