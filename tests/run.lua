@@ -2272,10 +2272,10 @@ if SCENARIO == "map" then
 		check("uzaktaki: gri", line(timed.Items[3]) == "boxing|Ember|06:00|06:25|1/8|muted", line(timed.Items[3]))
 		check("Passed: tekrar çıkmasına en az kalan üstte; gizli Kendo Arts hareketi de var", codesOf(passed) == "airbending,ironfist,swordair", codesOf(passed))
 		check("Passed satırı", line(passed.Items[2]) == "ironfist|Dawn Hideout|01:10|01:35|1/10|danger", line(passed.Items[2]))
-		local ownedBar = L.find("Owned", "Progress")
-		check("Settings: Owned çubuğu 1 / 7 (zamanlılar, gizlenenler dahil)", ownedBar and ownedBar:Get() == 1 and ownedBar.Max == 7, ownedBar and (tostring(ownedBar:Get()) .. " / " .. tostring(ownedBar.Max)))
-		local fmt = ownedBar and rawget(ownedBar, "cfg").Format
-		check("çubuk yazısı '2 / 9'", fmt and fmt(2, 9) == "2 / 9")
+		local spawnsHead
+		for _, e in ipairs(L.elements) do if e.Kind == "HeaderText" and e.card and e.card.Title == "Spawns" then spawnsHead = e end end
+		check("başlıkta oyun saati ve owned 1 / 7 (zamanlılar, gizlenenler dahil)", spawnsHead and spawnsHead.Value == "02:40 · 1 / 7 owned", spawnsHead and tostring(spawnsHead.Value))
+		check("Owned çubuğu ve saat satırı yok", L.find("Owned", "Progress") == nil and L.find("Game time (EST)", "Info") == nil)
 		-- My time: the PC's clock, by how far each one is from the game's clock
 		local function pc(offset)
 			local t = os.date("*t")
@@ -2303,8 +2303,11 @@ if SCENARIO == "map" then
 		for i, e in ipairs(L.elements) do
 			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
 		end
-		check("Settings sırası: filtreler, toggle'lar, çizgi, saat, Owned", table.concat(order, ",") ==
-			"Rarity,Maps,Category,Hide unlocked,My time,Notify before spawn amount,Notify before spawn,Scroll snipe,Teleport to spawn after,Kendo Arts in menu,Divider,Game time (EST),Owned", table.concat(order, ","))
+		check("Settings bölümleri: Filters, Times, Snipe, Menu", table.concat(order, ",") ==
+			"Filters,Rarity,Maps,Category,Hide unlocked,Times,My time,Notify before spawn amount,Notify before spawn,Snipe,Scroll snipe,Teleport to spawn after,Menu,Kendo Arts in menu", table.concat(order, ","))
+		local back = L.find("Teleport to spawn after", "Toggle")
+		local dep = back and rawget(back, "cfg").DependsOn
+		check("Teleport to spawn after sadece snipe açıkken", dep and dep.Flag == "sh_scroll" and dep.Mode == "Hide")
 		-- category: the menu's section above each button
 		W:SetFlag("sc_categories", { "Summoning" })
 		check("Category Summoning: ikinci sıradaki butonlar", codesOf(timed) == "boxing", codesOf(timed))
@@ -2318,8 +2321,6 @@ if SCENARIO == "map" then
 		local snipe = L.find("Scroll snipe", "Toggle")
 		local myTime = L.find("My time", "Toggle")
 		check("Scroll snipe Scrolls › Settings'te (My time ile aynı yerde)", snipe and myTime and snipe.card ~= nil and snipe.card == myTime.card)
-		local clockInfo = L.find("Game time (EST)", "Info")
-		check("Settings: oyun saati", clockInfo and clockInfo:Get() == "02:40", clockInfo and tostring(clockInfo:Get()))
 		W:SetFlag("sc_hideowned", false)
 		mock.advance(0.1)
 		check("gizleme kapalıyken scroll'u alınan da görünüyor", rowOf(timed, "toadsage") ~= nil)
