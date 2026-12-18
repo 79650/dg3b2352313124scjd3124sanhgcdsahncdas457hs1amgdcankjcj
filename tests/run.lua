@@ -2938,6 +2938,8 @@ if SCENARIO == "map" then
 		mock.value("StringValue", "location", "[RPG] Village: Obelisk ", e)
 		mock.value("IntValue", "rarity", 10, e)
 		mock.folder("bunnyrealitywarp", jutsuTab, "ImageButton").Position = UDim2.new(0, 0, 0, 40)
+		local stored = mock.folder("bunnyrealitywarp", gt, "Model")  -- the game's stored copy, far below: not out
+		mock.part("sh", Vector3.new(0, -50000, 0), stored)
 		local model = mock.folder("Scroll", workspace, "Model")       -- not named by its code
 		mock.part("sh", Vector3.new(0, 10, 0), model)
 		clock.Value = "03:27:55"
@@ -2946,15 +2948,19 @@ if SCENARIO == "map" then
 		local t0 = mock.now
 		W:SetFlag("sn_on", true)
 		mock.advance(12)
+		check("aşağıda saklı kopya sayılmıyor, çıkmış olanı alıyor", tostring(status.Value):find("as Scroll", 1, true) ~= nil, tostring(status.Value))
 		check("Grabbing (as Scroll), server değiştirmiyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
 			and tostring(status.Value):find("as Scroll", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
 		model:Destroy()
 		local notes = mock.folder("DOSPAWM", gt)
-		mock.value("StringValue", "note", "[ bunnyrealitywarp HAS SPAWNED ]", notes)
+		local note = mock.value("StringValue", "note", "[ bunnyrealitywarp HAS SPAWNED ]", notes)
+		mock.value("CFrameValue", "pos", CFrame.new(3000, 50, 3000), note)
 		mock.advance(6)
-		check("model yokken oyunun HAS SPAWNED notu da var sayılıyor", tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil
-			and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
-		notes:Destroy()
+		local root = me.Character.HumanoidRootPart
+		check("model gelmemiş ama oyunun notu var: server değiştirmiyor, notun yerine gidiyor (7 stud üstü)",
+			tostring(status.Value):find("Going to bunnyrealitywarp", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0
+			and nearV(root.Position, Vector3.new(3000, 57, 3000), 1), tostring(status.Value) .. " " .. tostring(root.Position))
+		notes:Destroy() stored:Destroy()
 		W:SetFlag("sn_on", false)
 		W:SetFlag("sc_maps", {})
 		e:Destroy() jutsuTab.bunnyrealitywarp:Destroy()
