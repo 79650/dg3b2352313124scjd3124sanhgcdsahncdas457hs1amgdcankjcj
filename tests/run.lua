@@ -3051,6 +3051,32 @@ if SCENARIO == "map" then
 		weapon:Destroy()
 	end)
 
+	test("Scroll snipe: parça kaybolunca alındı sayıp hemen spawn'a dönüyor, bir daha gitmiyor", function()
+		local gt = workspace.GLOBALTIME
+		local weapon = mock.folder("SL2kiba", gt, "Model")
+		local part = mock.part("Blade", Vector3.new(-400, 30, 250), weapon)
+		mock.folder("ClickDetector", part, "ClickDetector")
+		local spare = mock.part("Grip", Vector3.new(-400, 30, 260), weapon) -- (another clickable part stays)
+		mock.folder("ClickDetector", spare, "ClickDetector")
+		W:SetFlag("sh_scrollspawn", true)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(1)
+		local before = #L.notifications
+		part:Destroy()
+		mock.advance(1)
+		local root = me.Character.HumanoidRootPart
+		local told = false
+		for i = before + 1, #L.notifications do
+			if tostring(L.notifications[i].Content):find("collected", 1, true) then told = true end
+		end
+		check("alındı bildirimi", told)
+		check("kalan parçaya gitmiyor (spawn'da)", not near(root.Position.X, -400, 5), tostring(root.Position))
+		mock.advance(2)
+		check("2 sn sonra da gitmedi", not near(root.Position.X, -400, 5), tostring(root.Position))
+		W:SetFlag("sh_scroll", false)
+		weapon:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
