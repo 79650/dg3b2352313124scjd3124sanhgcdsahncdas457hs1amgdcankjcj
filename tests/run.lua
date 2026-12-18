@@ -2748,12 +2748,17 @@ if SCENARIO == "map" then
 		local acts = rawget(timed, "cfg").Actions
 		local t0 = mock.now + 0.001
 		mock.advance(0.01)
+		check("sadece Join butonu", #acts == 1 and acts[1].Title == "Join")
 		acts[1].Callback(row("flyingraijin"))
 		local sent = mock.remotesSince(t0, "startevent")
-		check("Join: rpgteleport Haze", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350760)
-		local before = #L.notifications
-		acts[2].Callback(row("flyingraijin"))
-		check("Private: pass yoksa uyarı", #L.notifications == before + 1 and tostring(L.notifications[#L.notifications].Content):find("Server Creator") ~= nil)
+		check("Join, pass yokken: normal server (rpgteleport Haze)", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350760)
+		local pass = mock.folder("privateservers", me.gamepasses)
+		t0 = mock.now + 0.001
+		mock.advance(0.01)
+		acts[1].Callback(row("flyingraijin"))
+		sent = mock.remotesSince(t0, "startevent")
+		check("Join, pass varken: createprivateserver Haze", #sent == 1 and sent[1].args[1] == "createprivateserver" and sent[1].args[2] == 4601350760)
+		pass:Destroy()
 
 		local status = L.find("Status", "Info")
 		W:SetFlag("sn_on", true)
