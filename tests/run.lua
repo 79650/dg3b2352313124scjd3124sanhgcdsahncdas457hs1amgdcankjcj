@@ -2989,6 +2989,25 @@ if SCENARIO == "map" then
 		model:Destroy() own:Destroy()
 	end)
 
+	test("Scroll snipe: alamazsa 20 sn sonra bırakıyor (farm vs. devam), 10 sn sonra tekrar deniyor", function()
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("hardscroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(80, 20, 80), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(5)
+		mock.advance(17)
+		local after = mock.clicked or 0
+		mock.advance(3)
+		check("20 sn sonra bıraktı (tıklama durdu)", (mock.clicked or 0) - after <= 1, (mock.clicked or 0) - after)
+		mock.advance(10)
+		check("10 sn sonra tekrar deniyor", (mock.clicked or 0) > after + 1, (mock.clicked or 0) - after)
+		W:SetFlag("sh_scroll", false)
+		W:SetFlag("sh_scrollspawn", true)
+		model:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
