@@ -2749,6 +2749,7 @@ if SCENARIO == "map" then
 		local t0 = mock.now + 0.001
 		mock.advance(0.01)
 		check("sadece Join butonu", #acts == 1 and acts[1].Title == "Join")
+		check("sende olan scroll'da Join yok", acts[1].Show({ PlaceId = 1, Owned = true }) == false and acts[1].Show({ PlaceId = 1 }) == true)
 		acts[1].Callback(row("flyingraijin"))
 		local sent = mock.remotesSince(t0, "startevent")
 		check("Join, pass yokken: normal server (rpgteleport Haze)", #sent == 1 and sent[1].args[1] == "rpgteleport" and sent[1].args[2] == 4601350760)
@@ -2789,6 +2790,18 @@ if SCENARIO == "map" then
 		local haze = false
 		for _, r in ipairs(sent) do if r.args[1] == "rpgteleport" and r.args[2] == 4601350760 then haze = true end end
 		check("3 dk kala Haze'e gidiyor", haze, tostring(status.Value))
+		-- two out at once: the one in this server is grabbed before leaving for the other map
+		entry("woodclone", "03:00", "[RPG] Village: Obelisk ")
+		local wc = mock.folder("woodclone", workspace, "Model")
+		mock.part("sh", Vector3.new(0, 10, 0), wc)
+		clock.Value = "03:09:00"
+		mock.advance(2.1)
+		check("bu server'da çıkmış olan önce: Grabbing woodclone", tostring(status.Value):find("Grabbing woodclone", 1, true) ~= nil, tostring(status.Value))
+		mock.value("BoolValue", "woodclone", true, un)
+		mock.advance(2.1)
+		check("aldıktan sonra diğerine döndü", tostring(status.Value):find("flyingraijin", 1, true) ~= nil, tostring(status.Value))
+		wc:Destroy()
+		ct.woodclone:Destroy() jutsuTab.woodclone:Destroy()
 		W:SetFlag("sn_on", false)
 		mock.advance(2.1)
 		check("kapalı: Off", status.Value == "Off")
