@@ -1,7 +1,7 @@
 -- Qustah ReplicatedStorage decompile: every script in ReplicatedStorage, decompiled, nothing left out.
 --   index.txt      every script: path, class, lines, size (or why it failed)
 --   all.txt        all sources in one file, each one headed by its path
---   outfit.txt     the path of the outfit module (the one with equipmodeltobod2 / Customize)
+--   outfit.txt     the path of the outfit module (equipmodeltobod2 + returncolor3: custocharacter)
 -- Saves to QustahRSDecomp/menu or QustahRSDecomp/map_<PlaceId> (so a run in the main menu and one on a map stay
 -- apart) and copies a summary. A line at the top of the screen shows how far it is. Server scripts have no code on
 -- the client; they are listed as skipped.
@@ -83,7 +83,7 @@ for i, s in ipairs(list) do
 		done = done + 1
 		local _, lines = src:gsub("\n", "")
 		index[#index + 1] = string.format("%s  [%s]  %d lines  %.1f KB", path, s.ClassName, lines + 1, #src / 1024)
-		if src:find("equipmodeltobod2", 1, true) or src:find("\"Customize\"", 1, true) then outfit[#outfit + 1] = path end
+		if src:find("equipmodeltobod2", 1, true) and src:find("returncolor3", 1, true) then outfit[#outfit + 1] = path end
 		all[#all + 1] = "\n==================== " .. path .. "  [" .. s.ClassName .. "]\n" .. src
 	elseif isServer then
 		skipped = skipped + 1
