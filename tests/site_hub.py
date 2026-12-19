@@ -13,6 +13,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ui_html as U
 
 ICONS = {}
+# every icon as a small dot in its colour (the game's filled icon sheet is not on the site)
+DOT = U.svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="black"/></svg>')
+_icon_uri = U.icon_uri
+U.icon_uri = lambda image: (_icon_uri(image) if image.startswith("rbxasset://custom/")
+                            else None if image.startswith("rbxthumb://") else DOT)  # (avatars keep their plain disc)
 
 
 def iconize(part):
