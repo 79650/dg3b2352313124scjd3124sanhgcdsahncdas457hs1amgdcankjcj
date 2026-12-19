@@ -2308,12 +2308,12 @@ if SCENARIO == "map" then
 		check("Maps boş: hepsi", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
 		local mapsDrop = L.find("Maps", "Dropdown")
 		check("listede olmayan harita (Training Field) dropdown'a eklendi", mapsDrop and table.find(mapsDrop.Items or {}, "Training Field") ~= nil)
-		local cards = {}
-		for _, name in ipairs({ "Rarity", "My time", "Scroll snipe", "Kendo Arts in menu" }) do
-			local e = L.find(name)
-			cards[#cards + 1] = e and e.card and tostring(rawget(e.card, "Title") or (e.card.cfg and e.card.cfg.Title)) or "?"
+		local order = {}
+		for i, e in ipairs(L.elements) do
+			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
 		end
-		check("Settings sayfası kart kart: Filters, Times, Snipe, Menu", table.concat(cards, ",") == "Filters,Times,Snipe,Menu", table.concat(cards, ","))
+		check("Settings (Spawns kartının sekmesi) bölümleri: Filters, Times, Snipe, Menu", table.concat(order, ",") ==
+			"Filters,Rarity,Maps,Category,Hide unlocked,Times,My time,Notify before spawn amount,Notify before spawn,Snipe,Scroll snipe,Teleport to spawn after,Menu,Kendo Arts in menu", table.concat(order, ","))
 		local back = L.find("Teleport to spawn after", "Toggle")
 		local dep = back and rawget(back, "cfg").DependsOn
 		check("Teleport to spawn after sadece snipe açıkken", dep and dep.Flag == "sh_scroll" and dep.Mode == "Hide")
