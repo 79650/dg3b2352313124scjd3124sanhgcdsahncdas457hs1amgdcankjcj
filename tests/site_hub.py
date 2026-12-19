@@ -283,7 +283,12 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     hp.before(md);
     const dist = panel.querySelector('[data-n="Distance"] span');
     if (dist) dist.textContent = "[67 studs]";
-    panels.push({ panel, hp, md, view: panel.closest(".v"), text: panel.querySelector('[data-n="HealthText"] span') });
+    const entry = { panel, hover: false, hp, md, view: panel.closest(".v"), text: panel.querySelector('[data-n="HealthText"] span') };
+    // The preview only moves while the pointer is on it
+    panel.style.pointerEvents = "auto";
+    panel.addEventListener("pointerenter", () => { entry.hover = true; });
+    panel.addEventListener("pointerleave", () => { entry.hover = false; });
+    panels.push(entry);
   };
   const espView = views.find(v => v.dataset.page === "ESP" && !v.dataset.card);
   // The ESP page's right column ends above da left one: its last card stretches (da game does it wit a spacer)
@@ -332,15 +337,19 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     }
     dress();
   });
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ease = x => x * x * (3 - 2 * x);
+  let last = performance.now();
   const tick = now => {
-    const t = calm ? 0 : ((now - t0) / 1000) %% 9;
-    // HP: full, hit down, held, healed; mode: charges up nd starts over
-    const hp = t < 2 ? 1 : t < 4 ? 1 - 0.62 * ease((t - 2) / 2) : t < 6 ? 0.38 : t < 7.2 ? 0.38 + 0.62 * ease((t - 6) / 1.2) : 1;
-    const md = calm ? 1 : Math.min(1, t / 7.2);
+    const dt = (now - last) / 1000;
+    last = now;
     for (const p of panels) {
       if (p.view.hidden) continue;
+      if (p.hover && !calm) p.t = ((p.t || 0) + dt) %% 9;
+      const t = p.t || 0;
+      // HP: full, hit down, held, healed; mode: charges up nd starts over
+      const hp = t < 2 ? 1 : t < 4 ? 1 - 0.62 * ease((t - 2) / 2) : t < 6 ? 0.38 : t < 7.2 ? 0.38 + 0.62 * ease((t - 6) / 1.2) : 1;
+      const md = calm ? 1 : Math.min(1, t / 7.2);
       p.hp.querySelector('[data-n="Fill"]').style.width = 110 * hp + "px";
       p.md.querySelector('[data-n="Fill"]').style.width = 110 * md + "px";
       if (p.text) p.text.textContent = Math.round(100 * hp) + " / 100";
