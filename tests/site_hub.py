@@ -188,6 +188,12 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     if (!v) return;
     views.forEach(x => (x.hidden = x !== v));
   };
+  // sidebar entries with no page in dis file (only some pages built): not clickable
+  const pages = new Set(views.map(x => x.dataset.page)), tabs = new Set(views.map(x => x.dataset.tab));
+  document.querySelectorAll('[data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"]').forEach(el => {
+    const n = el.dataset.n, ok = n.endsWith("Tab") ? tabs.has(n.slice(0, -3)) : pages.has(n.slice(0, -4));
+    if (!ok) el.style.pointerEvents = "none";
+  });
   const OFF = "rgba(63,63,66,1.000)", ON = "rgba(99,99,103,1.000)";
   document.addEventListener("click", e => {
     const sw = e.target.closest('[data-n="Switch"]') || e.target.closest('.g:has(> [data-n="Switch"])')?.querySelector(':scope > [data-n="Switch"]');
