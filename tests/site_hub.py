@@ -1,0 +1,125 @@
+"""The hub for the website: every page of a tests/snap.sh snapshot drawn as HTML (tests/ui_html.py, so it is the real
+window, not a copy) in one file, with the sidebar switching pages and the switches flipping.
+
+    python3 tests/site_hub.py /tmp/snap/map out.html [Tab_Page ...]   (first page listed opens first; default: all)
+"""
+import glob
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_html as U
+
+ICONS = {}
+
+
+def iconize(part):
+    """Each icon once, as a CSS variable: a page repeats the same few icons hundreds of times."""
+    def swap(m):
+        uri = m.group(1)
+        name = ICONS.setdefault(uri, "--i%d" % len(ICONS))
+        return "var(%s)" % name
+    return re.sub(r"url\((data:image/[^)]+)\)", swap, part)
+
+
+class Named(U.Html):
+    """ui_html's boxes, each with its gui's name (the page's script finds the sidebar and the switches by it)."""
+
+    SKIP = {"SmoothEdge"}  # (a sliced rim image Roblox draws as a thin edge; as a plain mask it covers the window)
+
+    def node(self, n, px, py, depth=0):
+        if n.get("Name") in self.SKIP: return
+        start = len(self.parts)
+        super().node(n, px, py, depth)
+        if len(self.parts) > start and self.parts[start].startswith('<div class="g"'):
+            name = str(n.get("Name") or "").replace('"', "")
+            self.parts[start] = self.parts[start].replace('<div class="g"', '<div class="g" data-n="%s"' % name, 1)
+
+
+def window(tree):
+    lay = U.R.Layout()
+    tree["_w"], tree["_h"] = U.R.VIEW
+    for k in U.R.kids(tree): lay.measure(k, *U.R.VIEW)
+    lay.children(tree, 0, 0, *U.R.VIEW)
+    main = next((k for k in U.R.kids(tree) if k.get("Name") == "Window" and "_r" in k), None)
+    x, y, w, h = main["_r"]
+    out = Named()
+    for k in U.R.kids(tree):
+        if k.get("Name") == "Window":
+            out.node(k, x, y)
+    return iconize("".join(out.parts)), (w, h)
+
+
+def main():
+    folder, target = sys.argv[1], sys.argv[2]
+    names = sys.argv[3:] or [os.path.basename(f)[:-5] for f in sorted(glob.glob(folder + "/*.json"))]
+    views, size = [], None
+    for i, name in enumerate(names):
+        body, wh = window(U.load(os.path.join(folder, name + ".json")))
+        size = size or wh
+        tab, _, page = name.partition("_")
+        views.append('<section class="v" data-tab="%s" data-page="%s"%s>%s</section>' % (tab, page or tab, "" if i == 0 else " hidden", body))
+    fonts = U.font_face()
+    icons = ":root{%s}" % ";".join("%s:url(%s)" % (v, k) for k, v in ICONS.items())
+    w, h = size
+    doc = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qustah hub</title>
+<style>%s%s
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{color-scheme:dark}
+#fit{width:%dpx;height:%dpx;position:relative;transform-origin:0 0}
+.v{position:absolute;inset:0}.v[hidden]{display:none}
+.g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}
+.g{pointer-events:none}
+[data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
+[data-n="SideList"] [data-n] *,[data-n="Switch"] *{pointer-events:none}
+</style></head><body><div id="fit">%s</div>
+<script>
+{
+  const W = %d, H = %d, fit = document.getElementById("fit");
+  const scale = () => { const s = Math.min(1, innerWidth / W); fit.style.transform = "scale(" + s + ")"; document.body.style.height = H * s + "px"; parent.postMessage({ hubHeight: H * s }, "*"); };
+  addEventListener("resize", scale); scale();
+  setTimeout(scale, 300); setTimeout(scale, 1500); // (the page around it may not listen yet)
+  const views = [...document.querySelectorAll(".v")];
+  const show = (tab, page) => {
+    const v = views.find(x => x.dataset.tab === tab && (!page || x.dataset.page === page));
+    if (!v) return;
+    views.forEach(x => (x.hidden = x !== v));
+  };
+  const OFF = "rgba(63,63,66,1.000)", ON = "rgba(99,99,103,1.000)";
+  document.addEventListener("click", e => {
+    const sw = e.target.closest('[data-n="Switch"]') || e.target.closest('.g:has(> [data-n="Switch"])')?.querySelector(':scope > [data-n="Switch"]');
+    if (sw) {
+      const knob = sw.querySelector('[data-n="Knob"]');
+      const on = !sw.style.background.includes("99, 99, 103") && !sw.style.background.includes("99,99,103");
+      sw.style.background = on ? ON : OFF;
+      if (knob) knob.style.left = on ? "18px" : "2px";
+      return;
+    }
+    const strip = e.target.closest('[data-n="Strip"] [data-n]');
+    if (strip) {
+      const v = views.find(x => x.dataset.page === strip.dataset.n) || views.find(x => x.dataset.tab === strip.dataset.n);
+      if (v) show(v.dataset.tab, v.dataset.page);
+      return;
+    }
+    const nav = e.target.closest('[data-n$="Tab"],[data-n$="Page"]');
+    if (!nav || !nav.closest('[data-n="SideList"]')) return;
+    const n = nav.dataset.n;
+    if (n.endsWith("Tab")) show(n.slice(0, -3));
+    else {
+      const page = n.slice(0, -4);
+      const v = views.find(x => x.dataset.page === page);
+      if (v) show(v.dataset.tab, page);
+    }
+  });
+}
+</script></body></html>""" % (fonts, icons, w, h, "".join(views), w, h)
+    open(target, "w").write(doc)
+    print("wrote %s: %d pages, %d icons, %.0f KB" % (target, len(views), len(ICONS), len(doc) / 1024))
+
+
+if __name__ == "__main__":
+    main()
