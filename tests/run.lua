@@ -2983,7 +2983,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sn_on", true)
 		mock.advance(12)
 		check("aşağıda saklı kopya sayılmıyor; snipe başka adlı modeli alırken bekliyor, server değiştirmiyor",
-			tostring(status.Value):find("Grabbing bunnyrealitywarp", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
+			tostring(status.Value):find("Grabbing Scroll", 1, true) ~= nil and #mock.remotesSince(t0, "startevent") == 0, tostring(status.Value))
 		model:Destroy()
 		local notes = mock.folder("DOSPAWM", gt)
 		local note = mock.value("StringValue", "note", "[ bunnyrealitywarp HAS SPAWNED ]", notes)
@@ -3204,6 +3204,37 @@ if SCENARIO == "map" then
 		W:SetFlag("sn_on", false)
 		mock.advance(0.2)
 		check("sniper kapalı: eski hali", hrp.CanCollide == true)
+	end)
+
+	test("Sniper: hedef başka mapte ama burada bir scroll alınıyorsa ışınlanmıyor, bitince gidiyor", function()
+		local gt = workspace.GLOBALTIME
+		local ct = gt.clienttell
+		local clock = gt.globalesttime
+		local e = mock.value("StringValue", "farscroll", "05:00", ct)
+		mock.value("StringValue", "location", "[RPG] Village: Haze", e)
+		mock.value("IntValue", "rarity", 10, e)
+		local jt = RS_.Main.ingame.Menu.JutsuTab
+		local b = mock.folder("farscroll", jt, "ImageButton")
+		local model = mock.folder("herescroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(40, 20, 40), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		local pass = mock.folder("privateservers", me.gamepasses)
+		local oldPlace, oldClock = mock.game.__p.PlaceId, clock.Value
+		mock.game.__p.PlaceId = 4601350394
+		clock.Value = "05:02:00"
+		W:SetFlag("sc_maps", { "Haze" })
+		local t0 = mock.now
+		W:SetFlag("sn_on", true)
+		mock.advance(8)
+		check("burada alırken Haze'e gitmiyor", #mock.remotesSince(t0, "startevent") == 0, tostring(L.find("Status", "Info").Value))
+		model:Destroy()
+		mock.advance(8)
+		check("bitince gidiyor", #mock.remotesSince(t0, "startevent") > 0, tostring(L.find("Status", "Info").Value))
+		W:SetFlag("sn_on", false)
+		W:SetFlag("sc_maps", {})
+		mock.game.__p.PlaceId, clock.Value = oldPlace, oldClock
+		e:Destroy() b:Destroy() pass:Destroy()
+		mock.advance(31)
 	end)
 
 	test("Sniper: aynı durumda 2 dk takılırsa yeni server açıyor", function()
