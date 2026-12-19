@@ -3202,15 +3202,23 @@ if SCENARIO == "map" then
 		spawnModel:Destroy() npc:Destroy() note:Destroy()
 	end)
 
-	test("Scroll sniper açıkken noclip de açık, kapanınca geri", function()
+	test("Scroll sniper: noclip sadece bir scroll'a giderken / alırken, açınca hemen değil", function()
 		local hrp = me.Character.HumanoidRootPart
 		hrp.CanCollide = true
 		W:SetFlag("p noclip", false)
 		W:SetFlag("sn_on", true)
-		mock.advance(0.2)
-		check("sniper açık: çarpışma kapalı", hrp.CanCollide == false)
+		mock.advance(0.5)
+		check("sniper açık, scroll alınmıyor: çarpışma açık", hrp.CanCollide == true)
+		local gt = workspace.GLOBALTIME
+		local model = mock.folder("noclipscroll", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(30, 20, 30), model)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		mock.advance(1)
+		check("scroll alınırken: çarpışma kapalı", hrp.CanCollide == false)
 		W:SetFlag("sn_on", false)
-		mock.advance(0.2)
+		mock.advance(0.3)
+		model:Destroy()
+		mock.advance(0.5)
 		check("sniper kapalı: eski hali", hrp.CanCollide == true)
 	end)
 
