@@ -78,16 +78,65 @@ def site_font():
     return "".join(rules)
 
 
+def tab_groups(tree):
+    """The cards of the open page with tabs in their title row: (card, [buttons], {name: section})."""
+    def find(n, name):
+        if n.get("Name") == name: return n
+        for k in n.get("kids", []):
+            r = find(k, name)
+            if r: return r
+    pages = find(tree, "Pages")
+    page = next((k for k in (pages or {}).get("kids", []) if k.get("ClassName") == "ScrollingFrame" and k.get("Visible", True)), None)
+    out = []
+
+    def walk(n):
+        heading = next((k for k in n.get("kids", []) if k.get("Name") == "Heading"), None)
+        tabs = heading and next((k for k in heading.get("kids", []) if k.get("Name") == "Tabs"), None)
+        seg = tabs and next((k for k in tabs.get("kids", []) if k.get("Name") == "Segment"), None)
+        if seg:
+            buttons = [k for k in seg.get("kids", []) if k.get("ClassName") == "TextButton"]
+            sections = {k["Name"][8:]: k for k in n.get("kids", []) if str(k.get("Name", "")).startswith("Section_")}
+            if buttons and all(b.get("Name") in sections for b in buttons):
+                out.append((n, buttons, sections))
+        for k in n.get("kids", []): walk(k)
+    if page: walk(page)
+    return out
+
+
+def select(group, name):
+    """The card's tab `name` chosen: its section shown, its button in the chosen look."""
+    card, buttons, sections = group
+    on = next(b for b in buttons if b.get("BackgroundTransparency", 1) < 1)
+    off = next((b for b in buttons if b is not on), on)
+    look_on = {k: on.get(k) for k in ("BackgroundTransparency", "BackgroundColor3", "TextColor3")}
+    look_off = {k: off.get(k) for k in ("BackgroundTransparency", "BackgroundColor3", "TextColor3")}
+    for b in buttons:
+        b.update(look_on if b["Name"] == name else look_off)
+    for key, sec in sections.items():
+        sec["Visible"] = key == name
+
+
 def main():
     folder, target = sys.argv[1], sys.argv[2]
     names = sys.argv[3:] or [os.path.basename(f)[:-5] for f in sorted(glob.glob(folder + "/*.json"))]
     views, size = [], None
+    import copy
     for i, name in enumerate(names):
-        body, wh = window(U.load(os.path.join(folder, name + ".json")))
-        size = size or wh
+        tree = U.load(os.path.join(folder, name + ".json"))
         tab, _, page = name.partition("_")
-        page = page.replace("_", " ")  # (RC_Shop is da RC Shop page)
-        views.append('<section class="v" data-tab="%s" data-page="%s"%s>%s</section>' % (tab, page or tab, "" if i == 0 else " hidden", body))
+        page = (page or tab).replace("_", " ")  # (RC_Shop is da RC Shop page)
+        variants = [("", "", tree)]
+        for gi, group in enumerate(tab_groups(tree)):
+            for b in group[1]:
+                if b.get("BackgroundTransparency", 1) < 1: continue  # (da one open already: da page itself)
+                other = copy.deepcopy(tree)
+                select(tab_groups(other)[gi], b["Name"])
+                variants.append((group[0]["Name"], b["Name"], other))
+        for card, sel, t in variants:
+            body, wh = window(t)
+            size = size or wh
+            views.append('<section class="v" data-tab="%s" data-page="%s" data-card="%s" data-sel="%s"%s>%s</section>'
+                         % (tab, page, card.replace('"', ""), sel, "" if not views else " hidden", body))
     fonts = site_font()
     icons = ":root{%s}" % ";".join("%s:url(%s)" % (v, k) for k, v in ICONS.items())
     w, h = size
@@ -104,7 +153,8 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 .g{pointer-events:none}
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
-[data-n="SideList"] [data-n] *,[data-n="Switch"] *{pointer-events:none}
+[data-n="Segment"] > [data-n]{pointer-events:auto;cursor:pointer}
+[data-n="SideList"] [data-n] *,[data-n="Switch"] *,[data-n="Segment"] [data-n] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
 <script>
 {
@@ -114,7 +164,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
   setTimeout(scale, 300); setTimeout(scale, 1500); // (the page around it may not listen yet)
   const views = [...document.querySelectorAll(".v")];
   const show = (tab, page) => {
-    const v = views.find(x => x.dataset.tab === tab && (!page || x.dataset.page === page));
+    const v = views.find(x => x.dataset.tab === tab && (!page || x.dataset.page === page) && !x.dataset.card);
     if (!v) return;
     views.forEach(x => (x.hidden = x !== v));
   };
@@ -126,6 +176,15 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
       const on = !sw.style.background.includes("99, 99, 103") && !sw.style.background.includes("99,99,103");
       sw.style.background = on ? ON : OFF;
       if (knob) knob.style.left = on ? "18px" : "2px";
+      return;
+    }
+    const seg = e.target.closest('[data-n="Segment"] > [data-n]');
+    if (seg) { // a card's tab: da same page with dat tab open (or da page itself for its first tab)
+      const cur = views.find(x => !x.hidden);
+      const card = seg.closest('[data-n="Heading"]').parentElement.dataset.n;
+      const v = views.find(x => x.dataset.page === cur.dataset.page && x.dataset.tab === cur.dataset.tab && x.dataset.card === card && x.dataset.sel === seg.dataset.n)
+        || views.find(x => x.dataset.page === cur.dataset.page && x.dataset.tab === cur.dataset.tab && !x.dataset.card);
+      views.forEach(x => (x.hidden = x !== v));
       return;
     }
     const strip = e.target.closest('[data-n="Strip"] [data-n]');
