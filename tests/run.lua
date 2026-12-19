@@ -3285,6 +3285,44 @@ if SCENARIO == "map" then
 		mock.advance(31)
 	end)
 
+	test("Sniper: rota: Haze'de 1 çıkmış + 2 az sonra (3), Dunes'ta 2 çıkmış: önce Haze (Dunes'takiler sonra da yetişir)", function()
+		local gt = workspace.GLOBALTIME
+		local ct = gt.clienttell
+		local clock = gt.globalesttime
+		local jt = RS_.Main.ingame.Menu.JutsuTab
+		local made = {}
+		local function entry(code, at, place)
+			local e = mock.value("StringValue", code, at, ct)
+			mock.value("StringValue", "location", "[RPG] Village: " .. place, e)
+			mock.value("IntValue", "rarity", 10, e)
+			made[#made + 1] = e
+			made[#made + 1] = mock.folder(code, jt, "ImageButton")
+		end
+		entry("rta1", "07:01", "Haze")      -- out, 3 min left
+		entry("rta2", "07:25", "Haze")      -- in 2 min
+		entry("rta3", "07:26", "Haze")      -- in 3 min
+		entry("rtb1", "07:10", "Dunes")     -- out, 12 min left
+		entry("rtb2", "07:10", "Dunes")
+		local pass = mock.folder("privateservers", me.gamepasses)
+		local oldPlace, oldClock = mock.game.__p.PlaceId, clock.Value
+		mock.game.__p.PlaceId = 4601350809
+		clock.Value = "07:23:00"
+		W:SetFlag("sc_maps", { "Haze", "Dunes" })
+		W:SetFlag("sn_lead", 1)
+		local t0 = mock.now
+		W:SetFlag("sn_on", true)
+		mock.advance(6)
+		local sent = {}
+		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) end
+		check("önce Haze", sent[1] == "createprivateserver:4601350760", table.concat(sent, ","))
+		W:SetFlag("sn_on", false)
+		W:SetFlag("sc_maps", {})
+		mock.game.__p.PlaceId, clock.Value = oldPlace, oldClock
+		for _, m in ipairs(made) do m:Destroy() end
+		pass:Destroy()
+		mock.advance(31)
+	end)
+
 	test("Sniper: aynı durumda 2 dk takılırsa yeni server açıyor", function()
 		local gt = workspace.GLOBALTIME
 		local clock = gt:FindFirstChild("globalesttime")
