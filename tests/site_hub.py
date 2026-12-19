@@ -48,6 +48,8 @@ def dot_icons(n):
     """A card whose icon the lib could not load (empty Image) gets its dot too, like every other card."""
     if n.get("Name") == "CardIcon" and not n.get("Image"):
         n["Image"] = "rbxassetid://0"
+    if n.get("Name") in ("FillSpacer", "BalanceSpacer", "MatchSpacer"):  # (sized in da game to match da other column; here they only leave a hole)
+        n["Visible"] = False
     for k in n.get("kids", []): dot_icons(k)
 
 
