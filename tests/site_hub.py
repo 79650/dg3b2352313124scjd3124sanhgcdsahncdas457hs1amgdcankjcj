@@ -174,6 +174,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
 [data-n="Segment"] > [data-n]{pointer-events:auto;cursor:pointer}
+[data-n="ProfileCard"] [data-n="Anonymous"] [data-n="Icon"] > div{background:rgb(159,214,176) !important}  /* the profile dot is green like Connected */
 [data-n="StatusDot"]{transform:scale(1.8)}  /* (da lib's 10px dot draws as a tiny 4px one here) */
 [data-n="SideList"] [data-n] *,[data-n="Switch"] *,[data-n="Segment"] [data-n] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
