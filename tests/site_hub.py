@@ -174,6 +174,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
 [data-n="Segment"] > [data-n]{pointer-events:auto;cursor:pointer}
+[data-n="StatusDot"]{transform:scale(1.8)}  /* (da lib's 10px dot draws as a tiny 4px one here) */
 [data-n="SideList"] [data-n] *,[data-n="Switch"] *,[data-n="Segment"] [data-n] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
 <script>
@@ -251,7 +252,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     }
   });
 
-  // The overhead preview (ESP page, and a target card on da Combat pages) is live: HP nd mode bars run, da colour dots
+  // The overhead preview on da ESP page is live: HP nd mode bars run, da colour dots
   // recolour dem nd Smooth / Stripes dresses dem.
   const theme = { hp: "", md: "", hpStripes: false, mdStripes: false };
   const HATCH = "repeating-linear-gradient(135deg,rgba(0,0,0,0.3) 0px,rgba(0,0,0,0.3) 2px,rgba(0,0,0,0) 2px,rgba(0,0,0,0) 5px)";
@@ -278,30 +279,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     hp.before(md);
     panels.push({ panel, hp, md, view: panel.closest(".v"), text: panel.querySelector('[data-n="HealthText"] span') });
   };
-  // da Combat pages end above da window's bottom: a target preview fills da strip under dere cards
   const espView = views.find(v => v.dataset.page === "ESP" && !v.dataset.card);
-  const card = espView && [...pristine.get(espView).querySelectorAll('[data-n="Card"]')].find(c => c.querySelector(':scope > [data-n="Canvas"]'));
-  for (const v of views) {
-    const columns = v.dataset.tab === "Combat" && !v.dataset.card && v.querySelector('[data-n="Columns"]');
-    if (!columns || !card) continue;
-    const content = columns.parentElement, pages = content.parentElement.parentElement;
-    const top = Math.max(...[...columns.children].map(c => num(c, "top") + num(c, "height"))) + num(columns, "top") + 10;
-    const h = num(pages, "height") - num(content, "top") - top - 8;
-    if (h < 100) continue;
-    const c = card.cloneNode(true), w = num(content, "width"), canvas = c.querySelector(':scope > [data-n="Canvas"]');
-    const cw = w - 28, ch = h - 20, back = canvas.querySelector(':scope > [data-n="Backdrop"]');
-    Object.assign(c.style, { top: top + "px", height: h + "px", width: w + "px" });
-    Object.assign(canvas.style, { width: cw + "px", height: ch + "px" });
-    Object.assign(back.style, { width: cw + "px", height: ch + "px" });
-    back.querySelectorAll(':scope > [data-n="Frame"]').forEach(f => (f.style.left = num(f, "left") * cw / 377 + "px"));
-    c.querySelector('[data-n="Controls"]')?.remove();
-    const panel = c.querySelector('[data-n="Panel"]');
-    Object.assign(panel.style, { left: (cw - 300) / 2 + "px", top: Math.max(4, (ch - 66) / 2) + "px" });
-    const name = c.querySelector('[data-n="PlayerName"] span');
-    name.firstChild.nodeValue = "Rival "; name.querySelector("span").textContent = "[rival_01]";
-    content.appendChild(c);
-    content.style.height = top + h + "px";
-  }
   views.forEach(v => v.querySelectorAll('[data-n="Panel"]').forEach(setupPanel));
   // starting look: da selected dots of da ESP page
   const selected = row => { const f = row.querySelector(':scope > [data-n="Frame"]'); return f && [...f.children].find(d => d.firstElementChild && d.firstElementChild.style.boxShadow); };
