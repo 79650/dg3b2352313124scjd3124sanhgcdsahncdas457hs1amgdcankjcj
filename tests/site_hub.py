@@ -183,6 +183,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
   addEventListener("resize", scale); scale();
   setTimeout(scale, 300); setTimeout(scale, 1500); // (the page around it may not listen yet)
   const views = [...document.querySelectorAll(".v")];
+  const pristine = new Map(views.map(v => [v, v.cloneNode(true)])); // (card tabs copy from these, untouched)
   const show = (tab, page) => {
     const v = views.find(x => x.dataset.tab === tab && (!page || x.dataset.page === page) && !x.dataset.card);
     if (!v) return;
@@ -212,12 +213,25 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
       return;
     }
     const seg = e.target.closest('[data-n="Segment"] > [data-n]');
-    if (seg) { // a card's tab: da same page with dat tab open (or da page itself for its first tab)
+    if (seg) { // a card's tab: only dat card swaps to da view wit dat tab open, da other cards keep theirs
       const cur = views.find(x => !x.hidden);
-      const card = seg.closest('[data-n="Heading"]').parentElement.dataset.n;
-      const v = views.find(x => x.dataset.page === cur.dataset.page && x.dataset.tab === cur.dataset.tab && x.dataset.card === card && x.dataset.sel === seg.dataset.n)
-        || views.find(x => x.dataset.page === cur.dataset.page && x.dataset.tab === cur.dataset.tab && !x.dataset.card);
-      views.forEach(x => (x.hidden = x !== v));
+      const cardEl = seg.closest('[data-n="Heading"]').parentElement, card = cardEl.dataset.n;
+      const same = v => v.dataset.page === cur.dataset.page && v.dataset.tab === cur.dataset.tab;
+      const src = views.find(x => same(x) && x.dataset.card === card && x.dataset.sel === seg.dataset.n) || views.find(x => same(x) && !x.dataset.card);
+      const q = root => [...root.querySelectorAll('[data-n="' + CSS.escape(card) + '"]')].filter(el => el.querySelector(':scope > [data-n="Heading"]'));
+      const fresh = q(pristine.get(src))[q(cur).indexOf(cardEl)];
+      if (!fresh) return;
+      const next = fresh.cloneNode(true), px = el => parseFloat(el.style.top) || 0, h = el => parseFloat(el.style.height) || 0;
+      const d = h(next) - h(cardEl), col = cardEl.parentElement;
+      cardEl.replaceWith(next);
+      if (d) { // a taller or shorter card pushes da ones under it in its column
+        for (const sib of col.children) if (sib !== next && px(sib) > px(next)) sib.style.top = px(sib) + d + "px";
+        col.style.height = h(col) + d + "px";
+        const cols = col.parentElement, content = cols.parentElement;
+        const tall = Math.max(...[...cols.children].map(h)), grow = tall - h(cols);
+        cols.style.height = tall + "px";
+        if (content) content.style.height = h(content) + grow + "px";
+      }
       return;
     }
     const strip = e.target.closest('[data-n="Strip"] [data-n]');
