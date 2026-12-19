@@ -2897,6 +2897,15 @@ if SCENARIO == "map" then
 			if tostring(L.notifications[i].Content):find("skipped", 1, true) then skipped = true end
 		end
 		check("1 server denendi, bulunamayınca atlandı", skipped)
+		before = #L.notifications
+		W:SetFlag("sc_maps", { "Dunes" })                    -- (Dunes only: du1 and du2 both out, both get skipped)
+		mock.advance(200)
+		local again = false
+		for i = before + 1, #L.notifications do
+			if tostring(L.notifications[i].Content):find("trying em again", 1, true) then again = true end
+		end
+		check("hepsi atlandı ama süre var: baştan tekrar deniyor", again)
+		W:SetFlag("sc_maps", { "Haze", "Dunes" })
 		for _, c in ipairs({ "du1", "du2", "hz1" }) do mock.value("BoolValue", c, true, un) end
 		mock.game.__p.PlaceId = 4601350760
 		clock.Value = "05:19:45"
