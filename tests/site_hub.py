@@ -228,10 +228,14 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
       if (d) { // a taller or shorter card pushes da ones under it in its column
         for (const sib of col.children) if (sib !== next && px(sib) > px(next)) sib.style.top = px(sib) + d + "px";
         col.style.height = h(col) + d + "px";
+        balance(cur);
         const cols = col.parentElement, content = cols.parentElement;
         const tall = Math.max(...[...cols.children].map(h)), grow = tall - h(cols);
         cols.style.height = tall + "px";
-        if (content) content.style.height = h(content) + grow + "px";
+        if (content) { // da cards under da columns follow
+          content.style.height = h(content) + grow + "px";
+          for (const sib of content.children) if (sib !== cols && px(sib) > px(cols)) sib.style.top = px(sib) + grow + "px";
+        }
       }
       return;
     }
@@ -277,10 +281,26 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
     md.querySelectorAll(':scope > [data-n="Frame"]').forEach(f => f.remove());
     md.querySelector('[data-n="Fill"]').style.height = "6px";
     hp.before(md);
+    const dist = panel.querySelector('[data-n="Distance"] span');
+    if (dist) dist.textContent = "[67 studs]";
     panels.push({ panel, hp, md, view: panel.closest(".v"), text: panel.querySelector('[data-n="HealthText"] span') });
   };
   const espView = views.find(v => v.dataset.page === "ESP" && !v.dataset.card);
+  // The ESP page's right column ends above da left one: its last card stretches (da game does it wit a spacer)
+  function balance(v) {
+    if (v.dataset.page !== "ESP") return;
+    const cols = v.querySelector('[data-n="Columns"]');
+    const l = cols && cols.querySelector(':scope > [data-n="Left"]'), r = cols && cols.querySelector(':scope > [data-n="Right"]');
+    if (!l || !r) return;
+    const bottom = c => Math.max(...[...c.children].map(k => num(k, "top") + num(k, "height")));
+    const last = [...r.children].reduce((a, k) => (num(k, "top") > num(a, "top") ? k : a));
+    if (!last.dataset.nat) last.dataset.nat = num(last, "height");
+    const nat = +last.dataset.nat, extra = num(last, "height") - nat;
+    last.style.height = nat + Math.max(0, bottom(l) - (bottom(r) - extra)) + "px";
+    r.style.height = bottom(r) + "px";
+  }
   views.forEach(v => v.querySelectorAll('[data-n="Panel"]').forEach(setupPanel));
+  views.forEach(balance);
   // starting look: da selected dots of da ESP page
   const selected = row => { const f = row.querySelector(':scope > [data-n="Frame"]'); return f && [...f.children].find(d => d.firstElementChild && d.firstElementChild.style.boxShadow); };
   if (espView) {
