@@ -164,8 +164,8 @@ local ENV = mock.genv
 test("hub yüklendi", function()
 	check("yüklenirken hata yok", #mock.errors == 0, mock.errors[1])
 	check("pencere oluştu", W ~= nil)
-	local want = SCENARIO == "menu" and { "Dashboard", "Farm", "Spin", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }
-		or { "Dashboard", "Farm", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }   -- Spin only in the main menu
+	local want = SCENARIO == "menu" and { "Dashboard", "Farm", "Scrolls", "Spin", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }
+		or { "Dashboard", "Farm", "Scrolls", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }   -- Spin only in the main menu
 	local got = {}
 	for _, t in ipairs(W.tabs) do got[#got + 1] = t.Title end
 	check("sekmeler: " .. table.concat(want, ", "), table.concat(got, ",") == table.concat(want, ","), table.concat(got, ","))
@@ -211,7 +211,7 @@ if SCENARIO == "map" then
 		local need = {
 			Farm = { "Green scroll farm", "Boss farm", "Legacy farm mode", "NPC kill aura", "Selection", "Bosses",
 				 "Bosses on map", "Auto rank", "Rank up after MAX", "Use RELL coins",
-				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
+				"Stop at spins", "Stats", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Outside FOV", "Visibility check",
 				"All checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
@@ -228,6 +228,9 @@ if SCENARIO == "map" then
 				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
 			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
+			Scrolls = { "Rarity", "Maps", "Category", "Hide unlocked", "My time", "Notify before spawn", "Scroll snipe",
+				"Teleport to spawn after", "Kendo Arts in menu", "Scroll sniper", "Status", "Same map next", "Leave before spawn",
+				"Max servers per scroll", "Dawn Hideout access" },
 		}
 		for tab, list in pairs(need) do
 			local have = L.titles(tab)
@@ -2253,7 +2256,7 @@ if SCENARIO == "map" then
 		local have2 = mock.value("BoolValue", "lariatfist", true, un)
 		local timed, passed, others = nil, nil, 0
 		for _, e in ipairs(L.elements) do
-			if e.Kind == "Table" and e.tab and e.tab.Title == "Farm" then
+			if e.Kind == "Table" and e.tab and e.tab.Title == "Scrolls" then
 				local empty = tostring(rawget(e, "cfg").Empty)
 				if empty:find("No more scrolls") then timed = e elseif empty:find("passed") then passed = e
 				elseif empty:find("boss drops") then others = others + 1 end
@@ -2305,12 +2308,12 @@ if SCENARIO == "map" then
 		check("Maps boş: hepsi", codesOf(timed) == "firebending,waterbending,boxing", codesOf(timed))
 		local mapsDrop = L.find("Maps", "Dropdown")
 		check("listede olmayan harita (Training Field) dropdown'a eklendi", mapsDrop and table.find(mapsDrop.Items or {}, "Training Field") ~= nil)
-		local order = {}
-		for i, e in ipairs(L.elements) do
-			if e.card and e.card == L.find("My time", "Toggle").card then order[#order + 1] = e.Title or e.Kind end
+		local cards = {}
+		for _, name in ipairs({ "Rarity", "My time", "Scroll snipe", "Kendo Arts in menu" }) do
+			local e = L.find(name)
+			cards[#cards + 1] = e and e.card and tostring(rawget(e.card, "Title") or (e.card.cfg and e.card.cfg.Title)) or "?"
 		end
-		check("Settings bölümleri: Filters, Times, Snipe, Menu", table.concat(order, ",") ==
-			"Filters,Rarity,Maps,Category,Hide unlocked,Times,My time,Notify before spawn amount,Notify before spawn,Snipe,Scroll snipe,Teleport to spawn after,Menu,Kendo Arts in menu", table.concat(order, ","))
+		check("Settings sayfası kart kart: Filters, Times, Snipe, Menu", table.concat(cards, ",") == "Filters,Times,Snipe,Menu", table.concat(cards, ","))
 		local back = L.find("Teleport to spawn after", "Toggle")
 		local dep = back and rawget(back, "cfg").DependsOn
 		check("Teleport to spawn after sadece snipe açıkken", dep and dep.Flag == "sh_scroll" and dep.Mode == "Hide")
@@ -2326,7 +2329,7 @@ if SCENARIO == "map" then
 		check("! : Creator story ve şartı olmayanlarda yok", rowOf(timed, "waterbending").Info == nil and rowOf(timed, "boxing").Info == nil)
 		local snipe = L.find("Scroll snipe", "Toggle")
 		local myTime = L.find("My time", "Toggle")
-		check("Scroll snipe Scrolls › Settings'te (My time ile aynı yerde)", snipe and myTime and snipe.card ~= nil and snipe.card == myTime.card)
+		check("Scroll snipe Scrolls sekmesinde (My time ile aynı sayfada)", snipe and myTime and snipe.tab == myTime.tab and snipe.tab.Title == "Scrolls")
 		W:SetFlag("sc_hideowned", false)
 		mock.advance(0.1)
 		check("gizleme kapalıyken scroll'u alınan da görünüyor", rowOf(timed, "toadsage") ~= nil)
@@ -3219,7 +3222,7 @@ if SCENARIO == "menu" then
 	test("Ana menüde sadece Spin, Loadout (Changer, Movesets) ve Server görünüyor", function()
 		local hidden, shown = {}, {}
 		for _, t in ipairs(W.tabs) do if t.Hidden then hidden[#hidden + 1] = t.Title else shown[#shown + 1] = t.Title end end
-		check("gizli sekmeler: Farm, Combat, Visuals, Player", table.concat(hidden, ",") == "Farm,Combat,Visuals,Player", table.concat(hidden, ","))
+		check("gizli sekmeler: Farm, Scrolls, Combat, Visuals, Player", table.concat(hidden, ",") == "Farm,Scrolls,Combat,Visuals,Player", table.concat(hidden, ","))
 		check("görünenler", table.concat(shown, ",") == "Dashboard,Spin,Loadout,Server,Settings", table.concat(shown, ","))
 		local loadout
 		for _, t in ipairs(W.tabs) do if t.Title == "Loadout" then loadout = t end end
