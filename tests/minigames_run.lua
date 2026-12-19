@@ -30,9 +30,13 @@ end
 -- Luau allows 200 locals in a function and the main chunk counts; past that the script does not load at all.
 test("ana gövdede 200 local sınırı", function()
 	local f = assert(io.open(SOURCE)) local src = f:read("a") f:close()
-	local n = 0
+	local n, inTA, prev = 0, false, ""
 	for line in (src .. "\n"):gmatch("(.-)\n") do
-		local names = line:match("^local function (%w+)") or line:match("^local ([%w_, ]+)")
+		-- (Target Assist's block runs alone, in its own place: its locals are gone before da minigames' start)
+		if line:match("^if game%.PlaceId == 12946369250 then") then inTA = true end
+		if inTA and line == "end" and prev == "    return" then inTA = false end
+		prev = line
+		local names = not inTA and (line:match("^local function (%w+)") or line:match("^local ([%w_, ]+)"))
 		if names then
 			for name in names:gmatch("[%w_]+") do n = n + 1 end
 		end
@@ -41,6 +45,7 @@ test("ana gövdede 200 local sınırı", function()
 end)
 
 ----- World -----
+mock.game.__p.PlaceId = 277751860
 local me = mock.player("Me", V3(0, 5, 0), { silent = true })
 mock.folder("PlayerGui", me, "PlayerGui")
 mock.PS.__p.LocalPlayer = me

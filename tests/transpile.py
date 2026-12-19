@@ -46,7 +46,7 @@ def segments(src):
 COMPOUND = re.compile(r"([A-Za-z_][\w\.\[\]\"']*)\s*(\+|-|\*|/|\.\.)=(?!=)\s*")
 
 def expr_end(code, k):
-    """Where the expression starting at k ends: end of line, or 'end'/'else'/'elseif' at depth 0."""
+    """Where the expression starting at k ends: end of line, a ';', or 'end'/'else'/'elseif' at depth 0."""
     depth, i = 0, k
     while i < len(code):
         ch = code[i]
@@ -54,7 +54,7 @@ def expr_end(code, k):
         elif ch in ")]}":
             if depth == 0: return i
             depth -= 1
-        elif ch == "\n" and depth == 0: return i
+        elif ch in "\n;" and depth == 0: return i
         elif depth == 0 and re.match(r"\b(end|else|elseif)\b", code[i:]) and (i == 0 or not (code[i-1].isalnum() or code[i-1] == "_")):
             return i
         i += 1
