@@ -1060,7 +1060,7 @@ function M.player(name, pos, opts)
 	p.__p.Neutral = true
 	p.__p.Team = nil
 	p.__p.TeamColor = { Color = Color3.new(1, 1, 1) }
-	p.__p.AccountAge = 100
+	p.__p.AccountAge = math.floor((os.time() - os.time({ year = 2026, month = 9, day = 10, hour = 0 })) / 86400)  -- (always created on 10 Sep: the dashboard picture does not move with the calendar)
 	p.__p.MembershipType = Enum.MembershipType.None
 	p.__p.CameraMaxZoomDistance = 128
 	if pos then p.__p.Character = M.character(name, pos) end
