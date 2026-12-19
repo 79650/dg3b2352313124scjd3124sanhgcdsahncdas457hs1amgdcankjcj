@@ -2771,6 +2771,7 @@ if SCENARIO == "map" then
 		pass:Destroy()
 
 		local status = L.find("Status", "Info")
+		W:SetFlag("sn_lead", 3) -- (the tests time it with a 3 min lead)
 		W:SetFlag("sn_on", true)
 		for i = 1, 40 do mock.value("StringValue", "drop" .. i, "", ct) end -- the rest of the game's list (boss drops)
 		mock.advance(0.5)
