@@ -66,6 +66,18 @@ def window(tree):
     return iconize("".join(out.parts)), (w, h)
 
 
+def site_font():
+    """Inter for the site (the game's Ubuntu looks soft at these small sizes in a browser); the layout keeps the lib's
+    measures, the text boxes centre or end it like the game does."""
+    import base64
+    rules = []
+    for weight in ("400", "500", "700"):
+        path = os.path.join(U.ASSETS, "inter", "inter-latin-%s-normal.woff2" % weight)
+        data = base64.b64encode(open(path, "rb").read()).decode()
+        rules.append("@font-face{font-family:U;font-weight:%s;src:url(data:font/woff2;base64,%s) format('woff2')}" % (weight, data))
+    return "".join(rules)
+
+
 def main():
     folder, target = sys.argv[1], sys.argv[2]
     names = sys.argv[3:] or [os.path.basename(f)[:-5] for f in sorted(glob.glob(folder + "/*.json"))]
@@ -76,7 +88,7 @@ def main():
         tab, _, page = name.partition("_")
         page = page.replace("_", " ")  # (RC_Shop is da RC Shop page)
         views.append('<section class="v" data-tab="%s" data-page="%s"%s>%s</section>' % (tab, page or tab, "" if i == 0 else " hidden", body))
-    fonts = U.font_face()
+    fonts = site_font()
     icons = ":root{%s}" % ";".join("%s:url(%s)" % (v, k) for k, v in ICONS.items())
     w, h = size
     doc = """<!DOCTYPE html>
@@ -88,6 +100,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 #fit{width:%dpx;height:%dpx;position:relative;transform-origin:0 0}
 .v{position:absolute;inset:0}.v[hidden]{display:none}
 .g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}
+.t span{letter-spacing:-.025em;line-height:1.2!important}  /* (Inter runs wider nd taller than Ubuntu: kept in da lib's boxes) */
 .g{pointer-events:none}
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
