@@ -40,7 +40,8 @@ class Named(U.Html):
         super().node(n, px, py, depth)
         if len(self.parts) > start and self.parts[start].startswith('<div class="g"'):
             name = str(n.get("Name") or "").replace('"', "")
-            self.parts[start] = self.parts[start].replace('<div class="g"', '<div class="g" data-n="%s"' % name, 1)
+            tag = '<div class="g%s" data-n="%s"' % (" sf" if n.get("ClassName") == "ScrollingFrame" else "", name)
+            self.parts[start] = self.parts[start].replace('<div class="g"', tag, 1)
 
 
 def window(tree):
@@ -65,6 +66,7 @@ def main():
         body, wh = window(U.load(os.path.join(folder, name + ".json")))
         size = size or wh
         tab, _, page = name.partition("_")
+        page = page.replace("_", " ")  # (RC_Shop is da RC Shop page)
         views.append('<section class="v" data-tab="%s" data-page="%s"%s>%s</section>' % (tab, page or tab, "" if i == 0 else " hidden", body))
     fonts = U.font_face()
     icons = ":root{%s}" % ";".join("%s:url(%s)" % (v, k) for k, v in ICONS.items())
@@ -79,6 +81,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 .v{position:absolute;inset:0}.v[hidden]{display:none}
 .g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}
 .g{pointer-events:none}
+.sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
 [data-n="SideList"] [data-n] *,[data-n="Switch"] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
