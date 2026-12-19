@@ -44,7 +44,15 @@ class Named(U.Html):
             self.parts[start] = self.parts[start].replace('<div class="g"', tag, 1)
 
 
+def dot_icons(n):
+    """A card whose icon the lib could not load (empty Image) gets its dot too, like every other card."""
+    if n.get("Name") == "CardIcon" and not n.get("Image"):
+        n["Image"] = "rbxassetid://0"
+    for k in n.get("kids", []): dot_icons(k)
+
+
 def window(tree):
+    dot_icons(tree)
     lay = U.R.Layout()
     tree["_w"], tree["_h"] = U.R.VIEW
     for k in U.R.kids(tree): lay.measure(k, *U.R.VIEW)
