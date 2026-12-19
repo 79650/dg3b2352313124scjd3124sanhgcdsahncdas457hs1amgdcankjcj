@@ -3113,7 +3113,7 @@ if SCENARIO == "map" then
 		local sh = mock.part("sh", Vector3.new(90, 20, 90), model)
 		mock.folder("ClickDetector", sh, "ClickDetector")
 		local holder = mock.folder("HubHolder", workspace)
-		local gui = mock.folder("QustahUI_Qustah", holder, "ScreenGui")
+		local gui = mock.folder("5D1C2E9A-7B3F-4C1D-9E2A-0F6B8C4D2A1E", holder, "ScreenGui") -- (a protected parent: random name)
 		gui.Enabled = true
 		W.gui = gui
 		W:SetFlag("sh_scroll", true)
@@ -3151,7 +3151,7 @@ if SCENARIO == "map" then
 		local sh = mock.part("sh", Vector3.new(70, 20, 70), model)
 		mock.folder("ClickDetector", sh, "ClickDetector")
 		local holder = mock.folder("HubHolder2", workspace)
-		local gui = mock.folder("QustahUI_Qustah", holder, "ScreenGui")
+		local gui = mock.folder("8A2B4C6D-1E3F-4A5B-9C7D-2E4F6A8B0C1D", holder, "ScreenGui")
 		gui.Enabled = true
 		W.gui = gui
 		W:SetFlag("sh_scroll", true)
