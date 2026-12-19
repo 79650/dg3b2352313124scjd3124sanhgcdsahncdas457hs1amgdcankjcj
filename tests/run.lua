@@ -3245,6 +3245,38 @@ if SCENARIO == "map" then
 		mock.advance(31)
 	end)
 
+	test("Sniper: saklı kopya ile çıkmış olan aynı adda (eggmeteorite): çıkmışı buluyor, Grabbing", function()
+		local gt = workspace.GLOBALTIME
+		local ct = gt.clienttell
+		local clock = gt.globalesttime
+		local e = mock.value("StringValue", "eggmeteorite", "06:55", ct)
+		mock.value("StringValue", "location", "[RPG] Village: Obelisk", e)
+		mock.value("IntValue", "rarity", 10, e)
+		local b = mock.folder("eggmeteorite", RS_.Main.ingame.Menu.JutsuTab, "ImageButton")
+		local stored = mock.folder("eggmeteorite", gt, "Model")
+		local storedSh = mock.part("sh", Vector3.new(0, -40000, 0), stored)
+		mock.folder("ClickDetector", storedSh, "ClickDetector")
+		local out = mock.folder("eggmeteorite", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(1200, 38, -1600), out)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		local oldPlace, oldClock = mock.game.__p.PlaceId, clock.Value
+		mock.game.__p.PlaceId = 4601350809
+		clock.Value = "06:57:00"
+		W:SetFlag("sc_maps", { "Obelisk" })
+		W:SetFlag("sn_on", true)
+		mock.advance(6)
+		local status = L.find("Status", "Info")
+		local root = me.Character.HumanoidRootPart
+		check("Grabbing, çıkmış olanın üstünde", tostring(status.Value):find("Grabbing", 1, true) ~= nil
+			and nearV(root.Position, sh.Position + Vector3.new(0, 7, 0), 1), tostring(status.Value) .. " " .. tostring(root.Position))
+		W:SetFlag("sn_on", false)
+		mock.advance(0.3)
+		W:SetFlag("sc_maps", {})
+		mock.game.__p.PlaceId, clock.Value = oldPlace, oldClock
+		e:Destroy() b:Destroy() stored:Destroy() out:Destroy()
+		mock.advance(31)
+	end)
+
 	test("Sniper: aynı durumda 2 dk takılırsa yeni server açıyor", function()
 		local gt = workspace.GLOBALTIME
 		local clock = gt:FindFirstChild("globalesttime")
