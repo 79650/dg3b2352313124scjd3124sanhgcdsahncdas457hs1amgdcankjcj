@@ -2995,7 +2995,7 @@ if SCENARIO == "map" then
 		check("pass gelene kadar server değiştirmiyor", #mock.remotesSince(t0, "startevent") == 1, tostring(status.Value))
 		local pass = mock.folder("privateservers", me.gamepasses)
 		mock.advance(3)
-		check("pass gelince: not kaldı ama 10 sn'de model gelmedi, yeni private server", #mock.remotesSince(t0, "startevent") > 0, tostring(status.Value))
+		check("pass gelince: not kaldı ama 20 sn'de model gelmedi, yeni private server", #mock.remotesSince(t0, "startevent") > 0, tostring(status.Value))
 		pass:Destroy()
 		notes:Destroy() stored:Destroy()
 		W:SetFlag("sn_on", false)
@@ -3129,7 +3129,7 @@ if SCENARIO == "map" then
 		W:SetFlag("sh_scroll", false)
 	end)
 
-	test("Scroll snipe: bir dakikada alamazsa 5 sn bırakıyor (farm sırası), sonra dönüyor; hub arada 1 sn görünüyor", function()
+	test("Scroll snipe: bırakmadan deniyor, hub arada 1 sn görünüyor", function()
 		local gt = workspace.GLOBALTIME
 		local model = mock.folder("stuckscroll", gt, "Model")
 		local sh = mock.part("sh", Vector3.new(70, 20, 70), model)
@@ -3145,18 +3145,49 @@ if SCENARIO == "map" then
 			if gui.Enabled then shownOnce = true end
 		end
 		check("hub 6 sn içinde en az bir kez görünür oldu", shownOnce)
-		mock.advance(52)
+		mock.advance(60)
 		local clicks = mock.clicked or 0
 		mock.advance(3)
-		check("1 dk sonra bıraktı", (mock.clicked or 0) - clicks <= 1, (mock.clicked or 0) - clicks)
-		mock.advance(4)
-		clicks = mock.clicked or 0
-		mock.advance(1)
-		check("5 sn sonra tekrar deniyor", (mock.clicked or 0) > clicks, (mock.clicked or 0) - clicks)
+		check("bir dakikadan sonra da bırakmadan deniyor (unlocked'a gelene kadar)", (mock.clicked or 0) - clicks > 1, (mock.clicked or 0) - clicks)
 		W:SetFlag("sh_scroll", false)
 		model:Destroy()
 		W.gui = nil
 		holder:Destroy()
+	end)
+
+	test("Scroll snipe: oyunun spawn notunun yanında, GLOBALTIME dışında sh'siz kurulmuş spawn'ı da alıyor", function()
+		local gt = workspace.GLOBALTIME
+		local notes = gt:FindFirstChild("DOSPAWM") or mock.folder("DOSPAWM", gt)
+		local note = mock.value("StringValue", "note", "[ Sound Flute HAS SPAWNED ]", notes)
+		mock.value("CFrameValue", "pos", CFrame.new(-900, 40, 600), note)
+		local spawnModel = mock.folder("FluteSpawn", workspace, "Model")
+		local handle = mock.part("Handle", Vector3.new(-905, 41, 602), spawnModel)
+		mock.folder("ClickDetector", handle, "ClickDetector")
+		local npc = mock.folder("Villager", workspace, "Model") -- (an NPC by it: never clicked)
+		mock.folder("Humanoid", npc, "Humanoid")
+		local npcPart = mock.part("Head", Vector3.new(-900, 41, 598), npc)
+		mock.folder("ClickDetector", npcPart, "ClickDetector")
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(3)
+		local root = me.Character.HumanoidRootPart
+		check("notun yanındaki spawn'ın 7 stud üstünde", nearV(root.Position, Vector3.new(-905, 48, 602), 1), tostring(root.Position))
+		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3)
+		W:SetFlag("sh_scrollspawn", true)
+		spawnModel:Destroy() npc:Destroy() note:Destroy()
+	end)
+
+	test("Scroll sniper açıkken noclip de açık, kapanınca geri", function()
+		local hrp = me.Character.HumanoidRootPart
+		hrp.CanCollide = true
+		W:SetFlag("p noclip", false)
+		W:SetFlag("sn_on", true)
+		mock.advance(0.2)
+		check("sniper açık: çarpışma kapalı", hrp.CanCollide == false)
+		W:SetFlag("sn_on", false)
+		mock.advance(0.2)
+		check("sniper kapalı: eski hali", hrp.CanCollide == true)
 	end)
 
 	test("Unload her şeyi durduruyor", function()
