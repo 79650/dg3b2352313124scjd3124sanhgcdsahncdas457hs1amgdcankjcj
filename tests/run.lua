@@ -3203,6 +3203,25 @@ if SCENARIO == "map" then
 		check("sniper kapalı: eski hali", hrp.CanCollide == true)
 	end)
 
+	test("Sniper: aynı durumda 2 dk takılırsa yeni server açıyor", function()
+		local gt = workspace.GLOBALTIME
+		local clock = gt:FindFirstChild("globalesttime")
+		local pass = mock.folder("privateservers", me.gamepasses)
+		W:SetFlag("sn_on", true)
+		mock.advance(6)
+		if clock then clock.Parent = nil end                  -- (da game's clock gone: it would wait for ever)
+		local t0 = mock.now
+		mock.advance(100)
+		check("2 dk dolmadan bekliyor", #mock.remotesSince(t0, "startevent") == 0)
+		mock.advance(30)
+		local sent = mock.remotesSince(t0, "startevent")
+		check("2 dk sonra yeni private server", #sent > 0 and sent[1].args[1] == "createprivateserver", #sent)
+		W:SetFlag("sn_on", false)
+		if clock then clock.Parent = gt end
+		pass:Destroy()
+		mock.advance(31)
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
