@@ -32,6 +32,17 @@ def iconize(part):
 class Named(U.Html):
     """ui_html's boxes, each with its gui's name (the page's script finds the sidebar and the switches by it)."""
 
+    def text(self, n, w, h):
+        """ui_html's text, inside its UIPadding (a search box's words start where the game starts them) and a touch
+        smaller: Inter runs about 6 % wider than Ubuntu, so the lib's boxes fit it."""
+        out = super().text(n, w, h)
+        if not out: return out
+        out = re.sub(r"font-size:([\d.]+)px", lambda m: "font-size:%.2fpx" % (float(m.group(1)) * 0.94), out)
+        l, t, r, b = U.R.padding(n, w, h)
+        if l or t or r or b:
+            out = out.replace('<div class="t" style="', '<div class="t" style="padding:%gpx %gpx %gpx %gpx;' % (t, r, b, l), 1)
+        return out
+
     SKIP = {"SmoothEdge"}  # (a sliced rim image Roblox draws as a thin edge; as a plain mask it covers the window)
 
     def node(self, n, px, py, depth=0):
@@ -40,7 +51,8 @@ class Named(U.Html):
         super().node(n, px, py, depth)
         if len(self.parts) > start and self.parts[start].startswith('<div class="g"'):
             name = str(n.get("Name") or "").replace('"', "")
-            tag = '<div class="g%s" data-n="%s"' % (" sf" if n.get("ClassName") == "ScrollingFrame" else "", name)
+            tag = '<div class="g%s" data-n="%s"%s' % (" sf" if n.get("ClassName") == "ScrollingFrame" else "", name,
+                                                     ' data-hide="1"' if n.get("_hide") else "")
             self.parts[start] = self.parts[start].replace('<div class="g"', tag, 1)
 
 
@@ -50,6 +62,12 @@ def dot_icons(n):
         n["Image"] = "rbxassetid://0"
     if n.get("Name") in ("FillSpacer", "BalanceSpacer", "MatchSpacer"):  # (sized in da game to match da other column; here they only leave a hole)
         n["Visible"] = False
+    if n.get("Name") == "Switch":  # (a checkbox's tick, off: drawn hidden so a click can show it)
+        for k in n.get("kids", []):
+            if k.get("Name") == "Tick" and k.get("Visible") is False:
+                k["Visible"], k["_hide"] = True, True
+    if n.get("Name") in ("Segments", "PillLayer"):  # (their width cap moves da buttons off da pills drawn under them)
+        n["kids"] = [k for k in n.get("kids", []) if k.get("ClassName") != "UISizeConstraint"]
     for k in n.get("kids", []): dot_icons(k)
 
 
@@ -149,9 +167,9 @@ def main():
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{color-scheme:dark}
 #fit{width:%dpx;height:%dpx;position:relative;transform-origin:0 0}
-.v{position:absolute;inset:0}.v[hidden]{display:none}
+.v{position:absolute;inset:0}.v[hidden]{display:none}[data-hide]{display:none}
 .g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}
-.t span{letter-spacing:-.025em;line-height:1.2!important}  /* (Inter runs wider nd taller than Ubuntu: kept in da lib's boxes) */
+.t span{letter-spacing:-.01em;line-height:1.2!important}  /* (Inter runs wider nd taller than Ubuntu: kept in da lib's boxes) */
 .g{pointer-events:none}
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
@@ -174,6 +192,13 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
   document.addEventListener("click", e => {
     const sw = e.target.closest('[data-n="Switch"]') || e.target.closest('.g:has(> [data-n="Switch"])')?.querySelector(':scope > [data-n="Switch"]');
     if (sw) {
+      const tick = sw.querySelector(':scope > [data-n="Tick"]');
+      if (tick) { // a checkbox: da tick nd da filled box
+        const on = !!tick.dataset.hide;
+        if (on) delete tick.dataset.hide; else tick.dataset.hide = "1";
+        sw.style.background = on ? "rgba(177,178,183,1.000)" : "rgba(42,42,45,1.000)";
+        return;
+      }
       const knob = sw.querySelector('[data-n="Knob"]');
       const on = !sw.style.background.includes("99, 99, 103") && !sw.style.background.includes("99,99,103");
       sw.style.background = on ? ON : OFF;
