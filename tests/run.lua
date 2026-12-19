@@ -3304,6 +3304,30 @@ if SCENARIO == "map" then
 		mock.advance(31)
 	end)
 
+	test("Scroll snipe: boss spawn'larına (tail1 gibi) hiç gitmiyor, yanındaki silahı alıyor", function()
+		local gt = workspace.GLOBALTIME
+		local boss = mock.folder("tail1", gt, "Model")
+		local bossSh = mock.part("sh", Vector3.new(-700, 30, -700), boss)
+		mock.folder("ClickDetector", bossSh, "ClickDetector")
+		local weapon = mock.folder("soundflute", gt, "Model")
+		local sh = mock.part("sh", Vector3.new(-650, 30, -700), weapon)
+		mock.folder("ClickDetector", sh, "ClickDetector")
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		local root = me.Character.HumanoidRootPart
+		local nearBoss = false
+		for _ = 1, 60 do
+			mock.advance(1 / 20)
+			if (root.Position - bossSh.Position).Magnitude < 10 then nearBoss = true end
+		end
+		check("boss'a hiç gitmedi", not nearBoss)
+		check("silahın üstünde", nearV(root.Position, sh.Position + Vector3.new(0, 7, 0), 1), tostring(root.Position))
+		W:SetFlag("sh_scroll", false)
+		mock.advance(0.3)
+		W:SetFlag("sh_scrollspawn", true)
+		boss:Destroy() weapon:Destroy()
+	end)
+
 	test("Unload her şeyi durduruyor", function()
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
