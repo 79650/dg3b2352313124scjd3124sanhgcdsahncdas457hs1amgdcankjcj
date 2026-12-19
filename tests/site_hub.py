@@ -250,6 +250,106 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
       if (v) show(v.dataset.tab, page);
     }
   });
+
+  // The overhead preview (ESP page, and a target card on da Combat pages) is live: HP nd mode bars run, da colour dots
+  // recolour dem nd Smooth / Stripes dresses dem.
+  const theme = { hp: "", md: "", hpStripes: false, mdStripes: false };
+  const HATCH = "repeating-linear-gradient(135deg,rgba(0,0,0,0.3) 0px,rgba(0,0,0,0.3) 2px,rgba(0,0,0,0) 2px,rgba(0,0,0,0) 5px)";
+  const panels = [];
+  const num = (el, k) => parseFloat(el.style[k]) || 0;
+  const gradOf = dot => (dot.children[1] ? dot.children[1].style.background : "").replace("125deg", "90deg");
+  const paint = (bar, grad, stripes) => {
+    const fill = bar.querySelector(':scope > [data-n="Fill"]');
+    if (!fill || !grad) return;
+    const h = num(bar, "height") + "px", layer = "110px " + h;
+    fill.style.background = stripes ? HATCH + "," + grad : grad;
+    fill.style.backgroundSize = stripes ? layer + "," + layer : layer;
+    fill.style.backgroundRepeat = "no-repeat";
+  };
+  const dress = () => panels.forEach(p => { paint(p.hp, theme.hp, theme.hpStripes); paint(p.md, theme.md, theme.mdStripes); });
+  const setupPanel = panel => {
+    const hp = panel.querySelector('[data-n="HealthBar"]');
+    if (!hp) return;
+    const md = hp.cloneNode(true);
+    md.dataset.n = "ModeBar";
+    md.style.top = "3px"; md.style.height = "6px";
+    md.querySelectorAll(':scope > [data-n="Frame"]').forEach(f => f.remove());
+    md.querySelector('[data-n="Fill"]').style.height = "6px";
+    hp.before(md);
+    panels.push({ panel, hp, md, view: panel.closest(".v"), text: panel.querySelector('[data-n="HealthText"] span') });
+  };
+  // da Combat pages end above da window's bottom: a target preview fills da strip under dere cards
+  const espView = views.find(v => v.dataset.page === "ESP" && !v.dataset.card);
+  const card = espView && [...pristine.get(espView).querySelectorAll('[data-n="Card"]')].find(c => c.querySelector(':scope > [data-n="Canvas"]'));
+  for (const v of views) {
+    const columns = v.dataset.tab === "Combat" && !v.dataset.card && v.querySelector('[data-n="Columns"]');
+    if (!columns || !card) continue;
+    const content = columns.parentElement, pages = content.parentElement.parentElement;
+    const top = Math.max(...[...columns.children].map(c => num(c, "top") + num(c, "height"))) + num(columns, "top") + 10;
+    const h = num(pages, "height") - num(content, "top") - top - 8;
+    if (h < 100) continue;
+    const c = card.cloneNode(true), w = num(content, "width"), canvas = c.querySelector(':scope > [data-n="Canvas"]');
+    const cw = w - 28, ch = h - 20, back = canvas.querySelector(':scope > [data-n="Backdrop"]');
+    Object.assign(c.style, { top: top + "px", height: h + "px", width: w + "px" });
+    Object.assign(canvas.style, { width: cw + "px", height: ch + "px" });
+    Object.assign(back.style, { width: cw + "px", height: ch + "px" });
+    back.querySelectorAll(':scope > [data-n="Frame"]').forEach(f => (f.style.left = num(f, "left") * cw / 377 + "px"));
+    c.querySelector('[data-n="Controls"]')?.remove();
+    const panel = c.querySelector('[data-n="Panel"]');
+    Object.assign(panel.style, { left: (cw - 300) / 2 + "px", top: Math.max(4, (ch - 66) / 2) + "px" });
+    const name = c.querySelector('[data-n="PlayerName"] span');
+    name.firstChild.nodeValue = "Rival "; name.querySelector("span").textContent = "[rival_01]";
+    content.appendChild(c);
+    content.style.height = top + h + "px";
+  }
+  views.forEach(v => v.querySelectorAll('[data-n="Panel"]').forEach(setupPanel));
+  // starting look: da selected dots of da ESP page
+  const selected = row => { const f = row.querySelector(':scope > [data-n="Frame"]'); return f && [...f.children].find(d => d.firstElementChild && d.firstElementChild.style.boxShadow); };
+  if (espView) {
+    const hpRow = espView.querySelector('[data-n="Controls"] > [data-n="HP"]'), mdRow = espView.querySelector('[data-n="Controls"] > [data-n="MD"]');
+    const hpDot = hpRow && selected(hpRow), mdDot = mdRow && selected(mdRow);
+    if (hpDot) theme.hp = gradOf(hpDot);
+    if (mdDot) theme.md = gradOf(mdDot);
+    const on = row => { const s = row.querySelector('[data-n="Stripes"]'); return !!(s && s.style.backgroundColor); };
+    theme.hpStripes = hpRow ? on(hpRow) : false; theme.mdStripes = mdRow ? on(mdRow) : false;
+  }
+  dress();
+  document.querySelectorAll('[data-n="Controls"] > [data-n] > [data-n="Frame"] > [data-n]').forEach(d => { d.style.pointerEvents = "auto"; d.style.cursor = "pointer"; });
+  document.addEventListener("click", e => {
+    const dot = e.target.closest('[data-n="Controls"] > [data-n] > [data-n="Frame"] > [data-n]');
+    if (!dot) return;
+    const row = dot.parentElement.parentElement, key = row.dataset.n === "HP" ? "hp" : "md";
+    if (dot.dataset.n === "Smooth" || dot.dataset.n === "Stripes") { // da bar's look: plain or hatched
+      const stripes = dot.dataset.n === "Stripes";
+      theme[key + "Stripes"] = stripes;
+      for (const b of dot.parentElement.children) {
+        const sel = b === dot, icon = b.firstElementChild, rgb = b.dataset.n === "Smooth" ? "207,211,220" : "92,97,108";
+        b.style.backgroundColor = sel ? "rgba(42,44,52,1)" : "";
+        if (icon) icon.style.background = "rgba(" + rgb + "," + (sel ? 1 : 0.45) + ")";
+      }
+    } else { // a colour: its ring moves nd da bar takes dat gradient
+      const ring = "0 0 0 1.50px rgba(238,240,244,1)";
+      for (const b of dot.parentElement.children) if (b.firstElementChild) b.firstElementChild.style.boxShadow = b === dot ? ring : "";
+      theme[key] = gradOf(dot);
+    }
+    dress();
+  });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
+  const ease = x => x * x * (3 - 2 * x);
+  const tick = now => {
+    const t = calm ? 0 : ((now - t0) / 1000) %% 9;
+    // HP: full, hit down, held, healed; mode: charges up nd starts over
+    const hp = t < 2 ? 1 : t < 4 ? 1 - 0.62 * ease((t - 2) / 2) : t < 6 ? 0.38 : t < 7.2 ? 0.38 + 0.62 * ease((t - 6) / 1.2) : 1;
+    const md = calm ? 1 : Math.min(1, t / 7.2);
+    for (const p of panels) {
+      if (p.view.hidden) continue;
+      p.hp.querySelector('[data-n="Fill"]').style.width = 110 * hp + "px";
+      p.md.querySelector('[data-n="Fill"]').style.width = 110 * md + "px";
+      if (p.text) p.text.textContent = Math.round(100 * hp) + " / 100";
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 </script></body></html>""" % (fonts, icons, w, h, "".join(views), w, h)
     open(target, "w").write(doc)
