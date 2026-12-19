@@ -3051,6 +3051,9 @@ if SCENARIO == "map" then
 		local after = mock.clicked or 0
 		mock.advance(5)
 		check("30 sn sonra hâlâ tıklıyor", (mock.clicked or 0) > after + 1, (mock.clicked or 0) - after)
+		local cam = workspace.CurrentCamera
+		check("alırken kamera Scriptable, scroll'un yanında ona bakıyor", tostring(cam.CameraType):find("Scriptable", 1, true) ~= nil
+			and (cam.CFrame.Position - sh.Position).Magnitude < 10, tostring(cam.CameraType))
 		W:SetFlag("sh_scroll", false)
 		mock.advance(0.3) -- (the snipe loop lets go first)
 		W:SetFlag("sh_scrollspawn", true)

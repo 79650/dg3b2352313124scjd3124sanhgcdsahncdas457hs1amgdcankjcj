@@ -771,6 +771,7 @@ local cam = newInstance("Camera")
 cam.__p.Name = "Camera"
 cam.__p.CFrame = cf(0, 10, 30)
 cam.__p.FieldOfView = 70
+cam.__p.CameraType = Enum.CameraType and Enum.CameraType.Custom or "Custom"
 cam.__p.ViewportSize = v2(1280, 720)
 cam.Parent = WS
 WS.__p.CurrentCamera = cam
