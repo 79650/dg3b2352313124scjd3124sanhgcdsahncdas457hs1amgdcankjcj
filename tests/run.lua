@@ -3329,6 +3329,20 @@ if SCENARIO == "map" then
 	end)
 
 	test("Unload her şeyi durduruyor", function()
+		-- a scroll being grabbed when the hub goes: camera and windows must come back
+		local grabModel = mock.folder("unloadscroll", workspace.GLOBALTIME, "Model")
+		local grabSh = mock.part("sh", Vector3.new(20, 20, 20), grabModel)
+		mock.folder("ClickDetector", grabSh, "ClickDetector")
+		local holder = mock.folder("UnloadHolder", workspace)
+		local gui = mock.folder("3C1A5E7B-0D2F-4B6A-8C9E-1F3A5B7D9E0C", holder, "ScreenGui")
+		gui.Enabled = true
+		W.gui = gui
+		W:SetFlag("sh_scrollspawn", false)
+		W:SetFlag("sh_scroll", true)
+		mock.advance(0.5)
+		local cam = workspace.CurrentCamera
+		check("unload öncesi: alıyor (kamera tutuldu, pencere gizli)", tostring(cam.CameraType):find("Scriptable", 1, true) ~= nil and gui.Enabled == false,
+			tostring(cam.CameraType) .. " " .. tostring(gui.Enabled))
 		W:SetFlag("mt_punch", true)
 		W:SetFlag("dl_rush", true)
 		W:SetFlag("farm_scroll", true)
@@ -3338,6 +3352,9 @@ if SCENARIO == "map" then
 		check("farm açıkken platform var", platform ~= nil)
 		ENV.QustahShindoCore.Unload()
 		mock.advance(0.2)
+		check("unload: kamera oyuna geri verildi, pencere geri açık", tostring(cam.CameraType):find("Custom", 1, true) ~= nil and gui.Enabled == true,
+			tostring(cam.CameraType) .. " " .. tostring(gui.Enabled))
+		W.gui = nil
 		local t0 = mock.now
 		mock.advance(1)
 		check("Unload sonrası remote yok", #mock.remotesSince(t0) == 0, tostring(#mock.remotesSince(t0)))
