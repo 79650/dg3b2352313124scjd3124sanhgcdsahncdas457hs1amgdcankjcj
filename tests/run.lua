@@ -3025,8 +3025,16 @@ if SCENARIO == "map" then
 		local clicks = mock.clicked or 0
 		W:SetFlag("sh_scrollspawn", false)
 		W:SetFlag("sh_scroll", true)
-		mock.advance(1)
+		local maxStep, last = 0, root.Position
+		for _ = 1, 60 do
+			mock.advance(1 / 30)
+			maxStep = math.max(maxStep, (root.Position - last).Magnitude)
+			last = root.Position
+		end
+		check("uzaktan adım adım gidiyor (bir karede 200 stud'dan fazla değil)", maxStep <= 151, maxStep)
 		check("scroll'un 7 stud üstünde (5 stud içine ışınlanmıyor)", nearV(root.Position, sh.Position + Vector3.new(0, 7, 0), 1), tostring(root.Position))
+		clicks = mock.clicked or 0
+		mock.advance(1)
 		check("sürekli tıklıyor (1 sn'de 10'dan fazla)", (mock.clicked or 0) - clicks > 10, (mock.clicked or 0) - clicks)
 		local un = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
 		local own = mock.value("BoolValue", "vanishingrasengan", true, un)
