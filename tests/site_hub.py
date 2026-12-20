@@ -372,6 +372,8 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
   document.addEventListener("click", () => requestAnimationFrame(() => render(0))); // a page switch shows a fresh panel
   render(0);
 }
+// tell da host page where da pointer is (as a fraction of da window) so da frame can lean towards it
+addEventListener("pointermove", e => parent.postMessage({ hubPointer: [e.clientX / innerWidth, e.clientY / innerHeight] }, "*"));
 </script></body></html>""" % (fonts, icons, w, h, "".join(views), w, h)
     open(target, "w").write(doc)
     print("wrote %s: %d pages, %d icons, %.0f KB" % (target, len(views), len(ICONS), len(doc) / 1024))
