@@ -175,9 +175,10 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
 [data-n="Segment"] > [data-n]{pointer-events:auto;cursor:pointer}
 [data-n="ProfileCard"] [data-n="Anonymous"] [data-n="Icon"] > div{background:rgb(159,214,176) !important}  /* the profile dot is green like Connected */
-/* the window border sits inside the frame: da outer shadow ring would be cut off by da iframe edge nd leave rough corners */
+/* the window border sits inside the frame: da outer shadow ring would be cut off by da iframe edge. Corners get a slightly
+   heavier stroke so da diagonal reads as thick as da straight 1px edges */
 [data-n="Window"]{box-shadow:none!important}
-[data-n="Window"]::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 1px rgb(40,40,42);pointer-events:none;z-index:99}
+[data-n="Window"]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:99;background:url("data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 982 500' width='982' height='500' fill='none' stroke='rgb(40,40,42)'%%3E%%3Crect x='.5' y='.5' width='981' height='499' rx='11.5' stroke-width='1'/%%3E%%3Cpath stroke-width='1.35' d='M.5 12A11.5 11.5 0 0 1 12 .5M970 .5A11.5 11.5 0 0 1 981.5 12M981.5 488A11.5 11.5 0 0 1 970 499.5M12 499.5A11.5 11.5 0 0 1 .5 488'/%%3E%%3C/svg%%3E") 0 0/100%% 100%% no-repeat}
 [data-n="StatusDot"]{transform:scale(1.8)}  /* (da lib's 10px dot draws as a tiny 4px one here) */
 [data-n="SideList"] [data-n] *,[data-n="Switch"] *,[data-n="Segment"] [data-n] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
