@@ -175,6 +175,9 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
 [data-n="Segment"] > [data-n]{pointer-events:auto;cursor:pointer}
 [data-n="ProfileCard"] [data-n="Anonymous"] [data-n="Icon"] > div{background:rgb(159,214,176) !important}  /* the profile dot is green like Connected */
+/* the window border sits inside the frame: da outer shadow ring would be cut off by da iframe edge nd leave rough corners */
+[data-n="Window"]{box-shadow:none!important}
+[data-n="Window"]::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 1px rgb(40,40,42);pointer-events:none;z-index:99}
 [data-n="StatusDot"]{transform:scale(1.8)}  /* (da lib's 10px dot draws as a tiny 4px one here) */
 [data-n="SideList"] [data-n] *,[data-n="Switch"] *,[data-n="Segment"] [data-n] *{pointer-events:none}
 </style></head><body><div id="fit">%s</div>
