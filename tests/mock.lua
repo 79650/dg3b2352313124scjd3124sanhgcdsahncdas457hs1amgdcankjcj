@@ -819,7 +819,7 @@ LT.__p.OutdoorAmbient = Color3.new(0.5, 0.5, 0.5)
 local UIS = service("UserInputService")
 M.mouse = v2(640, 360)
 M.keys = {}
-UIS.__p.TouchEnabled = false UIS.__p.KeyboardEnabled = true UIS.__p.MouseEnabled = true UIS.__p.MouseBehavior = Enum.MouseBehavior.Default
+UIS.__p.GamepadEnabled = false UIS.__p.TouchEnabled = false UIS.__p.KeyboardEnabled = true UIS.__p.MouseEnabled = true UIS.__p.MouseBehavior = Enum.MouseBehavior.Default
 UIS.__p.MouseIconEnabled = true
 METHODS.UserInputService = {
 	GetMouseLocation = function() return M.mouse end,

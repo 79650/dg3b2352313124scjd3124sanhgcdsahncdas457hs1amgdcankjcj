@@ -4,7 +4,7 @@
 #   tests/run.sh path/hub.lua    the same with a given QustahShindo.lua
 #   BENCH=tests/bench.lua tests/run.sh    ESP timing instead of the tests (STRIPE_IMAGE=1: with getcustomasset)
 #   ONLY=lib,visual tests/run.sh          only these groups: hub (map / menu / nofiles), lib, icons, tester, lab,
-#                                         projspy, spy, minigames, visual (renders + half pixels)
+#                                         projspy, spy, stats, minigames, visual (renders + half pixels)
 # The page renders run in the background while the other groups run.
 # With the lib found, QustahMinigames.lua is tested too (next to QustahShindo.lua, or MG_SRC), and QustahSpy.lua beside it.
 # The other repos are looked for next to this one (override with HUB_SRC / LIB_SRC):
@@ -86,6 +86,14 @@ if [ -n "${LIB_SRC:-}" ] && [ -f "$LIB_SRC" ]; then
   if want projspy && [ -f "$PSPY_SRC" ]; then
     convert "$PSPY_SRC" "$TMP/pspy53.lua"
     texlua "$HERE/projspy_run.lua" "$TMP/pspy53.lua" || status=1
+  fi
+  STATS_SRC="$(dirname "$HUB_SRC")/tools/stats.lua"
+  if want stats && [ -f "$STATS_SRC" ]; then
+    sed -e 's#@@URL@@#https://stats.test/api/log#' -e 's#@@TOKEN@@#test-token-0123456789#' "$STATS_SRC" > "$TMP/stats_on.lua"
+    sed -e 's#@@URL@@##' -e 's#@@TOKEN@@##' "$STATS_SRC" > "$TMP/stats_off.lua"
+    convert "$TMP/stats_on.lua" "$TMP/stats_on53.lua"
+    convert "$TMP/stats_off.lua" "$TMP/stats_off53.lua"
+    texlua "$HERE/stats_run.lua" "$TMP/stats_on53.lua" "$TMP/stats_off53.lua" || status=1
   fi
   SPY_SRC="$(dirname "$MG_SRC")/QustahSpy.lua"
   if want spy && [ -f "$SPY_SRC" ]; then
