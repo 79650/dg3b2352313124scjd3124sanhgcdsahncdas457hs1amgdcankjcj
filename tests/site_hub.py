@@ -29,7 +29,7 @@ def iconize(part):
     return re.sub(r"url\((data:image/[^)]+)\)", swap, part)
 
 
-FONT_SCALE = 0.86  # Montserrat vs da lib's measured Ubuntu widths
+FONT_SCALE = 0.92  # Geist vs da lib's measured Ubuntu widths
 
 
 class Named(U.Html):
@@ -37,7 +37,7 @@ class Named(U.Html):
 
     def text(self, n, w, h):
         """ui_html's text, inside its UIPadding (a search box's words start where the game starts them) and a touch
-        smaller: Montserrat runs wider than Ubuntu, so da lib's boxes need it a bit smaller."""
+        smaller: Geist runs wider than Ubuntu, so da lib's boxes need it a bit smaller."""
         out = super().text(n, w, h)
         if not out: return out
         out = re.sub(r"font-size:([\d.]+)px", lambda m: "font-size:%.2fpx" % (float(m.group(1)) * FONT_SCALE), out)
@@ -90,15 +90,9 @@ def window(tree):
 
 
 def site_font():
-    """Montserrat for the site: da closest free font to da game's Gotham. Da layout keeps da lib's measures, da text boxes
-    centre or end it like da game does."""
-    import base64
-    rules = []
-    for weight in ("400", "500", "700"):
-        path = os.path.join(U.ASSETS, "montserrat", "montserrat-latin-%s-normal.woff2" % weight)
-        data = base64.b64encode(open(path, "rb").read()).decode()
-        rules.append("@font-face{font-family:U;font-weight:%s;src:url(data:font/woff2;base64,%s) format('woff2')}" % (weight, data))
-    return "".join(rules)
+    """Geist for the hub, da same file da site's pages use (geist.woff2 next to hub.html). Da layout keeps da lib's measures,
+    da text boxes centre or end it like da game does."""
+    return "@font-face{font-family:U;font-weight:100 900;src:url(geist.woff2) format('woff2')}"
 
 
 def tab_groups(tree):
@@ -172,7 +166,7 @@ html,body{background:transparent;overflow:hidden;font-family:U,sans-serif}:root{
 #fit{width:%dpx;height:%dpx;position:relative;transform-origin:0 0}
 .v{position:absolute;inset:0}.v[hidden]{display:none}[data-hide]{display:none}
 .g{position:absolute}.t{position:absolute;inset:0;display:flex;overflow:visible}span{-webkit-font-smoothing:antialiased}
-.t span{letter-spacing:-.01em;line-height:1.2!important}  /* (Montserrat runs wider nd taller than Ubuntu: kept in da lib's boxes) */
+.t span{letter-spacing:-.01em;line-height:1.2!important}  /* (Geist runs wider nd taller than Ubuntu: kept in da lib's boxes) */
 .g{pointer-events:none}
 .sf{overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#3a3c42 transparent}
 [data-n="SideList"] [data-n$="Tab"],[data-n="SideList"] [data-n$="Page"],[data-n="Strip"] [data-n],[data-n="Switch"],.g:has(> [data-n="Switch"]){pointer-events:auto;cursor:pointer}
