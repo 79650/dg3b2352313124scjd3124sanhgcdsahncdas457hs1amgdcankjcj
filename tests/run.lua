@@ -3571,6 +3571,44 @@ if SCENARIO == "menu" then
 		check("Inf Spin modülü var (kapalı)", L.modules["Inf Spin"] == "Off", tostring(L.modules["Inf Spin"]))
 	end)
 
+	test("Movement: Always run blokta bırakıyor · No-Delay yavaşlamaları kaldırıyor", function()
+		local c = me.Character
+		local combat = c:FindFirstChild("combat") or mock.folder("combat", c)
+		local run = combat:FindFirstChild("run") or mock.value("BoolValue", "run", false, combat)
+		local deflect = combat:FindFirstChild("deflect") or mock.value("BoolValue", "deflect", false, combat)
+		deflect.Value = false
+		run.Value = false
+		W:SetFlag("mv_run", true)
+		mock.advance(0.1)
+		check("Always run: koşu açık", run.Value == true)
+		deflect.Value = true
+		mock.advance(0.1)
+		check("Always run: blokta kapandı", run.Value == false)
+		run.Value = false
+		mock.advance(0.05)
+		check("Always run: blokta yeniden açmıyor", run.Value == false)
+		deflect.Value = false
+		mock.advance(0.6)
+		check("Always run: blok bitince geri açıldı", run.Value == true)
+		W:SetFlag("mv_run", false)
+		-- No-Delay clears delayfront / jutsuactiv and removes slowdown
+		local cnt = mock.value("NumberValue", "combat", 0, combat)
+		local delayfront = mock.value("BoolValue", "delayfront", false, cnt)
+		local jutsuactiv = combat:FindFirstChild("jutsuactiv") or mock.value("BoolValue", "jutsuactiv", false, combat)
+		W:SetFlag("mv_nodelay", true)
+		delayfront.Value = true
+		jutsuactiv.Value = true
+		local slow = mock.value("IntValue", "slowdown", 0, combat)
+		mock.advance(0.1)
+		check("No-Delay: delayfront kapandı", delayfront.Value == false)
+		check("No-Delay: jutsuactiv kapandı", jutsuactiv.Value == false)
+		check("No-Delay: slowdown silindi", slow.Parent == nil)
+		W:SetFlag("mv_nodelay", false)
+		delayfront.Value = true
+		mock.advance(0.1)
+		check("No-Delay kapanınca dokunmuyor", delayfront.Value == true)
+	end)
+
 	test("Menüde hata yok", function()
 		local bad = {}
 		for _, r in ipairs(L.reported) do bad[#bad + 1] = r.tag .. ": " .. tostring(r.err) end
