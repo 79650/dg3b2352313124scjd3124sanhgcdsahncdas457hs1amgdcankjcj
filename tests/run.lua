@@ -54,7 +54,7 @@ end
 -- Auto Spin RELL raw: the tests use the real file from the repo (converted to Lua 5.3)
 do
 	local f = io.open(os.getenv("RELL53") or "", "r")
-	if f then local src = f:read("a") f:close() mock.httpRoutes["refs/heads/main/rellauto"] = src end
+	if f then local src = f:read("a") f:close() mock.httpRoutes["rellauto"] = src end
 end
 for env, route in pairs({ ESP53 = "shindo/esp.lua", TELEPORTS53 = "shindo/teleports.lua" }) do
 	local f = io.open(os.getenv(env) or "", "r")
@@ -1754,7 +1754,7 @@ if SCENARIO == "map" then
 		check("teleport başlayınca kuyruğa eklendi (bir kere)", #mock.queued == q0 + 1)
 		me.OnTeleport:Fire(Enum.TeleportState.InProgress)
 		check("ikinci state'te tekrar eklenmiyor", #mock.queued == q0 + 1)
-		check("kuyruktaki kod önce raw linki, olmazsa jsDelivr'ı deniyor", q and q:find("get(\"https://raw.githubusercontent.com/79650/jewvjs", 1, true) ~= nil
+		check("kuyruktaki kod önce qustah.xyz proxy'sini, olmazsa jsDelivr'ı deniyor", q and q:find("get(\"https://qustah.xyz/q/hub/QustahShindo.lua", 1, true) ~= nil
 			and q:find("get(\"https://cdn.jsdelivr.net/gh/79650/jewvjs-s-savhas-sh-sahsvsjebebs-wneve@main/QustahShindo.lua", 1, true) ~= nil, tostring(q))
 		check("kuyruktaki kod derleniyor", q and load(q) ~= nil, tostring(q))
 		check("Luarmor key'i de kuyrukta (yeni yerde key sorulmasın)", q and q:find('\nscript_key = "k-test"\n', 1, true) ~= nil, tostring(q))
@@ -3516,7 +3516,7 @@ if SCENARIO == "menu" then
 		check("Elements kaydı", data and data.Elements and data.Elements[1] == "lightning")
 	end)
 
-	if mock.httpRoutes["refs/heads/main/rellauto"] then
+	if mock.httpRoutes["rellauto"] then
 		test("Auto Spin RELL: raw'dan açılıyor, Stop durduruyor", function()
 			-- game objects RELL expects
 			mock.folder("startup", WS.Camera)
