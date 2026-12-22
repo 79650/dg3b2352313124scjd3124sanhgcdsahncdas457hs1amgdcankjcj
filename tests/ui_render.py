@@ -223,6 +223,25 @@ def blend(img, box, color, alpha, radius=0, corners=None):
     img.alpha_composite(over)
 
 
+def blend_fade(img, box, color, alpha, keys, vertical=False):
+    """A frame whose UIGradient only changes the transparency along one axis (faded lines and edges)."""
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    x0, y0, x1, y1 = [v * S for v in box]
+    if x1 <= x0 or y1 <= y0: return
+    lo, hi = (y0, y1) if vertical else (x0, x1)
+    for p in range(int(lo), int(hi)):
+        t = (p - lo) / (hi - lo)
+        opacity = 0
+        for (ta, va), (tb, vb) in zip(keys, keys[1:]):
+            if ta <= t <= tb:
+                opacity = 1 - (va + (vb - va) * ((t - ta) / (tb - ta) if tb > ta else 0))
+                break
+        rect = [x0, p, x1, p] if vertical else [p, y0, p, y1]
+        d.rectangle(rect, fill=tuple(color) + (int(255 * alpha * opacity),))
+    img.alpha_composite(over)
+
+
 class Painter:
     def __init__(self, bounds):
         self.bx, self.by, self.bw, self.bh = bounds
@@ -259,7 +278,11 @@ class Painter:
                 rad = min(r[2], r[3]) * cr[0] + cr[1]
         bt = n.get("BackgroundTransparency", 0 if cls in ("Frame", "ScrollingFrame") else 1)
         if cls == "TextLabel" and "BackgroundTransparency" not in n: bt = 1
-        if bt < 1:
+        fade = child(n, "UIGradient")
+        faded = fade and fade.get("Transparency") and n.get("Name") in ("HeaderLine", "Rule", "Line", "TopGlow", "SideAccent", "FadeTop", "FadeBottom")
+        if bt < 1 and faded:
+            blend_fade(self.img, box_c, n.get("BackgroundColor3") or [255, 255, 255], 1 - bt, fade["Transparency"], bool(fade.get("Rotation")))
+        elif bt < 1:
             blend(self.img, box_c, n.get("BackgroundColor3") or [255, 255, 255], 1 - bt, rad, rounded)
         st = child(n, "UIStroke")
         if st and st.get("Enabled", True) is not False and cls not in TEXT and st.get("Transparency", 0) < 1:
