@@ -89,7 +89,7 @@ function Esp.Create(cfg)
     esp.Colors = { back = Color3.fromRGB(18,18,18), split = Color3.fromRGB(8,8,8), red = Color3.fromRGB(195,85,85), green = Color3.fromRGB(115,185,130) }
     esp.DodgeImage = cfg.DodgeImage or ""
     esp.DodgeIcons = true -- the panel draws info.dodgeIcon (each escape's own icon); the hub reads this flag
-    esp.EscapeSlots = 8 -- info.escapes: up to 8 icons (counters left of the name, dodges/subs/warps right)
+    esp.EscapeSlots = 8 -- info.escapes: up to 8 icons right of the name (counters: a tag left of it while up)
     esp.ModeInfo = cfg.Mode or esp.ModeInfo or function() end
     esp.DodgeCooldown = cfg.Dodge or esp.DodgeCooldown or function() end
     function esp.Compact(number)
@@ -428,6 +428,10 @@ function Esp.PanelRenderer(settings, cfg)
                 TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 9, Text = "Active", Visible = false })
             panel.escapes[index] = { icon = icon, stroke = stroke, label = label, active = active }
         end
+        -- "COUNTER" tag left of the name while one of his counters is up
+        panel.counterTag = esp.New("TextLabel", parent, { Name = "CounterTag", Size = UDim2.fromOffset(52, 14), BackgroundColor3 = Color3.fromRGB(201, 162, 74),
+            BorderSizePixel = 0, TextColor3 = Color3.fromRGB(58, 42, 10), Font = Enum.Font.GothamBold, TextSize = 10, Text = "COUNTER", Visible = false })
+        esp.New("UICorner", panel.counterTag, { CornerRadius = UDim.new(0, 3) })
         return panel
     end
     function esp.Escape(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
@@ -521,6 +525,11 @@ function Esp.PanelRenderer(settings, cfg)
     function esp.UpdatePanel(panel, info)
         -- name: display name, [username] in grey
         esp.SetIf(panel.name, "Visible", settings.Name or settings.User)
+        -- one of his counters is up: a COUNTER tag goes left of the name (below)
+        local counterOn = false
+        for _, entry in ipairs(info.escapes or {}) do
+            if entry.counter and entry.active then counterOn = true break end
+        end
         local nameText = settings.Name and esp.Escape(info.display) or ""
         if settings.User then nameText = nameText .. (settings.Name and " " or "") .. '<font color="#AFAFAF">[' .. esp.Escape(info.user) .. "]</font>" end
         esp.SetIf(panel.name, "Text", nameText)
@@ -576,14 +585,30 @@ function Esp.PanelRenderer(settings, cfg)
         esp.SetIf(panel.dodgeLabel, "TextSize", math.max(8, math.floor(iconSize * 0.7 + 0.5)))
         local cooldown = info.dodge
         local nameShown = settings.Name or settings.User
-        -- several escapes: counters left of the name, the rest right of it; ready ones next to the name, the ones
-        -- counting down grey and further out; the one that is up gets a bright frame and "Active"
+        -- several escapes: dodges / subs right of the name, ready ones next to it, the ones counting down grey and
+        -- further out; the one that is up gets "Active" over it. Counters get no icon: only while one is
+        -- up, a COUNTER tag left of the name
         local list = panel.escapes and info.escapes
         if list then cooldown = nil end
         if panel.escapes then
             local leftX, rightX = -math.ceil(textWidth / 2) - 3 - iconSize, math.ceil(textWidth / 2) + 3
             local used = 0
+            if panel.counterTag then
+                local tagSize = math.max(8, math.floor(iconSize * 0.72 + 0.5))
+                local tagWidth = tagSize * 5 + 8
+                local showTag = counterOn and nameShown
+                esp.SetIf(panel.counterTag, "Visible", showTag)
+                if showTag then
+                    esp.SetIf(panel.counterTag, "TextSize", tagSize)
+                    esp.SetIf(panel.counterTag, "Size", UDim2.fromOffset(tagWidth, tagSize + 4))
+                    esp.SetIf(panel.counterTag, "Position", UDim2.new(0.5, -math.ceil(textWidth / 2) - 4 - tagWidth, 0, 25 + (22 - tagSize - 4) / 2))
+                end
+            end
+            local shown = {} -- counters show only as the tag
             for _, entry in ipairs(list or {}) do
+                if not entry.counter then shown[#shown + 1] = entry end
+            end
+            for _, entry in ipairs(shown) do
                 if used >= #panel.escapes then break end
                 used += 1
                 local slot = panel.escapes[used]
@@ -598,9 +623,7 @@ function Esp.PanelRenderer(settings, cfg)
                 esp.SetIf(slot.label, "Visible", waiting and not entry.active)
                 esp.SetIf(slot.label, "TextSize", math.max(8, math.floor(iconSize * 0.7 + 0.5)))
                 esp.SetIf(slot.label, "Text", waiting and tostring(math.ceil(entry.left)) or "")
-                esp.SetIf(slot.stroke, "Enabled", entry.counter or entry.active == true)
-                esp.SetIf(slot.stroke, "Thickness", entry.active and 2 or 1)
-                esp.SetIf(slot.stroke, "Color", entry.active and Color3.fromRGB(255, 225, 120) or Color3.fromRGB(239, 159, 39))
+                esp.SetIf(slot.stroke, "Enabled", false) -- plain icons, no frame
                 esp.SetIf(slot.active, "Visible", entry.active == true and settings.DodgeActiveText ~= false)
             end
             for index = used + 1, #panel.escapes do

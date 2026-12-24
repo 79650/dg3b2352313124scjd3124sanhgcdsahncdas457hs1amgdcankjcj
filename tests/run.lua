@@ -214,7 +214,7 @@ if SCENARIO == "map" then
 				"Stop at spins", "Stats", "Scroll snipe", "Teleport to spawn after", "Go to mentor", "Auto mentor", "Today", "Train 1", "Train 2", "Claim all",
 				"M1", "Rush", "Chi charge", "Tree jumps" },
 			Combat = { "Enabled", "Hit chance", "Aim at", "Priority", "Inf range", "Aim spread", "Mouse hit hook", "Left click", "Outside FOV", "Visibility check",
-				"All checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
+				"Target checks", "Max distance", "Prediction", "Prediction strength", "Show FOV", "Radius", "Sides", "Thickness", "FOV color", "Fill color", "Filled", "Origin",
 				"Target line", "Disable in combat", "Unbreakable blocks", "Auto perfect block", "Regen while blocking", "Block regen", "Regen tick", "Block HP", "Auto reset at low HP", "Health threshold" },
 			Visuals = { "ESP enabled", "Range", "Nearest players", "Name", "Username", "Distance", "Name text size", "Health bar", "Health text",
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
@@ -1118,6 +1118,34 @@ if SCENARIO == "map" then
 		check("Prediction %200: hedefin önüne", ray and nearV(ray.Direction, (predicted - origin).Unit, 1e-6))
 		W:SetFlag("sa_predict", false)
 		enemy.Character.Head.AssemblyLinearVelocity = V3(0, 0, 0)
+		-- Target checks: iFrames / Counters skip ppl while the game has an escape mark in their character
+		local function aimed()
+			mock.frame(0) -- (no time passes: the tests after this one are timed)
+			local r = mock.gameNamecall(cam, "ScreenPointToRay", 640, 420)
+			return r ~= nil and nearV(r.Direction, (head - origin).Unit, 1e-6)
+		end
+		check("Target checks: işaret yokken nişan alıyor", aimed())
+		local inv = mock.value("StringValue", "invincible", "", enemy.Character)
+		check("iFrames: invincible olan atlandı", not aimed())
+		W:SetFlag("sa_checks", { "All Checks", "Counters" })
+		check("iFrames seçili değil: invincible olana yine nişan", aimed())
+		inv:Destroy()
+		local warp = mock.value("StringValue", "intangible", "", enemy.Character)
+		W:SetFlag("sa_checks", { "All Checks", "iFrames", "Counters" })
+		check("iFrames: intangible (Reality Warp) olan atlandı", not aimed())
+		warp:Destroy()
+		local sc = mock.value("StringValue", "saradacounter", "", enemy.Character)
+		check("Counters: saradacounter olan atlandı", not aimed())
+		W:SetFlag("sa_checks", { "All Checks", "iFrames" })
+		check("Counters seçili değil: counter açık olana yine nişan", aimed())
+		sc:Destroy()
+		W:SetFlag("sa_checks", { "All Checks", "iFrames", "Counters" })
+		local gc = mock.value("StringValue", "kamakicounter", "", enemy.Character)
+		check("Counters: adı ...counter olan atlandı", not aimed())
+		gc.Name = "damagecounter"
+		check("damagecounter counter sayılmıyor", aimed())
+		gc:Destroy()
+		check("işaret kalkınca yine hedef", aimed())
 		-- no target outside the FOV: the real ray
 		mock.mouse = V2(50, 50)
 		mock.frame()
