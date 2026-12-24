@@ -88,6 +88,7 @@ function Esp.Create(cfg)
     esp.Panels = {}
     esp.Colors = { back = Color3.fromRGB(18,18,18), split = Color3.fromRGB(8,8,8), red = Color3.fromRGB(195,85,85), green = Color3.fromRGB(115,185,130) }
     esp.DodgeImage = cfg.DodgeImage or ""
+    esp.DodgeIcons = true -- the panel draws info.dodgeIcon (each escape's own icon); the hub reads this flag
     esp.ModeInfo = cfg.Mode or esp.ModeInfo or function() end
     esp.DodgeCooldown = cfg.Dodge or esp.DodgeCooldown or function() end
     function esp.Compact(number)
@@ -318,11 +319,12 @@ function Esp.Create(cfg)
         item.lastRefresh, item.styleRevision = now, esp.StyleRevision
         local mode, modeCap
         if settings.ModeBar then mode, modeCap = esp.ModeInfo(c.char) end
+        local dodge, dodgeIcon = esp.DodgeCooldown(c.plr)
         esp.UpdatePanel(item.panel, {
             display = c.plr.DisplayName, user = c.plr.Name,
             health = (settings.HealthBar or settings.HealthText) and healthValue(c.hum) or nil, maxHealth = healthMax(c.hum, healthValue(c.hum)),
             downed = cfg.Downed and cfg.Downed(c.char) or false,
-            mode = mode, modeCap = modeCap, distance = c.dist, dodge = esp.DodgeCooldown(c.plr),
+            mode = mode, modeCap = modeCap, distance = c.dist, dodge = dodge, dodgeIcon = dodgeIcon,
         })
     end
 
@@ -500,7 +502,7 @@ function Esp.PanelRenderer(settings, cfg)
         esp.SetIf(holder, "Visible", on)
     end
     function esp.SetIf(object, property, value) if object[property] ~= value then object[property] = value end end
-    -- Fills the panel. info = { display, user, health (nil: unavailable or hidden), maxHealth, downed, mode, modeCap, distance, dodge }
+    -- Fills the panel. info = { display, user, health (nil: unavailable or hidden), maxHealth, downed, mode, modeCap, distance, dodge, dodgeIcon }
     function esp.UpdatePanel(panel, info)
         -- name: display name, [username] in grey
         esp.SetIf(panel.name, "Visible", settings.Name or settings.User)
@@ -561,6 +563,7 @@ function Esp.PanelRenderer(settings, cfg)
         esp.SetIf(panel.dodgeIcon, "Visible", cooldown ~= nil and (settings.Name or settings.User))
         esp.SetIf(panel.dodgeLabel, "Visible", cooldown ~= nil and cooldown > 0)
         if cooldown then
+            esp.SetIf(panel.dodgeIcon, "Image", info.dodgeIcon or esp.DodgeImage) -- the escape's own icon (older hubs pass none)
             esp.SetIf(panel.dodgeLabel, "Text", cooldown > 0 and tostring(math.ceil(cooldown)) or "")
             esp.SetIf(panel.dodgeIcon, "ImageTransparency", cooldown > 0 and 0.25 or 0)
             esp.SetIf(panel.dodgeLabel, "TextColor3", cooldown > 0 and esp.Colors.red or esp.Colors.green)
