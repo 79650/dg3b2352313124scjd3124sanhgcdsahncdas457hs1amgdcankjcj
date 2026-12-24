@@ -632,7 +632,7 @@ for class in pairs(ISA.ValueBase) do DEFAULTS[class] = { Value = (class == "Stri
 local GUI = { Visible = true, BackgroundTransparency = 0, ZIndex = 1, LayoutOrder = 0, Size = function() return UDim2.new(0, 0, 0, 0) end,
 	Position = function() return UDim2.new(0, 0, 0, 0) end, AnchorPoint = function() return v2(0, 0) end, Rotation = 0, BorderSizePixel = 1,
 	BackgroundColor3 = function() return Color3.new(1, 1, 1) end, AbsolutePosition = function() return v2(0, 0) end, AbsoluteSize = function() return v2(100, 20) end,
-	Text = "", TextSize = 14, TextColor3 = function() return Color3.new(0, 0, 0) end, TextTransparency = 0, TextStrokeTransparency = 1, Image = "", ImageTransparency = 0, AutomaticSize = function() return Enum.AutomaticSize.None end,
+	Text = "", TextSize = 14, TextColor3 = function() return Color3.new(0, 0, 0) end, TextTransparency = 0, TextStrokeTransparency = 1, Image = "", ImageTransparency = 0, ImageColor3 = function() return Color3.new(1, 1, 1) end, AutomaticSize = function() return Enum.AutomaticSize.None end,
 	ClipsDescendants = false, Active = false, Selectable = false }
 for class in pairs(ISA.GuiObject) do DEFAULTS[class] = GUI end
 -- an image (an icon) sized in pixels is that big on screen, unless a test says otherwise

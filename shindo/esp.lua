@@ -89,6 +89,7 @@ function Esp.Create(cfg)
     esp.Colors = { back = Color3.fromRGB(18,18,18), split = Color3.fromRGB(8,8,8), red = Color3.fromRGB(195,85,85), green = Color3.fromRGB(115,185,130) }
     esp.DodgeImage = cfg.DodgeImage or ""
     esp.DodgeIcons = true -- the panel draws info.dodgeIcon (each escape's own icon); the hub reads this flag
+    esp.EscapeSlots = 8 -- info.escapes: up to 8 icons (counters left of the name, dodges/subs/warps right)
     esp.ModeInfo = cfg.Mode or esp.ModeInfo or function() end
     esp.DodgeCooldown = cfg.Dodge or esp.DodgeCooldown or function() end
     function esp.Compact(number)
@@ -320,11 +321,12 @@ function Esp.Create(cfg)
         local mode, modeCap
         if settings.ModeBar then mode, modeCap = esp.ModeInfo(c.char) end
         local dodge, dodgeIcon = esp.DodgeCooldown(c.plr)
+        local escapes = esp.DodgeList and esp.DodgeList(c.plr) or nil
         esp.UpdatePanel(item.panel, {
             display = c.plr.DisplayName, user = c.plr.Name,
             health = (settings.HealthBar or settings.HealthText) and healthValue(c.hum) or nil, maxHealth = healthMax(c.hum, healthValue(c.hum)),
             downed = cfg.Downed and cfg.Downed(c.char) or false,
-            mode = mode, modeCap = modeCap, distance = c.dist, dodge = dodge, dodgeIcon = dodgeIcon,
+            mode = mode, modeCap = modeCap, distance = c.dist, dodge = dodge, dodgeIcon = dodgeIcon, escapes = escapes,
         })
     end
 
@@ -413,6 +415,19 @@ function Esp.PanelRenderer(settings, cfg)
             BackgroundTransparency = 1, Image = esp.DodgeImage, Visible = false })
         panel.dodgeLabel = esp.New("TextLabel", panel.dodgeIcon, { Size = UDim2.fromScale(1, 1), ZIndex = panel.dodgeIcon.ZIndex + 1, BackgroundTransparency = 1,
             TextColor3 = Color3.fromRGB(235, 235, 235), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 15, Text = "", Visible = false })
+        -- several escapes (newer hubs): counters left of the name, the rest right of it
+        panel.escapes = {}
+        for index = 1, esp.EscapeSlots or 8 do
+            local icon = esp.New("ImageLabel", parent, { Name = "Escape" .. index, Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Image = "", Visible = false })
+            local stroke = esp.New("UIStroke", icon, { Color = Color3.fromRGB(239, 159, 39), Thickness = 1, Enabled = false })
+            esp.New("UICorner", icon, { CornerRadius = UDim.new(0, 3) })
+            local label = esp.New("TextLabel", icon, { Size = UDim2.fromScale(1, 1), ZIndex = icon.ZIndex + 1, BackgroundTransparency = 1,
+                TextColor3 = Color3.fromRGB(235, 235, 235), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 10, Text = "", Visible = false })
+            local active = esp.New("TextLabel", icon, { Name = "Active", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(40, 10),
+                Position = UDim2.new(0.5, 0, 0, -1), ZIndex = icon.ZIndex + 1, BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(250, 199, 117),
+                TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 9, Text = "Active", Visible = false })
+            panel.escapes[index] = { icon = icon, stroke = stroke, label = label, active = active }
+        end
         return panel
     end
     function esp.Escape(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
@@ -560,7 +575,39 @@ function Esp.PanelRenderer(settings, cfg)
         esp.SetIf(panel.dodgeIcon, "Position", UDim2.new(0.5, math.ceil(textWidth / 2) + 3, 0, 25 + (22 - iconSize) / 2))
         esp.SetIf(panel.dodgeLabel, "TextSize", math.max(8, math.floor(iconSize * 0.7 + 0.5)))
         local cooldown = info.dodge
-        esp.SetIf(panel.dodgeIcon, "Visible", cooldown ~= nil and (settings.Name or settings.User))
+        local nameShown = settings.Name or settings.User
+        -- several escapes: counters left of the name, the rest right of it; ready ones next to the name, the ones
+        -- counting down grey and further out; the one that is up gets a bright frame and "Active"
+        local list = panel.escapes and info.escapes
+        if list then cooldown = nil end
+        if panel.escapes then
+            local leftX, rightX = -math.ceil(textWidth / 2) - 3 - iconSize, math.ceil(textWidth / 2) + 3
+            local used = 0
+            for _, entry in ipairs(list or {}) do
+                if used >= #panel.escapes then break end
+                used += 1
+                local slot = panel.escapes[used]
+                local x
+                if entry.counter then x = leftX; leftX -= iconSize + 3 else x = rightX; rightX += iconSize + 3 end
+                local waiting = entry.left > 0
+                esp.SetIf(slot.icon, "Visible", nameShown)
+                esp.SetIf(slot.icon, "Image", entry.icon or esp.DodgeImage)
+                esp.SetIf(slot.icon, "Size", UDim2.fromOffset(iconSize, iconSize))
+                esp.SetIf(slot.icon, "Position", UDim2.new(0.5, x, 0, 25 + (22 - iconSize) / 2))
+                esp.SetIf(slot.icon, "ImageColor3", (waiting and not entry.active) and Color3.fromRGB(110, 110, 110) or Color3.new(1, 1, 1))
+                esp.SetIf(slot.label, "Visible", waiting and not entry.active)
+                esp.SetIf(slot.label, "TextSize", math.max(8, math.floor(iconSize * 0.7 + 0.5)))
+                esp.SetIf(slot.label, "Text", waiting and tostring(math.ceil(entry.left)) or "")
+                esp.SetIf(slot.stroke, "Enabled", entry.counter or entry.active == true)
+                esp.SetIf(slot.stroke, "Thickness", entry.active and 2 or 1)
+                esp.SetIf(slot.stroke, "Color", entry.active and Color3.fromRGB(255, 225, 120) or Color3.fromRGB(239, 159, 39))
+                esp.SetIf(slot.active, "Visible", entry.active == true and settings.DodgeActiveText ~= false)
+            end
+            for index = used + 1, #panel.escapes do
+                esp.SetIf(panel.escapes[index].icon, "Visible", false)
+            end
+        end
+        esp.SetIf(panel.dodgeIcon, "Visible", cooldown ~= nil and nameShown)
         esp.SetIf(panel.dodgeLabel, "Visible", cooldown ~= nil and cooldown > 0)
         if cooldown then
             esp.SetIf(panel.dodgeIcon, "Image", info.dodgeIcon or esp.DodgeImage) -- the escape's own icon (older hubs pass none)
