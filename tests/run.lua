@@ -43,6 +43,15 @@ if os.getenv("SNAP_DIR") then
 	end
 	local f = assert(io.open(os.getenv("LIB53")))
 	mock.httpRoutes["qustah-ui-lib.lua"] = f:read("a")
+	-- SNAP_PHOTO=folder (tests/photo.sh): the lib's own icon sheet comes from there, as the game downloads it
+	if os.getenv("SNAP_PHOTO") then
+		mock.httpRoutes["qustah-v"] = function(url)
+			local sheet = assert(io.open(os.getenv("SNAP_PHOTO") .. "/" .. url:match("[^/]+$"), "rb"))
+			local data = sheet:read("a")
+			sheet:close()
+			return data
+		end
+	end
 	-- SNAP_INVIEW=1: every panel counts as on screen (the mock has no real layout), so panels that update only
 	-- while visible fill in before the dump
 	if os.getenv("SNAP_INVIEW") then
@@ -98,9 +107,17 @@ mock.folder("unlocked", statz)
 -- used codes: every active code but TickDamageBugs! (the one the hub tries on start; in snapshots it is used too,
 -- so no code is tried and no code notice shows up)
 local twitter = mock.folder("twitter", statz)
-for _, code in ipairs({ "6Years0fSHINDOLIFE!", "ThankYouForPatience250Patch!", "NewBugPatchandFixes250!",
-	"FixUpdateIsOutEarly!", "FixingShindoBuggyTimes!", "PatchUpdate249point5!", "FACEIDFIXUPD!", "2mLikesC0d3d!",
-	"RELLGIFTsc!", "RELLGIFTbag!" }) do
+for _, code in ipairs({
+	"6Years0fSHINDOLIFE!", "2mLikesC0d3d!",
+	"FACEIDFIXUPD!", "ThankYouForPatience250Patch!", "NewBugPatchandFixes250!", "NewFREEFALLings2026!",
+	"20NewCloaksAdded!", "FixUpdateIsOutEarly!", "FixingShindoBuggyTimes!", "LetsGOOOO40k!",
+	"PatchUpdate249point5!",
+	 "FutureAndRELLSeas!", "IsTheNextinLine!",
+	"ItsTrulyLegendary!", "OneOfaKind!", "ThisPlatformaintReady!", "TheCommunitygonnaEat!",
+	"BoredomWillBeRescued!", "WePerfectedRELLSeas!", "forTheFuture!", "ofOurGames!",
+	"beforeWerecord!", "RELLSeasMovie3!", "theWorkloadSeems!", "neverENDING!",
+	"RELLGIFTsc!", "RELLGIFTbag!",
+}) do
 	mock.folder(code, twitter)
 end
 if os.getenv("SNAP_DIR") then mock.folder("TickDamageBugs!", twitter) end
@@ -1074,6 +1091,29 @@ if SCENARIO == "map" then
 		mock.frame()
 	end)
 
+	test("Graphics: oyundan çıkan objeyi eski haline getirip bırakıyor", function()
+		W:SetFlag("gx_disableshadows", true) -- (no time passes: the tests after this one are timed)
+		mock.frame(0)
+		local p = mock.part("GfxPart", V3(0, 500, 0), WS)
+		p.CastShadow = true
+		local q = mock.part("GfxPart2", V3(0, 500, 0), WS)
+		mock.frame(0)
+		W:SetFlag("gx_disableshadows", false)
+		p.CastShadow = true
+		W:SetFlag("gx_disableshadows", true)
+		mock.frame(0)
+		check("gölge kapandı", p.CastShadow == false)
+		p.Parent = nil
+		mock.frame(0)
+		check("oyundan çıkınca kendi değeri geri", p.CastShadow == true)
+		p.Parent = WS
+		mock.frame(0)
+		check("geri gelince yine kapatılıyor", p.CastShadow == false)
+		W:SetFlag("gx_disableshadows", false)
+		p:Destroy()
+		q:Destroy()
+	end)
+
 	test("ESP kapatınca çizimler gizleniyor", function()
 		W:SetFlag("esp_enabled", false)
 		mock.frame()
@@ -1118,6 +1158,18 @@ if SCENARIO == "map" then
 		check("Prediction %200: hedefin önüne", ray and nearV(ray.Direction, (predicted - origin).Unit, 1e-6))
 		W:SetFlag("sa_predict", false)
 		enemy.Character.Head.AssemblyLinearVelocity = V3(0, 0, 0)
+		-- Spread: a point inside the head, not always its middle
+		W:SetFlag("sa_spread", 100)
+		local off, far = false, false
+		for _ = 1, 16 do
+			mock.frame(0.125)
+			local d = mock.gameNamecall(cam, "ScreenPointToRay", 640, 420).Direction
+			local gap = (d - (head - origin).Unit).Magnitude * (head - origin).Magnitude
+			off, far = off or gap > 0.01, far or gap > 2
+		end
+		check("Spread: kafanın içinde sapıyor", off and not far)
+		W:SetFlag("sa_spread", 0)
+		mock.frame(0)
 		-- Target checks: iFrames / Counters skip ppl while the game has an escape mark in their character
 		local function aimed()
 			mock.frame(0) -- (no time passes: the tests after this one are timed)
@@ -2516,17 +2568,24 @@ if SCENARIO == "map" then
 		refreshPanels()
 	end)
 
+	-- the mentor's card carries his name: known by its Auto tab, where mt_auto is
+	local mentorCard
+	for _, e in ipairs(L.elements) do if e.Flag == "mt_auto" then mentorCard = e.card end end
+	local function isMentor(card)
+		for _, child in ipairs(card and card.children or {}) do if child == mentorCard then return true end end
+		return false
+	end
 	test("Kart başlığında canlı durum, Dashboard modülleri, oturum kutuları", function()
 		local function head(cardTitle)
 			for _, e in ipairs(L.elements) do
-				-- (the mentor's card is titled with your mentor's name: "No mentor" here)
+				-- (the mentor's card is titled with your mentor's name)
 				local title = e.card and e.card.Title
-				if e.Kind == "HeaderText" and (title == cardTitle or (cardTitle == "Mentor" and title == "No mentor")) then return e end
+				if e.Kind == "HeaderText" and (title == cardTitle or (cardTitle == "Mentor" and isMentor(e.card))) then return e end
 			end
 		end
 		mock.advance(1)
 		for _, t in ipairs({ "Auto farm", "Progression", "Mentor", "Auto daily" }) do
-			check(t .. ": başlıkta durum yeri var, kapalıyken boş", head(t) ~= nil and head(t).Value == "", head(t) and tostring(head(t).Value))
+			check(t .. ": başlıkta durum yeri var, kapalıyken boş", head(t) ~= nil and (head(t).Value or "") == "", head(t) and tostring(head(t).Value))
 		end
 		check("Dashboard: Auto Farm / Mentor / Daily modülleri Off", L.modules["Auto Farm"] == "Off" and L.modules.Mentor == "Off" and L.modules.Daily == "Off",
 			tostring(L.modules["Auto farm"]) .. " " .. tostring(L.modules.Mentor) .. " " .. tostring(L.modules.Daily))
@@ -2608,14 +2667,22 @@ if SCENARIO == "map" then
 				if r.args[1] == "selectmartialstyle" then return r.args[2] end
 			end
 		end
-		price.Value = 500
-		local t0 = mock.now
-		buy:Press()
-		check("RC yetmiyorsa gönderilmiyor", sent(t0) == nil)
-		price.Value = 100
-		t0 = mock.now
-		buy:Press()
-		check("RC yetiyorsa selectmartialstyle stilin kendisiyle", sent(t0) == karate)
+		price.Value = 500 -- (more than ur spins: RC and spins are not the same thing, so this must not stop it)
+		local t0, n0 = mock.now, #L.notifications
+		task.spawn(function() buy:Press() end)
+		check("spin sayısına bakmadan selectmartialstyle gönderiyor", sent(t0) == karate)
+		mock.advance(3.5)
+		local function said(text)
+			for i = n0 + 1, #L.notifications do if tostring(L.notifications[i].Content):find(text, 1, true) then return true end end
+			return false
+		end
+		check("açılmadıysa Bought demiyor", not said("Bought") and said("wasn't bought"))
+		n0 = #L.notifications
+		task.spawn(function() buy:Press() end)
+		local got = mock.folder("karate", me.statz.unlocked)
+		mock.advance(0.5) -- (4 s in all: the tests after this one are timed to 2 s loops)
+		check("unlocked'a gelince Bought", said("Bought"))
+		got:Destroy()
 		local owned = mock.folder("karate", me.statz.unlocked)
 		price.Value = 9999
 		t0 = mock.now
@@ -2675,6 +2742,55 @@ if SCENARIO == "map" then
 		for _, row in ipairs(enteredT.Items or {}) do names[#names + 1] = row[1] end
 		check("Entered'da yeni kod var", table.concat(names, ","):find("TickDamageBugs!", 1, true) ~= nil)
 		twitter:FindFirstChild("TickDamageBugs!"):Destroy()
+	end)
+
+	test("Codes: Enter all sırayla giriyor, geçmeyeni hatırlıyor", function()
+		local twitter = me.statz.twitter
+		local again = { "FixingShindoBuggyTimes!", "LetsGOOOO40k!", "PatchUpdate249point5!" }
+		for _, code in ipairs(again) do twitter:FindFirstChild(code):Destroy() end
+		local list, button
+		for _, e in ipairs(L.elements) do
+			if e.card and e.card.Title == "Active" then
+				if e.Kind == "ItemList" then list = e elseif e.Kind == "Button" then button = e end
+			end
+		end
+		check("Enter all butonu var", button ~= nil)
+		local old = mock.onFire[me.startevent]
+		mock.onFire[me.startevent] = function(cmd, code)
+			if cmd == "addtwitter" and code ~= "FixingShindoBuggyTimes!" and code ~= "TickDamageBugs!" then mock.folder(code, twitter) end
+		end
+		local function sentCount(t0)
+			local n = 0
+			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do if r.args[1] == "addtwitter" then n = n + 1 end end
+			return n
+		end
+		local t0, n0 = mock.now, #L.notifications
+		button:Press()
+		mock.advance(20)
+		check("4 kod gönderildi", sentCount(t0) == 4, sentCount(t0))
+		local told
+		for i = n0 + 1, #L.notifications do told = tostring(L.notifications[i].Content) end
+		check("sonunda tek özet", told == "2 worked, 2 didn't" and #L.notifications == n0 + 1, told)
+		check("geçmeyenler listede", #list.Items == 2 and list.Items[1].Desc == "Didn't work" and list.Items[2].Desc == "Didn't work")
+		local file = mock.files["QustahShindo/codes.json"]
+		check("dosyaya yazıldı", file and file:find("FixingShindoBuggyTimes!", 1, true) and file:find("TickDamageBugs!", 1, true) and not file:find("LetsGOOOO40k!", 1, true), file)
+		twitter:FindFirstChild("PatchUpdate249point5!"):Destroy()
+		mock.advance(2)
+		check("denenmemiş üstte, geçmeyenler altta", list.Items[1].Title == "PatchUpdate249point5!" and #list.Items == 3)
+		mock.advance(0.01)
+		t0 = mock.now
+		button:Press()
+		mock.advance(5.99)
+		check("ikinci basışta sadece denenmemişi giriyor", sentCount(t0) == 1, sentCount(t0))
+		mock.advance(0.01)
+		t0 = mock.now
+		button:Press()
+		mock.advance(1)
+		button:Press()
+		mock.advance(6.99)
+		check("çalışırken basınca duruyor", sentCount(t0) == 1, sentCount(t0))
+		mock.onFire[me.startevent] = old
+		for _, code in ipairs(again) do if not twitter:FindFirstChild(code) then mock.folder(code, twitter) end end
 	end)
 
 	test("Outfit rebuild fix: başkalarının kıyafeti bir kez, uzaktakiler yaklaşınca", function()
@@ -3197,10 +3313,17 @@ if SCENARIO == "map" then
 			if gui.Enabled then shownOnce = true end
 		end
 		check("hub 6 sn içinde en az bir kez görünür oldu", shownOnce)
-		mock.advance(60)
+		mock.advance(40)
 		local clicks = mock.clicked or 0
 		mock.advance(3)
-		check("bir dakikadan sonra da bırakmadan deniyor (unlocked'a gelene kadar)", (mock.clicked or 0) - clicks > 1, (mock.clicked or 0) - clicks)
+		check("yarım dakikadan sonra da deniyor", (mock.clicked or 0) - clicks > 1, (mock.clicked or 0) - clicks)
+		mock.advance(25)
+		clicks = mock.clicked or 0
+		mock.advance(5)
+		check("60 sn'de alınamayınca bırakıyor", (mock.clicked or 0) == clicks, (mock.clicked or 0) - clicks)
+		local told = false
+		for _, n in ipairs(L.notifications) do if tostring(n.Content):find("Can't take", 1, true) then told = true end end
+		check("bıraktığını söylüyor", told and gui.Enabled)
 		W:SetFlag("sh_scroll", false)
 		model:Destroy()
 		W.gui = nil
@@ -3392,6 +3515,22 @@ if SCENARIO == "map" then
 		mock.advance(0.3)
 		W:SetFlag("sh_scrollspawn", true)
 		boss:Destroy() weapon:Destroy()
+	end)
+
+	test("Mentor kartı Daily sayfasında: Next / Now satırı", function()
+		mock.advance(1.5)
+		-- Mentor sits on the Daily page; what Auto mentor is doing is in its Next / Now row, not in the title row
+		local row, headText
+		for _, e in ipairs(L.elements) do if e.Kind == "HeaderText" and isMentor(e.card) then headText = e end end
+		for _, e in ipairs(L.elements) do if e.Kind == "Info" and e.card == mentorCard and (e.Title == "Next" or e.Title == "Now") then row = e end end
+		check("Mentor: Auto mentor kapalıyken satır Next", row ~= nil and row.Title == "Next", row and tostring(row.Title))
+		W:SetFlag("mt_auto", true)
+		mock.advance(1.5)
+		check("Mentor: açıkken satır Now ve durumu yazıyor", row ~= nil and row.Title == "Now" and #tostring(row.Value) > 3, row and (tostring(row.Title) .. " / " .. tostring(row.Value)))
+		check("Mentor: durum başlığa sıkışmıyor, Dashboard modülü On", headText ~= nil and (headText.Value or "") == "" and L.modules.Mentor == "On", tostring(L.modules.Mentor))
+		W:SetFlag("mt_auto", false)
+		mock.advance(1.5)
+		check("Mentor: kapanınca yine Next, modül Off", row ~= nil and row.Title == "Next" and L.modules.Mentor == "Off", row and tostring(row.Title))
 	end)
 
 	test("Unload her şeyi durduruyor", function()
@@ -3593,6 +3732,112 @@ if SCENARIO == "menu" then
 			statz.spins.Value = 212
 		end)
 	end
+
+	if mock.httpRoutes["rellauto"] then
+		test("Auto Spin RELL: yavaş sunucuda RELL'in üstüne spin atmıyor", function()
+			mock.files["QustahShindoRELL.stop"] = nil
+			local remote = me.startevent
+			local old = mock.onFire[remote]
+			local results, n, lost = {}, 0, false
+			for i = 1, 4 do statz.main["kg" .. i].Value = "senko" end
+			statz.spins.Value = 212
+			mock.onFire[remote] = function(kind, slot) -- answers 0.4 s later, the 7th spin is the RELL
+				if kind ~= "spin" then return end
+				n = n + 1
+				local mine = n
+				task.delay(0.4, function()
+					statz.spins.Value = statz.spins.Value - 1
+					if statz.main[slot].Value == "RELL" then lost = true end
+					statz.main[slot].Value = mine == 7 and "RELL" or "bl" .. mine
+				end)
+			end
+			W:SetFlag("rell_delay", 0.3)
+			local t0 = mock.now
+			task.spawn(function() L.find("Open auto spin RELL", "Button"):Press() end)
+			mock.advance(12)
+			local rell = false
+			for i = 1, 4 do rell = rell or statz.main["kg" .. i].Value == "RELL" end
+			check("RELL duruyor, üstüne spin gelmedi", rell and not lost)
+			check("sonra spin yok (en çok diğer slotunki)", n >= 7 and n <= 10, n)
+			check("RELL gelince kaydetti, My Home'a geçti", startevents(t0, "arenateleport") >= 1)
+			L.find("Stop", "Button", "Spin"):Press()
+			mock.advance(0.5)
+			mock.onFire[remote] = old
+			for i = 1, 4 do statz.main["kg" .. i].Value = "senko" end
+			statz.spins.Value = 212
+			mock.files["QustahShindoRELL.stop"] = nil
+		end)
+	end
+
+	test("Inf Spin: yavaş sunucuda cevabı bekliyor, isteneni ezmiyor", function()
+		local remote = me.startevent
+		local old = mock.onFire[remote]
+		local n = 0
+		statz.main.element1.Value = "wind"
+		W:SetFlag("is_elem_on_list", { "lightning" })
+		W:SetFlag("is_elem_on_slots", { "1" })
+		mock.onFire[remote] = function(kind, slot)
+			if kind ~= "spin" then return end
+			n = n + 1
+			local mine = n
+			task.delay(0.6, function()
+				statz.spins.Value = statz.spins.Value - 1
+				statz.main[slot].Value = mine == 3 and "lightning" or "wind"
+			end)
+		end
+		W:SetFlag("is_elem_on", true)
+		mock.advance(6)
+		check("3. spinde geldi, 4. gönderilmedi", n == 3 and statz.main.element1.Value == "lightning", n)
+		mock.onFire[remote] = old
+		W:SetFlag("is_elem_on", false)
+		statz.spins.Value = 212
+	end)
+
+	test("Yeniden açılma: birini kapatmak diğerininkini iptal etmiyor", function()
+		local stop = "QustahShindoHub.stop"
+		W:SetFlag("misc_queue", true)
+		W:SetFlag("mt_auto", true)
+		W:SetFlag("misc_queue", false)
+		check("Auto mentor açıkken durdurma dosyası yazılmıyor", mock.files[stop] == nil)
+		W:SetFlag("misc_queue", true)
+		W:SetFlag("mt_auto", false)
+		check("mentor kapanınca Re-execute sürüyor", mock.files[stop] == nil)
+		W:SetFlag("misc_queue", false)
+		check("ikisi de kapalı: durdurma dosyası var", mock.files[stop] ~= nil)
+	end)
+
+	test("Teleport olmazsa yeniden deniyor", function()
+		local TS = game:GetService("TeleportService")
+		local n0 = #mock.teleports
+		local servers
+		for _, e in ipairs(L.elements) do local c = rawget(e, "cfg") if type(c) == "table" and c.OnJoin and c.OnHop then servers = c end end
+		servers.OnJoin({}, true) -- (this server's own row: a rejoin)
+		mock.advance(0.1)
+		check("Rejoin bir kere", #mock.teleports == n0 + 1, #mock.teleports - n0)
+		for _ = 1, 6 do
+			TS.TeleportInitFailed:Fire(me, Enum.TeleportResult.Failure)
+			mock.advance(3.5)
+		end
+		check("toplam 5 deneme, sonra bırakıyor", #mock.teleports == n0 + 5, #mock.teleports - n0)
+		TS.TeleportInitFailed:Fire(me, Enum.TeleportResult.Failure)
+		mock.advance(20)
+		check("başkasının teleportuna karışmıyor", #mock.teleports == n0 + 5)
+	end)
+
+	test("FPS cap Default: başka unlocker'ın değerine dokunmuyor", function()
+		local cap = 200
+		local calls = 0
+		setfpscap = function(n) cap = n calls = calls + 1 end
+		getfpscap = function() return cap end
+		W:SetFlag("fx_fpscap", "Default")
+		mock.advance(5)
+		check("Default'ta 200 aynen kalıyor", cap == 200 and calls == 0, cap)
+		W:SetFlag("fx_fpscap", "165")
+		check("165 uygulandı", cap == 165)
+		W:SetFlag("fx_fpscap", "Default")
+		check("Default'a dönünce önceki 200", cap == 200, cap)
+		setfpscap, getfpscap = nil, nil
+	end)
 
 	test("Inf Spin: Settings kartında durum, Dashboard modülü", function()
 		mock.advance(1)

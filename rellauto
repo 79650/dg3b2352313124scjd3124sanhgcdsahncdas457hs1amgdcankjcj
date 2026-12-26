@@ -27,17 +27,10 @@ if game.GameId == 1511883870 then
 		pcall(function() if isfile and isfile(stopFile) and delfile then delfile(stopFile) end end)   -- bilerek açıldı
 		env.RELL_STOP = false
 		local stopped = false
-		local conns = {}
-		local function onStep(fn)                              -- Stop'a basınca hepsi kopar
-			conns[#conns + 1] = game:GetService('RunService').Stepped:connect(function(...)
-				if not stopped then fn(...) end
-			end)
-		end
 		local cam = game.Workspace:WaitForChild("Camera", 15)
 		if cam then cam:WaitForChild("startup", 15) end
 		if env.RELL_BOOT_CANCEL then return end
 		env.RELL_RUNNING = true
-		local spins = player.statz.spins.Value
 
 		--status (and the rollback's queue_on_teleport): spins used this session, and in total over every rollback (kept in Qustah/rellauto.json)
 		local HttpService = game:GetService("HttpService")
@@ -60,7 +53,7 @@ if game.GameId == 1511883870 then
 		local function usedThisSession()
 			return math.max(0, startSpins - player.statz.spins.Value)
 		end
-		-- (counted once: the spin loops send the rollback more than once)
+		-- (counted once: the rollback is sent again while the rejoin has not come)
 		local rolledBack = false
 		local function countRollback()
 			if rolledBack then return end
@@ -78,133 +71,67 @@ if game.GameId == 1511883870 then
 			saveStats()
 		end
 		
-		--spin slot 1
-		onStep(function()
-			if spins > 0 then
-				spins = player.statz.spins.Value
-				local kgvalue1 = player.statz.main.kg1.Value
-				local kgvalue2 = player.statz.main.kg2.Value
-				local kgvalue3 = player.statz.main.kg3.Value
-				local kgvalue4 = player.statz.main.kg4.Value
-				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
-					player.startevent:FireServer("spin", "kg1")
-					print("Rolled: " .. kgvalue1)
-					wait(env.RELL_DELAY or 1)
-					kgvalue1 = player.statz.main.kg1.Value
-					kgvalue2 = player.statz.main.kg2.Value
-					kgvalue3 = player.statz.main.kg3.Value
-					kgvalue4 = player.statz.main.kg4.Value
-				elseif kgvalue1 == "RELL" then
-					print("You have got: " .. kgvalue1)
-					player.startevent:FireServer("band", "Eye")
-					wait(1)
-					local args = {[1] = "arenateleport",[2] = 5451410109}
-					player.startevent:FireServer(unpack(args))
-				end
-			else
-				countRollback()
-				player.startevent:FireServer("band", "\128")
-				wait()
-				game:GetService('TeleportService'):Teleport(game.PlaceId, player)
+		-- One loop per slot, one spin at a time: the next one goes only after the answer of the last has come (the slot's
+		-- bloodline changed, or the spin was taken) and shows no RELL. Sent without waiting, the spins still on their way
+		-- would land on top of a RELL and lose it.
+		local slots = { "kg1", "kg2" }
+		if player.gamepasses:FindFirstChild("genkai3") then slots[#slots + 1] = "kg3" end
+		if player.gamepasses:FindFirstChild("genkai4") then slots[#slots + 1] = "kg4" end
+		local spinning, finished = #slots, false
+		local sent, first = 0, player.statz.spins.Value    -- spins sent / the count they started from: which ones are answered
+		local function hasRell()
+			for i = 1, 4 do
+				local kg = player.statz.main:FindFirstChild("kg" .. i)
+				if kg and kg.Value == "RELL" then return true end
 			end
-		end)
-		
-		--spin slot 2
-		onStep(function()
-			if spins > 0 then
-				spins = player.statz.spins.Value
-				local kgvalue1 = player.statz.main.kg1.Value
-				local kgvalue2 = player.statz.main.kg2.Value
-				local kgvalue3 = player.statz.main.kg3.Value
-				local kgvalue4 = player.statz.main.kg4.Value
-				if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
-					player.startevent:FireServer("spin", "kg2")
-					print("Rolled: " .. kgvalue2)
-					wait(env.RELL_DELAY or 1)
-					kgvalue1 = player.statz.main.kg1.Value
-					kgvalue2 = player.statz.main.kg2.Value
-					kgvalue3 = player.statz.main.kg3.Value
-					kgvalue4 = player.statz.main.kg4.Value
-				elseif kgvalue2 == "RELL" then
-					print("You have got: " .. kgvalue2)
-					player.startevent:FireServer("band", "Eye")
-					wait(1)
-					local args = {[1] = "arenateleport",[2] = 5451410109}
-					player.startevent:FireServer(unpack(args))
-				end
-			else
-				countRollback()
-				player.startevent:FireServer("band", "\128")
-				wait()
-				game:GetService('TeleportService'):Teleport(game.PlaceId, player)
-			end
-		end)
-		
-		if player.gamepasses:FindFirstChild("genkai3") then
-			--spin slot 3
-			onStep(function()
-				if spins > 0 then
-					spins = player.statz.spins.Value
-					local kgvalue1 = player.statz.main.kg1.Value
-					local kgvalue2 = player.statz.main.kg2.Value
-					local kgvalue3 = player.statz.main.kg3.Value
-					local kgvalue4 = player.statz.main.kg4.Value
-					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
-						player.startevent:FireServer("spin", "kg3")
-						print("Rolled: " .. kgvalue3)
-						wait(env.RELL_DELAY or 1)
-						kgvalue1 = player.statz.main.kg1.Value
-						kgvalue2 = player.statz.main.kg2.Value
-						kgvalue3 = player.statz.main.kg3.Value
-						kgvalue4 = player.statz.main.kg4.Value
-					elseif kgvalue3 == "RELL" then
-						print("You have got: " .. kgvalue3)
-						player.startevent:FireServer("band", "Eye")
-						wait(1)
-						local args = {[1] = "arenateleport",[2] = 5451410109}
-						player.startevent:FireServer(unpack(args))
+			return false
+		end
+		local function onePass(slot)
+			local kg = player.statz.main:WaitForChild(slot)
+			while not stopped and not finished do
+				if hasRell() or player.statz.spins.Value <= 0 then return end
+				local before = kg.Value
+				sent = sent + 1
+				local mine, asked = sent, tick()
+				player.startevent:FireServer("spin", slot)
+				while kg.Value == before and first - player.statz.spins.Value < mine and not stopped do
+					if tick() - asked > 3 then                  -- no answer: not counted, go on
+						sent = math.max(0, first - player.statz.spins.Value)
+						break
 					end
+					wait()
+				end
+				wait(math.max(env.RELL_DELAY or 0.3, 0.1))  -- (the result can come a moment after the spin count)
+				print("Rolled: " .. tostring(kg.Value))
+			end
+		end
+		for _, slot in ipairs(slots) do
+			spawn(function()
+				local ok, err = pcall(onePass, slot)
+				if not ok then warn("Auto RELL " .. slot .. ": " .. tostring(err)) end
+				spinning = spinning - 1
+			end)
+		end
+		spawn(function()
+			while spinning > 0 and not stopped do wait() end      -- (the last answers of every slot are in)
+			finished = true
+			while not stopped do
+				if hasRell() then
+					print("You have got: RELL")
+					player.startevent:FireServer("band", "Eye")
+					wait(1)
+					if stopped then return end
+					player.startevent:FireServer("arenateleport", 5451410109)
 				else
 					countRollback()
 					player.startevent:FireServer("band", "\128")
 					wait()
-					game:GetService('TeleportService'):Teleport(game.PlaceId, player)
+					pcall(function() game:GetService('TeleportService'):Teleport(game.PlaceId, player) end)
 				end
-			end)
-		end
-		
-		if player.gamepasses:FindFirstChild("genkai4") then
-			--spin slot 4
-			onStep(function()
-				if spins > 0 then
-					spins = player.statz.spins.Value
-					local kgvalue1 = player.statz.main.kg1.Value
-					local kgvalue2 = player.statz.main.kg2.Value
-					local kgvalue3 = player.statz.main.kg3.Value
-					local kgvalue4 = player.statz.main.kg4.Value
-					if kgvalue1 ~= "RELL" and kgvalue2 ~= "RELL" and kgvalue3 ~= "RELL" and kgvalue4 ~= "RELL" then
-						player.startevent:FireServer("spin", "kg4")
-						print("Rolled: " .. kgvalue4)
-						wait(env.RELL_DELAY or 1)
-						kgvalue1 = player.statz.main.kg1.Value
-						kgvalue2 = player.statz.main.kg2.Value
-						kgvalue3 = player.statz.main.kg3.Value
-						kgvalue4 = player.statz.main.kg4.Value
-					elseif kgvalue4 == "RELL" then
-						print("You have got: " .. kgvalue4)
-						player.startevent:FireServer("band", "Eye")
-						wait(1)
-						local args = {[1] = "arenateleport",[2] = 5451410109}
-						player.startevent:FireServer(unpack(args))
-					end
-				else
-					countRollback()
-					player.startevent:FireServer("band", "\128")
-					wait()
-					game:GetService('TeleportService'):Teleport(game.PlaceId, player)
-				end
-			end)
-		end
+				local till = tick() + 5                             -- still here after 5 s: once more
+				while tick() < till and not stopped do wait() end
+			end
+		end)
 		
 		--Properties:
 		local ScreenGui = Instance.new("ScreenGui")
@@ -215,7 +142,6 @@ if game.GameId == 1511883870 then
 			if stopped then return end
 			stopped = true
 			env.RELL_RUNNING, env.RELL_STOP, env.RELLStop = false, true, nil
-			for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
 			pcall(function() if writefile then writefile(stopFile, "1") end end)
 			pcall(function() ScreenGui:Destroy() end)
 		end
@@ -645,11 +571,14 @@ if game.GameId == 1511883870 then
 			player.PlayerGui.Main.Customization.CharacterTab.Frame1.beard.Visible = false
 			player.PlayerGui.Main.Customization.CharacterTab.Frame1.face.Visible = false
 			player.PlayerGui.Main.Customization.CharacterTab.Frame2.Visible = false
-			onStep(function()
-				for _, v in pairs(player.PlayerGui.Main.Customization.CharacterTab.Frame1:GetChildren()) do
-					if v:FindFirstChild("text") then
-						v.text.Text = "You cannot customize character while inf spin"
+			spawn(function()
+				while not stopped do
+					for _, v in pairs(player.PlayerGui.Main.Customization.CharacterTab.Frame1:GetChildren()) do
+						if v:FindFirstChild("text") then
+							v.text.Text = "You cannot customize character while inf spin"
+						end
 					end
+					wait(0.25)
 				end
 			end)
 		end

@@ -32,6 +32,7 @@ local function enc(v, depth)
 		end
 		return "[" .. table.concat(points, ",") .. "]"
 	end
+	if kind == "Rect" then return ("[%g,%g,%g,%g]"):format(v.args[1], v.args[2], v.args[3], v.args[4]) end
 	local t = typeof(v)
 	if t == "UDim2" then return ("[%g,%g,%g,%g]"):format(v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset)
 	elseif t == "UDim" then return ("[%g,%g]"):format(v.Scale, v.Offset)
@@ -51,7 +52,7 @@ local KEEP = { "Name", "ClassName", "Visible", "Size", "Position", "AnchorPoint"
 	"HorizontalAlignment", "VerticalAlignment", "SortOrder", "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom", "CornerRadius", "TopLeftRadius", "TopRightRadius", "BottomLeftRadius", "BottomRightRadius",
 	"Color", "Thickness", "Enabled", "Scale", "CanvasPosition", "CanvasSize", "CellSize", "CellPadding", "FillDirectionMaxCells",
 	"MinSize", "MaxSize", "Rotation", "PlaceholderText", "ScaleType", "AspectRatio", "Transparency", "ImageRectOffset", "ImageRectSize",
-	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "LineJoinMode", "GroupTransparency", "TileSize",
+	"Offset", "ApplyStrokeMode", "LineHeight", "TextStrokeTransparency", "SliceCenter", "SliceScale", "LineJoinMode", "GroupTransparency", "TileSize",
 	"AutomaticCanvasSize", "TextScaled", "DominantAxis", "ScrollBarThickness" }
 local function dump(o, out)
 	local p = rawp(o)
@@ -87,6 +88,7 @@ for path, data in pairs(mock.files) do
 end
 
 local only = os.getenv("SNAP_ONLY")
+if only == "" then only = nil end
 for _, tab in ipairs(window.Tabs) do
 	if not tab.Hidden and (not only or tab.Title == only) then
 		tab:Select()

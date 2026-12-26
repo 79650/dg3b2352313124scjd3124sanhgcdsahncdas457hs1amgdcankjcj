@@ -416,18 +416,19 @@ function Esp.PanelRenderer(settings, cfg)
         panel.dodgeLabel = esp.New("TextLabel", panel.dodgeIcon, { Size = UDim2.fromScale(1, 1), ZIndex = panel.dodgeIcon.ZIndex + 1, BackgroundTransparency = 1,
             TextColor3 = Color3.fromRGB(235, 235, 235), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 15, Text = "", Visible = false })
         -- several escapes (newer hubs): counters left of the name, the rest right of it
-        panel.escapes = {}
-        for index = 1, esp.EscapeSlots or 8 do
+        -- (made when first needed: most players never have one up)
+        panel.escapes = setmetatable({}, { __index = function(slots, index)
             local icon = esp.New("ImageLabel", parent, { Name = "Escape" .. index, Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Image = "", Visible = false })
-            local stroke = esp.New("UIStroke", icon, { Color = Color3.fromRGB(239, 159, 39), Thickness = 1, Enabled = false })
             esp.New("UICorner", icon, { CornerRadius = UDim.new(0, 3) })
             local label = esp.New("TextLabel", icon, { Size = UDim2.fromScale(1, 1), ZIndex = icon.ZIndex + 1, BackgroundTransparency = 1,
                 TextColor3 = Color3.fromRGB(235, 235, 235), TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 10, Text = "", Visible = false })
             local active = esp.New("TextLabel", icon, { Name = "Active", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(40, 10),
                 Position = UDim2.new(0.5, 0, 0, -1), ZIndex = icon.ZIndex + 1, BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(250, 199, 117),
                 TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, TextSize = 9, Text = "Active", Visible = false })
-            panel.escapes[index] = { icon = icon, stroke = stroke, label = label, active = active }
-        end
+            local slot = { icon = icon, label = label, active = active }
+            rawset(slots, index, slot)
+            return slot
+        end })
         -- "COUNTER" tag left of the name while one of his counters is up
         panel.counterTag = esp.New("TextLabel", parent, { Name = "CounterTag", Size = UDim2.fromOffset(52, 14), BackgroundColor3 = Color3.fromRGB(201, 162, 74),
             BorderSizePixel = 0, TextColor3 = Color3.fromRGB(58, 42, 10), Font = Enum.Font.GothamBold, TextSize = 10, Text = "COUNTER", Visible = false })
@@ -591,7 +592,7 @@ function Esp.PanelRenderer(settings, cfg)
         local list = panel.escapes and info.escapes
         if list then cooldown = nil end
         if panel.escapes then
-            local leftX, rightX = -math.ceil(textWidth / 2) - 3 - iconSize, math.ceil(textWidth / 2) + 3
+            local rightX = math.ceil(textWidth / 2) + 3
             local used = 0
             if panel.counterTag then
                 local tagSize = math.max(8, math.floor(iconSize * 0.72 + 0.5))
@@ -609,11 +610,11 @@ function Esp.PanelRenderer(settings, cfg)
                 if not entry.counter then shown[#shown + 1] = entry end
             end
             for _, entry in ipairs(shown) do
-                if used >= #panel.escapes then break end
+                if used >= (esp.EscapeSlots or 8) then break end
                 used += 1
                 local slot = panel.escapes[used]
-                local x
-                if entry.counter then x = leftX; leftX -= iconSize + 3 else x = rightX; rightX += iconSize + 3 end
+                local x = rightX
+                rightX += iconSize + 3
                 local waiting = entry.left > 0
                 esp.SetIf(slot.icon, "Visible", nameShown)
                 esp.SetIf(slot.icon, "Image", entry.icon or esp.DodgeImage)
@@ -623,7 +624,6 @@ function Esp.PanelRenderer(settings, cfg)
                 esp.SetIf(slot.label, "Visible", waiting and not entry.active)
                 esp.SetIf(slot.label, "TextSize", math.max(8, math.floor(iconSize * 0.7 + 0.5)))
                 esp.SetIf(slot.label, "Text", waiting and tostring(math.ceil(entry.left)) or "")
-                esp.SetIf(slot.stroke, "Enabled", false) -- plain icons, no frame
                 esp.SetIf(slot.active, "Visible", entry.active == true and settings.DodgeActiveText ~= false)
             end
             for index = used + 1, #panel.escapes do

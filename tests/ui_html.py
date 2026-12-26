@@ -4,7 +4,7 @@ real Lucide icons. Chrome does the drawing, so it looks like the game; the layou
 
     python3 tests/ui_html.py /tmp/snap/map [Page ...]        -> /tmp/snap/map/<page>.png
 
-Needs /home/claude/uirender (Ubuntu woff2 files, lucide-static, icon_ids.json) and Playwright with Chrome.
+Needs /home/claude/uirender (tests/ui_assets.sh makes it: Ubuntu, Lucide, Solar, icon_ids.json) and Playwright with Chrome.
 """
 import base64
 import glob
@@ -117,6 +117,16 @@ def icon_uri(image):
     return uri
 
 
+def png_size(image):
+    """Pixels of a file shown through getcustomasset."""
+    path = os.path.join(SNAP_FOLDER["path"], "files", image[len("rbxasset://custom/"):])
+    try:
+        with open(path, "rb") as f: head = f.read(24)
+        return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    except OSError:
+        return 1, 1
+
+
 def rgba(c, a=1.0):
     c = c or [255, 255, 255]
     return "rgba(%d,%d,%d,%.3f)" % (c[0], c[1], c[2], max(0.0, min(1.0, a)))
@@ -207,11 +217,25 @@ class Html:
                     fit = "0 0/%s repeat" % size
                 else:
                     fit = "center/%s no-repeat" % {"Fit": "contain", "Crop": "cover"}.get(mode, "100% 100%")
+                rect, at = n.get("ImageRectSize") or [0, 0], n.get("ImageRectOffset") or [0, 0]
+                if rect[0] > 0 and rect[1] > 0:      # one cell of a sheet
+                    sw, sh = png_size(n["Image"])
+                    kx, ky = w / rect[0], h / rect[1]
+                    fit = "%gpx %gpx/%gpx %gpx no-repeat" % (-at[0] * kx, -at[1] * ky, sw * kx, sh * ky)
                 fill = gradient_css(n, col, a) or rgba(col, a)
-                inner = ('<div style="position:absolute;inset:0;border-radius:inherit;background:%s;-webkit-mask:url(%s) %s;mask:url(%s) %s"></div>'
-                         % (fill, uri, fit, uri, fit))
+                mask = "-webkit-mask:url(%s) %s;mask:url(%s) %s" % (uri, fit, uri, fit)
+                cut = n.get("SliceCenter")
+                if mode == "Slice" and cut and n["Image"].startswith("rbxasset://custom/"):      # 9 slices: the corners keep their size
+                    sw, sh = png_size(n["Image"])
+                    edges = (cut[1], sw - cut[2], sh - cut[3], cut[0])
+                    scale = n.get("SliceScale", 1)
+                    mask = "-webkit-mask-box-image:url(%s) %s fill / %s stretch" % (
+                        uri, " ".join("%g" % e for e in edges), " ".join("%gpx" % (e * scale) for e in edges))
+                inner = '<div style="position:absolute;inset:0;border-radius:inherit;background:%s;%s"></div>' % (fill, mask)
             elif "AvatarHeadShot" in n["Image"]:
-                inner = '<div style="position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#5b6070,#2c2f38)"></div>'
+                inner = ('<div style="position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:linear-gradient(160deg,#6d7385,#343844)">'
+                         '<svg viewBox="0 0 60 60" width="100%" height="100%"><circle cx="30" cy="24" r="11" fill="#c9cdd8"/>'
+                         '<path d="M8 62a22 20 0 0 1 44 0z" fill="#c9cdd8"/></svg></div>')
         if cls in R.TEXT:
             inner += self.text(n, w, h)
         self.parts.append('<div class="g" style="%s">%s' % (";".join(st), inner))

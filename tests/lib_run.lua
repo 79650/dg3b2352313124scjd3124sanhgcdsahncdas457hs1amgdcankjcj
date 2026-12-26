@@ -224,6 +224,14 @@ if ESP then
 			local holder = Instance.new("Frame")
 			local panel = renderer.BuildPanel(holder)
 			renderer.UpdatePanel(panel, { display = "A", user = "a", health = 50, maxHealth = 100, mode = 60, modeCap = 100, distance = 10 })
+			-- escapes: their icons are made when one is first shown, hidden again after
+			local function icon(n) return holder:FindFirstChild("Escape" .. n, true) end
+			check("ESP panel: kaçış ikonu gerekmeden yaratılmıyor", icon(1) == nil)
+			renderer.UpdatePanel(panel, { display = "A", user = "a", health = 50, maxHealth = 100, mode = 60, modeCap = 100, distance = 10,
+				escapes = { { left = 0, active = false }, { left = 7, active = false } } })
+			check("ESP panel: iki kaçış, iki ikon", icon(1) and icon(1).Visible and icon(2) and icon(2).Visible and icon(3) == nil)
+			renderer.UpdatePanel(panel, { display = "A", user = "a", health = 50, maxHealth = 100, mode = 60, modeCap = 100, distance = 10, escapes = {} })
+			check("ESP panel: kaçış bitince ikonlar gizli", icon(1) and not icon(1).Visible and not icon(2).Visible)
 			return holder, panel
 		end
 		writefile = function(path, data) written[path] = data end
@@ -777,7 +785,7 @@ test("Transparency bütün pencereye uygulanıyor (en fazla %25)", function()
 	check("0'da hepsi eski haline", card and card.BackgroundTransparency == 0 and W.main.BackgroundTransparency == 0 and stroke_.Transparency == 0)
 	W:SetFlag("__ui_transparency", 60)
 	mock.advance(0.1)
-	check("slider en fazla 25", (W:GetFlag("__ui_transparency") or 0) <= 25, tostring(W:GetFlag("__ui_transparency")))
+	check("slider en fazla 15", (W:GetFlag("__ui_transparency") or 0) == 15, tostring(W:GetFlag("__ui_transparency")))
 	W:SetFlag("__ui_transparency", 0)
 	mock.advance(0.1)
 end)
