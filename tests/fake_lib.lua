@@ -66,6 +66,16 @@ function ElementMT:SetDesc(a, b)
 	self.Desc = a
 end
 function ElementMT:SetTitle(t) self.Title = t end
+function ElementMT:SetMark(role) self.Mark = role end                 -- a Dropdown's edge
+function ElementMT:SetNote(text, role) self.Note, self.NoteColor = text, role end   -- a PlayerPick's muted line
+function ElementMT:SetStats(items) self.Stats = items end   -- a PlayerPick's values (Profile)
+function ElementMT:SetColumnTitle(i, t) self.Heads = self.Heads or {} self.Heads[i] = t end
+-- a ChoiceList row: SetItem(key, fields); :Button(key) presses its button
+function ElementMT:SetItem(key, fields)
+	for _, it in ipairs(self.Items or {}) do if it.Key == key then for k, v in pairs(fields) do it[k] = v end end end
+end
+function ElementMT:Item(key) for _, it in ipairs(self.Items or {}) do if it.Key == key then return it end end end
+function ElementMT:PressButton(key) if self:Item(key).Button then self.cfg.OnButton(key) end end
 function ElementMT:SetVisible(v) self.Visible = v ~= false end
 function ElementMT:SetTileVisible(title, v) self.Hidden = self.Hidden or {} self.Hidden[tostring(title)] = v == false end
 function ElementMT:SetVisible(v) self.Visible = v end
@@ -247,7 +257,7 @@ function L:CreateWindow(cfg)
 	function w:Tab(c) return newTab(w, c) end
 	function w:DashboardTab(c)
 		w.dashboard = c
-		local t = newTab(w, { Title = "Dashboard" })
+		local t = newTab(w, { Title = c and c.Title or "Dashboard" })
 		t:Page("Dashboard")
 		return t
 	end

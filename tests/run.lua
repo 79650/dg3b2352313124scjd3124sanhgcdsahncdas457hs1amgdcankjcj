@@ -181,8 +181,8 @@ local ENV = mock.genv
 test("hub yüklendi", function()
 	check("yüklenirken hata yok", #mock.errors == 0, mock.errors[1])
 	check("pencere oluştu", W ~= nil)
-	local want = SCENARIO == "menu" and { "Dashboard", "Farm", "Spin", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }
-		or { "Dashboard", "Farm", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }   -- Spin only in the main menu
+	local want = SCENARIO == "menu" and { "Home", "Farm", "Spin", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }
+		or { "Home", "Farm", "Combat", "Visuals", "Player", "Loadout", "Server", "Settings" }   -- Spin only in the main menu
 	local got = {}
 	for _, t in ipairs(W.tabs) do got[#got + 1] = t.Title end
 	check("sekmeler: " .. table.concat(want, ", "), table.concat(got, ",") == table.concat(want, ","), table.concat(got, ","))
@@ -237,13 +237,13 @@ if SCENARIO == "map" then
 				"Health bar segments", "Mode bar", "Mode text", "Mode bar segments",
 				"Chams", "Disable post effects", "Disable shadows", "Low materials", "Hide damage numbers", "Hide decals / textures", "Simple water",
 				"Low mesh detail", "Susanoo FPS fix", "Lightning bolt fix", "Clone FPS fix", "Outfit rebuild fix", "Hide effect parts", "Keep effects near me", "Disable clouds", "Disable particles", "Disable rain", "Disable fog", "No camera shake" },
-			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "Unlock zoom", "Max zoom", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
+			Player = { "Always run", "NoClip", "Click TP", "Click TP key", "Click TP distance", "Speed", "Count", "Anti-AFK", "Spectate", "FOV", "FPS cap", "Low FPS in background", "Disable 3D render", "STM",
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
-			Loadout = { "Element", "Bloodline", "Kenjutsu", "Fighting style", "Type", "Slot", "Apply", "Buy style", "Codes", "Refresh",
-				"Show RC Shop", "Clothing", "Limited bloodline", "Moveset", "Save my moveset here", "Load this moveset", "Copy these moves to me" },
-			Server = { "Hop method", "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
+			Loadout = { "Kenjutsu", "Style", "Nothin changed", "Buy style", "Codes", "Refresh",
+				"Show in game", "Saves" },
+			Server = { "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
 			Farm2 = { "Rarity", "Maps", "Category", "Hide unlocked", "My time", "Notify before spawn",
 				"Kendo Arts in menu", "Scroll sniper", "Status", "Same map next", "Leave before spawn",
@@ -901,16 +901,13 @@ if SCENARIO == "map" then
 		check("3D render açıldı", mock.render3d == true)
 	end)
 
-	test("Max zoom: Unlock zoom açıkken slider değeri", function()
+	test("Unlock zoom kaldırıldı: hub zoom'a dokunmuyor", function()
 		local me = mock.PS.LocalPlayer
-		W:SetFlag("p_zoommax", 500)
-		W:SetFlag("p_zoom", true)
+		me.CameraMaxZoomDistance = 300
 		mock.advance(0.1)
-		check("zoom 500", me.CameraMaxZoomDistance == 500, tostring(me.CameraMaxZoomDistance))
-		W:SetFlag("p_zoom", false)
+		check("oyunun değeri duruyor", me.CameraMaxZoomDistance == 300, tostring(me.CameraMaxZoomDistance))
+		me.CameraMaxZoomDistance = 128
 		mock.advance(0.1)
-		check("kapanınca eski değer", me.CameraMaxZoomDistance == 128, tostring(me.CameraMaxZoomDistance))
-		W:SetFlag("p_zoommax", 10000)
 	end)
 
 	test("Chams Highlight ile, can Humanoid'den, mode bar üstte", function()
@@ -1330,50 +1327,13 @@ if SCENARIO == "map" then
 		done:Destroy() half:Destroy() taken:Destroy()
 	end)
 
-	test("Loadout › Bag: çantadakiler, slota takma (kgbag), pass'sız 3. slot yok", function()
-		local st = me.statz
-		local made = st:FindFirstChild("genkailevel") == nil
-		local levels = st:FindFirstChild("genkailevel") or mock.folder("genkailevel", st)
-		local added = {}
-		for _, code in ipairs({ "fire", "senko", "sengoku", "flame", "thundertrainer" }) do added[#added + 1] = mock.folder(code, levels) end
-		-- senko: sold directly and DirectPurchaseOnly, no bag pass: not usable; sengoku: sold directly, usable
-		local senkoTier = mock.folder("price0", alljutsu.senko)
-		mock.value("IntValue", "ryo2", 100, senkoTier) mock.value("IntValue", "robux", 50, senkoTier) mock.folder("DirectPurchaseOnly", senkoTier)
-		local sengokuTier = mock.folder("price0", alljutsu.sengoku)
-		mock.value("IntValue", "ryo2", 100, sengokuTier) mock.value("IntValue", "robux", 50, sengokuTier)
-		local refresh
+	test("Loadout › Inventory kaldırıldı", function()
+		local left = {}
 		for _, e in ipairs(L.elements) do
-			if e.Kind == "Button" and e.Title == "Refresh" and e.card and e.card.cfg and e.card.cfg.Title == "In ur bag" then refresh = e end
+			local title = e.card and e.card.cfg and e.card.cfg.Title
+			if title == "In ur bag" or title == "Equip" then left[#left + 1] = title end
 		end
-		if refresh then refresh:Press() end
-		local bagTable, equipDrops, slotSegs, equipButton = nil, {}, {}, nil
-		for _, e in ipairs(L.elements) do
-			local cardTitle = e.card and e.card.cfg and e.card.cfg.Title
-			if cardTitle == "In ur bag" and e.Kind == "Table" then bagTable = e end
-			if cardTitle == "Equip" and e.Kind == "Dropdown" then equipDrops[e.Title] = e end
-			if cardTitle == "Equip" and e.Kind == "Segment" and e.Title == "Slot" then slotSegs[#slotSegs + 1] = e end
-			if cardTitle == "Equip" and e.Kind == "Button" then equipButton = e end
-		end
-		local rows = {}
-		for _, r in ipairs(bagTable and bagTable.Items or {}) do rows[#rows + 1] = r[1] .. ":" .. r[2] end
-		check("çantada: Fire, Sengoku, flame (senko yok, trainer yok)", table.concat(rows, ",") == "Element:Fire Release,Bloodline:sengoku,Kenjutsu:flame", table.concat(rows, ","))
-		check("Element listesi", equipDrops.Element and table.concat(equipDrops.Element.Items or {}, ",") == "Fire Release")
-		local t0 = mock.now
-		equipDrops.Element:Set("Fire Release")
-		slotSegs[1]:Set("2")
-		equipButton:Press()
-		local sent = mock.remotesSince(t0, "startevent")
-		local last = sent[#sent]
-		check("kgbag e2 fire", last and last.args[1] == "kgbag" and last.args[2] == "e2" and last.args[3] == "fire",
-			last and table.concat({ tostring(last.args[1]), tostring(last.args[2]), tostring(last.args[3]) }, " "))
-		local before = #mock.remotesSince(t0, "startevent")
-		slotSegs[1]:Set("3")
-		equipButton:Press()
-		check("pass yokken 3. slot gönderilmiyor", #mock.remotesSince(t0, "startevent") == before)
-		slotSegs[1]:Set("1")
-		for _, f in ipairs(added) do f:Destroy() end
-		if made then levels:Destroy() end
-		senkoTier:Destroy() sengokuTier:Destroy()
+		check("Equip ve In ur bag kartları yok", #left == 0, table.concat(left, ","))
 	end)
 
 	test("Kenjutsu training: ilerleme, 2. slot, dolunca göndermiyor", function()
@@ -1514,40 +1474,63 @@ if SCENARIO == "map" then
 	end)
 
 	test("Listelerde oyundaki gerçek isimler (REALNAME)", function()
-		local dd = L.flag("ld_elem")
-		local items = table.concat(dd.Items or {}, ",")
-		check("Element listesinde gerçek isimler", items:find("Fire Release", 1, true) ~= nil and items:find("fire,", 1, true) == nil, items)
-		W:SetFlag("ld_elem", "Lightning Release")
-		local function inChanger(e) return e.card and rawget(e.card, "Title") == "Changer" end
-		local slotSeg, apply
+		local lists, apply = {}, nil
 		for _, e in ipairs(L.elements) do
-			if inChanger(e) and e.Title == "Slot" then slotSeg = e end
-			if inChanger(e) and e.Title == "Apply" then apply = e end
+			local title = e.card and rawget(e.card, "Title")
+			if e.Kind == "Dropdown" and (title == "Element" or title == "Bloodline" or title == "Kenjutsu" or title == "Style") then
+				lists[title .. (tonumber(e.Title) or "")] = e
+			end
+			if e.Kind == "Button" and title == "Changer" then apply = e end
 		end
-		slotSeg:Set("3")
+		CHANGER = lists
+		check("Changer: 4 + 4 + 1 + 1 liste, tek Apply", lists.Element4 and lists.Bloodline4 and lists.Kenjutsu and lists.Style and apply ~= nil)
+		local items = table.concat(lists.Element3.Items or {}, ",")
+		check("Element listesinde gerçek isimler", items:find("Fire Release", 1, true) ~= nil and items:find("fire,", 1, true) == nil, items)
+		local before = statz.main.element3.Value
+		local oldBlood = statz.main.kg2 and statz.main.kg2.Value
+		lists.Element3:Set("Lightning Release")
+		check("Apply'a kadar yazılmıyor, slot yeşil", statz.main.element3.Value == before and lists.Element3.Mark == "success" and apply.Title == "Apply 1 change", apply.Title)
+		lists.Bloodline2:Set(lists.Bloodline2.Value == "sengoku" and "Senko Bloodline" or "sengoku")
+		check("başka sekmedeki değişiklik de sayılıyor", apply.Title == "Apply 2 changes" or statz.main.kg2 == nil, apply.Title)
 		apply:Press()
 		check("seçilen gerçek isim kod adıyla yazıldı", statz.main.element3.Value == "lightning", tostring(statz.main.element3.Value))
-		local bl = table.concat(L.flag("ld_bl").Items or {}, ",")
+		check("işaret kalktı", lists.Element3.Mark == nil, tostring(lists.Element3.Mark))
+		if statz.main.kg2 then statz.main.kg2.Value = oldBlood end
+		local bl = table.concat(lists.Bloodline1.Items or {}, ",")
 		check("REALNAME'i olmayan kod adıyla kalıyor", bl:find("sengoku", 1, true) ~= nil and bl:find("Senko Bloodline", 1, true) ~= nil, bl)
 	end)
 
-	test("RC Shop Current: 4 featured + 3 limited satır, değişen satır vurgulu", function()
+	test("RC Shop: her slotun kendi listesi, seçince hemen değişiyor (Apply yok)", function()
 		local four = mock.folder("4hourshop", WS)
-		for i = 1, 4 do mock.value("StringValue", "item" .. i, "cloak" .. i, four) end
+		for i = 1, 4 do mock.value("StringValue", "item" .. i, i == 3 and "access137" or "cloak" .. i, four) end
 		local genkai = mock.folder("RCGENKAI", WS)
 		for i = 1, 3 do mock.value("StringValue", "item" .. i, "gojo", genkai) end
-		local tbl
-		for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and rawget(e.card, "Title") == "Shop" then tbl = e end end
+		local lists, apply = {}, nil
+		for _, e in ipairs(L.elements) do
+			local title = e.card and rawget(e.card, "Title")
+			if e.Kind == "Dropdown" and (title == "RC Shop" or title == "Accessories" or title == "Limited") then lists[#lists + 1] = e end
+			if e.Kind == "Button" and title == "RC Shop" and tostring(e.Title):find("hange") then apply = e end
+		end
 		mock.advance(3.5)
-		check("7 satır", tbl and #(tbl.Items or {}) == 7, tbl and #(tbl.Items or {}))
-		check("ilk satır Featured 1", tbl.Items[1][1] == "Featured 1" and tbl.Items[1][2] == "cloak1", tbl.Items[1][2])
-		check("son satır Limited 3", tbl.Items[7][1] == "Limited 3")
-		four.item2.Value = "cloak99"
+		check("7 liste (4 + 3)", #lists == 7 and apply == nil, #lists)
+		check("slotlar dükkandakini gösteriyor", lists[1].Value == "Cloak 1" and lists[5].Value ~= nil, tostring(lists[1].Value))
+		check("access137 = Accessories 137", lists[3].Value == "Accessories 137", tostring(lists[3].Value))
+		check("işaret yok", lists[1].Mark == nil)
+		lists[2]:SetItems({ "Cloak 2", "Cloak 50" }, true)
+		lists[2]:Set("Cloak 50")
+		check("seçince dükkan değişti, işaret yok", four.item2.Value == "cloak50" and lists[2].Mark == nil and lists[2].Value == "Cloak 50", four.item2.Value)
+		check("başka slota dokunmadı", four.item1.Value == "cloak1" and four.item3.Value == "access137")
+		lists[2]:Set(nil)
+		check("liste boşaltılırsa dükkan aynı", four.item2.Value == "cloak50")
+		four.item1.Value = "cloak99"
 		mock.advance(3.5)
-		check("değişen satır accent", tbl.cfg.RowColor(tbl.Items[2], 2) == "accent")
-		check("değişmeyen satır normal", tbl.cfg.RowColor(tbl.Items[1], 1) == nil)
+		check("dükkan değişince slot yenilendi", lists[1].Value == "Cloak 99" and lists[1].Mark == nil, tostring(lists[1].Value))
+		check("seçilen kaldı", lists[2].Value == "Cloak 50" and four.item2.Value == "cloak50", tostring(lists[2].Value))
+		four.item4:Destroy()
+		lists[4]:SetItems({ "Cloak 4", "Cloak 60" }, true)
+		lists[4]:Set("Cloak 60")
+		check("ayarlanamazsa eskisine dönüyor", lists[4].Value ~= "Cloak 60" and lists[4].Mark == nil, tostring(lists[4].Value))
 		mock.advance(5)
-		check("vurgu birkaç sn sonra gidiyor", tbl.cfg.RowColor(tbl.Items[2], 2) == nil)
 		four:Destroy() genkai:Destroy()
 	end)
 
@@ -1598,16 +1581,16 @@ if SCENARIO == "map" then
 	test("Player sekmesi: Player ve Movement aynı sekmede iki sayfa", function()
 		local pages = {}
 		for _, p in ipairs(L.tab("Player").Pages) do pages[#pages + 1] = p.Title end
-		check("sayfalar: General, Movement, Mechanics, Look", table.concat(pages, ",") == "General,Movement,Mechanics,Look", table.concat(pages, ","))
+		check("sayfalar: Main (Mechanics içinde), Movement, Appearance", table.concat(pages, ",") == "Main,Movement,Appearance", table.concat(pages, ","))
 		local serverPages = {}
 		for _, p in ipairs(L.tab("Server").Pages) do serverPages[#serverPages + 1] = p.Title end
-		check("Server sekmesi: Servers, Teleports", table.concat(serverPages, ",") == "Servers,Teleports", table.concat(serverPages, ","))
+		check("Server sekmesi: Hop, Teleport", table.concat(serverPages, ",") == "Hop,Teleport", table.concat(serverPages, ","))
 		check("ayrı Movement / Teleport sekmesi yok", L.tab("Movement") == nil and L.tab("Teleport") == nil)
 		-- Teleports: one card, the saved places of this map (no Quick tiles)
 		local cards = {}
 		for _, e in ipairs(L.elements) do
 			local c = e.card
-			if c and rawget(c, "page") and c.page and c.page.Title == "Teleports" then cards[rawget(c, "Title") or "?"] = true end
+			if c and rawget(c, "page") and c.page and c.page.Title == "Teleport" then cards[rawget(c, "Title") or "?"] = true end
 		end
 		check("Quick kartı yok", not cards.Quick)
 		-- NPCs tab: everything in workspace.npc, named by npctype, kept up to date
@@ -1878,15 +1861,13 @@ if SCENARIO == "map" then
 	end)
 
 	test("Movesets: başkasının tuşları, kayıtlı moveset'i, kendi slotuna kaydet / yükle", function()
-		local function table_(title)
-			for _, e in ipairs(L.elements) do if e.Kind == "Table" and e.card and e.card.Title == title then return e end end
-		end
+		local seg = L.find("Saves", "SetCards")
+		local function line(view, tag) for _, r in ipairs(seg:Item(view).Lines or {}) do if r[1] == tag then return r end end return {} end
 		local function list()
-			for _, e in ipairs(L.elements) do if e.Kind == "PlayerList" and e.card and e.card.Title == "Pick player" then return e end end
+			for _, e in ipairs(L.elements) do if e.Kind == "PlayerPick" then return e end end
 		end
-		local seg = L.find("Moveset", "Segment")
-		local moves, build, players = table_("Moves"), table_("Build"), list()
-		check("Movesets: tablolar ve oyuncu listesi var", moves ~= nil and build ~= nil and players ~= nil and seg ~= nil)
+		local players = list()
+		check("Movesets: kayıt kartları ve oyuncu seçimi var", players ~= nil and seg ~= nil)
 		-- another player with keys and a saved moveset
 		local other = mock.player("Kenji", V3(80, 5, 80))
 		local st = mock.folder("statz", other)
@@ -1905,17 +1886,15 @@ if SCENARIO == "map" then
 		local s3 = mock.folder("save3", saves)
 		mock.value("BoolValue", "saved", false, s3)
 		players:Set(other.UserId)
-		seg:Set("Now")
 		mock.advance(1.2)
-		local rows = moves.Items or {}
-		check("Movesets: diğer oyuncunun R tuşu", rows[1] and rows[1][1] == "R" and rows[1][2] == "firejutsu", rows[1] and table.concat(rows[1], "|"))
-		check("Movesets: boş silah tuşları gizli", #rows == 11, #rows)
-		check("Movesets: element / bloodline", build.Items and build.Items[1] and build.Items[1][2] == "Fire Release" and build.Items[1][3] == "sharingan", build.Items and build.Items[1] and table.concat(build.Items[1], "|"))
-		local save, load = L.find("Save my moveset here", "Button"), L.find("Load this moveset", "Button")
-		check("Movesets: başkasında kaydet / yükle yok", save.Visible == false and load.Visible == false)
+		check("Movesets: başkasında Now kartı da var", seg:Item("Now").Hidden == false)
+		check("Movesets: diğer oyuncunun R tuşu", line("Now", "R")[2] == "firejutsu", tostring(line("Now", "R")[2]))
+		check("Movesets: boş silah satırı gizli", line("Now", "Wep")[1] == nil)
+		check("Movesets: element · bloodline kartta değil, başlığın üstünde", line("Now", "1")[1] == nil and tostring(seg:Item("Now").HeadTip):find("1: Fire Release · sharingan", 1, true) ~= nil, tostring(seg:Item("Now").HeadTip))
+		check("Movesets: farklı olan parlak", line("Now", "R").Dim == false and line("Now", "R").Color == "heading")
+		check("Movesets: kenjutsu kartta değil, başlığın üstünde", line("Now", "Ken")[1] == nil and tostring(seg:Item("Now").HeadTip):find("Kenjutsu: ", 1, true) ~= nil, tostring(seg:Item("Now").HeadTip))
+		check("Movesets: başkasında Load yok, Copy var", seg:Item("Now").Button == "Copy")
 		-- copying: only what you have unlocked, as the game equips it (equipjutsu, key, the jutsu's module)
-		local copy = L.find("Copy these moves to me", "Button")
-		check("Movesets: başkasında kopyala var", copy.Visible ~= false)
 		local aj = game:GetService("ReplicatedStorage"):FindFirstChild("alljutsu") or mock.folder("alljutsu", game:GetService("ReplicatedStorage"))
 		local module = mock.folder("firejutsu", aj, "ModuleScript")
 		local unlocked = me.statz:FindFirstChild("unlocked") or mock.folder("unlocked", me.statz)
@@ -1924,7 +1903,7 @@ if SCENARIO == "map" then
 		local myR = myKeys:FindFirstChild("r") or mock.value("StringValue", "r", "", myKeys)
 		myR.Value = ""
 		local t0 = mock.now
-		task.spawn(function() copy:Press() end)
+		task.spawn(function() seg:PressButton("Now") end)
 		mock.advance(1)
 		local sent = {}
 		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) .. ":" .. tostring(r.args[3] and r.args[3].Name) end
@@ -1935,40 +1914,44 @@ if SCENARIO == "map" then
 		local oldT = myT.Value
 		myT.Value = ""
 		mock.advance(1.2)
-		check("Movesets: aynı moveset'te kopyala yok", copy.Visible == false)
+		check("Movesets: aynı moveset'te kopyala yok", seg:Item("Now").Button == false)
 		myT.Value = oldT
 		myR.Value = ""
 		mine:Destroy() module:Destroy()
-		seg:Set("2")
 		mock.advance(1.2)
-		rows = moves.Items or {}
-		check("Movesets: kayıtlı moveset 2", rows[1] and rows[1][2] == "waterjutsu", rows[1] and table.concat(rows[1], "|"))
-		seg:Set("3")
+		check("Movesets: kayıtlı moveset 2", line("2", "R")[2] == "waterjutsu", tostring(line("2", "R")[2]))
 		mock.advance(1.2)
-		check("Movesets: boş kayıt boş tablo", #(moves.Items or {}) == 0, #(moves.Items or {}))
-		-- yourself, slot 1: save and load go to the game
+		check("Movesets: boş kayıt satırsız, empty", seg:Item("3").Lines == false and seg:Item("3").Empty == "empty", tostring(seg:Item("3").Empty))
+		-- yourself, slot 1: load goes to the game
 		players:Set(me.UserId)
-		seg:Set("1")
+		check("Movesets: kendinde Now kartı yok", seg:Item("Now").Hidden == true)
 		local ms = me.statz:FindFirstChild("movesetsaving") or mock.folder("movesetsaving", me.statz)
 		local my1 = mock.folder("save1", ms)
 		mock.value("BoolValue", "saved", true, my1)
 		mock.advance(1.2)
-		check("Movesets: kendinde kaydet / yükle görünüyor", save.Visible == true and load.Visible == true)
-		-- save 1 the same as you are now: no Save / Load
+		check("Movesets: kayıtta bir şey yoksa Load yok", seg:Item("1").Button == false)
+		-- save 1 the same as you are now: no Load
 		local nowR = (me.statz:FindFirstChild("keys") and me.statz.keys:FindFirstChild("r"))
 		local savedR = mock.value("StringValue", "r", nowR and nowR.Value or "", my1)
 		mock.advance(1.2)
-		check("Movesets: şu anki moveset'le aynı slotta kaydet / yükle yok", save.Visible == false and load.Visible == false)
+		check("Movesets: şu anki moveset'le aynı slotta yükle yok", seg:Item("1").Button == false)
 		savedR.Value = "somethingelse"
 		mock.advance(1.2)
-		check("Movesets: farklıysa yine görünüyor", save.Visible == true and load.Visible == true)
+		check("Movesets: farklıysa Load ve sayı", seg:Item("1").Button == "Load" and seg:Item("1").Note == "1 different", tostring(seg:Item("1").Note))
+		local savedE = mock.value("StringValue", "element1", "Somewhere Style", my1)
+		mock.advance(1.2)
+		check("Movesets: sayı sadece tuşlardaki skiller", seg:Item("1").Note == "1 different" and seg:Item("1").HeadTip:find("(different)", 1, true) ~= nil, tostring(seg:Item("1").Note))
+		savedR.Value = nowR and nowR.Value or ""
+		mock.advance(1.2)
+		check("Movesets: tuşlar aynı, element farklı", seg:Item("1").Note == "build different" and seg:Item("1").Button == "Load", tostring(seg:Item("1").Note))
+		savedE:Destroy()
+		savedR.Value = "somethingelse"
+		mock.advance(1.6)
 		local t0 = mock.now
-		save:Press()
-		load:Press()
+		task.spawn(function() seg:PressButton("1") end)
 		local sent = {}
 		for _, r in ipairs(mock.remotesSince(t0, "startevent")) do sent[#sent + 1] = tostring(r.args[1]) .. ":" .. tostring(r.args[2]) end
-		check("Movesets: saveloadout 1 ve loadloadout 1 gitti", table.concat(sent, ",") == "saveloadout:1,loadloadout:1", table.concat(sent, ","))
-		seg:Set("Now")
+		check("Movesets: yalnız loadloadout 1 gitti", table.concat(sent, ",") == "loadloadout:1", table.concat(sent, ","))
 		my1:Destroy()
 		other:Destroy()
 		mock.advance(0.3)
@@ -2523,6 +2506,14 @@ if SCENARIO == "map" then
 		local tp = mock.teleports[n0 + 1]
 		check("Join: seçilen sunucuya teleport", tp and tp.kind == "Instance" and tp.job == servers[1].id, tp and tp.job)
 		check("Hop verilmiş", type(list.cfg.OnHop) == "function")
+		check("Order tek seçim, Hop method kalktı", list.cfg.Order and list.cfg.Order.Flag == "s_hopmode" and L.find("Hop method", "Segment") == nil)
+		n0 = #mock.teleports
+		list.cfg.OnHop("Emptiest")
+		mock.advance(0)
+		local best = servers[1]
+		for _, sv in ipairs(servers) do if sv.playing < best.playing then best = sv end end
+		tp = mock.teleports[n0 + 1]
+		check("Hop Emptiest: en boş sunucuya", tp and tp.job == best.id, tp and tp.job)
 	end)
 
 	test("Staff alert ayarları sadece açıkken görünür", function()
@@ -2661,7 +2652,7 @@ if SCENARIO == "map" then
 		check("Buy style butonu var", buy ~= nil)
 		local karate = alljutsu.FIGHTINGSTYLES.karate
 		local price = karate:FindFirstChild("spins") or mock.value("IntValue", "spins", 500, karate)
-		W:SetFlag("ld_fs", "karate")
+		CHANGER.Style:Set("karate")
 		local function sent(t0)
 			for _, r in ipairs(mock.remotesSince(t0, "startevent")) do
 				if r.args[1] == "selectmartialstyle" then return r.args[2] end
@@ -2710,7 +2701,7 @@ if SCENARIO == "map" then
 		end
 		check("Active listesi ve Entered tablosu var, kod kutusu yok", list and enteredT and not box)
 		local function rows() local out = {} for _, it in ipairs(list.Items or {}) do out[#out + 1] = it.Title .. "=" .. tostring(it.Desc) end return table.concat(out, ",") end
-		W:SelectTab("Dashboard")
+		W:SelectTab("Home")
 		mock.advance(2.5)
 		check("Active'de girilmemiş kod ödülüyle", rows() == "TickDamageBugs!=10k RC + 100 spins", rows())
 		local twitter = me.statz.twitter
@@ -3580,7 +3571,7 @@ if SCENARIO == "menu" then
 		local hidden, shown = {}, {}
 		for _, t in ipairs(W.tabs) do if t.Hidden then hidden[#hidden + 1] = t.Title else shown[#shown + 1] = t.Title end end
 		check("gizli sekmeler: Farm, Combat, Visuals, Player", table.concat(hidden, ",") == "Farm,Combat,Visuals,Player", table.concat(hidden, ","))
-		check("görünenler", table.concat(shown, ",") == "Dashboard,Spin,Loadout,Server,Settings", table.concat(shown, ","))
+		check("görünenler", table.concat(shown, ",") == "Home,Spin,Loadout,Server,Settings", table.concat(shown, ","))
 		local loadout
 		for _, t in ipairs(W.tabs) do if t.Title == "Loadout" then loadout = t end end
 		local pagesShown = {}
@@ -3837,6 +3828,91 @@ if SCENARIO == "menu" then
 		W:SetFlag("fx_fpscap", "Default")
 		check("Default'a dönünce önceki 200", cap == 200, cap)
 		setfpscap, getfpscap = nil, nil
+	end)
+
+	test("Movesets Load: cooldown yoksa oyunun kendisi, varsa parça parça", function()
+		local start = mock.now
+		local me, RS = mock.PS.LocalPlayer, game:GetService("ReplicatedStorage")
+		local made = {}
+		local function folder(name, parent)
+			local f = parent:FindFirstChild(name)
+			if not f then f = mock.folder(name, parent) made[#made + 1] = f end
+			return f
+		end
+		local undo = {}
+		local function str(name, value, parent)
+			local v = parent:FindFirstChild(name)
+			if v then local old = v.Value undo[#undo + 1] = function() v.Value = old end v.Value = value
+			else v = mock.value("StringValue", name, value, parent) made[#made + 1] = v end
+			return v
+		end
+		local st, aj = me.statz, folder("alljutsu", RS)
+		local keys, main, sword, unlocked = folder("keys", st), folder("main", st), folder("sword", st), folder("unlocked", st)
+		local noti = folder("noti", me)
+		for _, k in ipairs({ "r", "t", "y", "f", "g", "h", "v", "b", "n", "c", "z", "wep" }) do str(k, "", keys) end
+		str("throwable", "", sword) str("throwable2", "", sword)
+		str("element1", "oldel", main) str("kg1", "oldkg", main) str("kg2", "", main)
+		str("breathingstyle", "", st) str("fightingstyle", "", st)
+		local function module(name, parent) local m = mock.folder(name, parent, "ModuleScript") made[#made + 1] = m return m end
+		module("ldmove", aj) module("ldmove2", aj) module("ldkunai", aj) module("ldblood", aj)
+		local modes, styles = folder("modes", aj), folder("FIGHTINGSTYLES", aj)
+		module("ldmode", modes) module("ldstyle", styles) module("ldpaid", styles)
+		for _, n in ipairs({ "ldmove", "ldkunai", "ldblood", "ldmode", "ldstyle" }) do made[#made + 1] = mock.value("StringValue", n, "", unlocked) end
+		local save = mock.folder("save3", folder("movesetsaving", st)) made[#made + 1] = save
+		mock.value("BoolValue", "saved", true, save)
+		local want = { r = "ldmove", t = "ldmove2", c = "ldblood", z = "ldmode", element1 = "ldel", kg1 = "ldblood", breathingstyle = "ldken", fightingstyle = "ldstyle", throwable = "ldkunai", y = "" }
+		for n, v in pairs(want) do mock.value("StringValue", n, v, save) end
+		local where = { element1 = main, kg1 = main, breathingstyle = st, fightingstyle = st, throwable = sword }
+		local function set(n, v) (where[n] or keys):FindFirstChild(n).Value = v end
+		local function same() local bad = {} for n, v in pairs(want) do if v ~= "" and (where[n] or keys):FindFirstChild(n).Value ~= v then bad[#bad + 1] = n end end return table.concat(bad, ",") end
+		local function clear() for n in pairs(want) do set(n, "") end end
+		-- a small server: loadloadout has a cooldown, the single calls do what the game's do (C / Z / throwable switch)
+		local cooldown, ev, kinds = false, me.startevent, {}
+		local function toggle(n, v) set(n, (where[n] or keys):FindFirstChild(n).Value == v and "" or v) end
+		local before = mock.onFire[ev]
+		mock.onFire[ev] = function(what, a, b)
+			kinds[what] = (kinds[what] or 0) + 1
+			if what == "loadloadout" then
+				if cooldown then mock.value("StringValue", "note", "You have 00:38 left until you can switch loadouts.", noti)
+				else for n, v in pairs(want) do set(n, v) end end
+			elseif what == "kgbag" then
+				if a == "e1" then set("element1", b) elseif a == "kg1" then set("kg1", b) set("c", "") elseif a == b then set("breathingstyle", b) end
+			elseif what == "selectmartialstyle" then set("fightingstyle", a.Name)
+			elseif what == "equipkg" then toggle("c", a.Value)
+			elseif what == "equipmode" then toggle("z", a.Name)
+			elseif what == "equipjutsu" then set(a, b.Name)
+			elseif what == "equipweapon" then toggle("throwable", a.Name) end
+		end
+		for _, e in ipairs(L.elements) do if e.Kind == "PlayerPick" then e:Set(me.UserId) end end
+		local seg = L.find("Saves", "SetCards")
+		local load = { Press = function() seg.cfg.OnButton("3") end }
+		task.spawn(function() load:Press() end)
+		mock.advance(2)
+		check("cooldown yok: tek istek, parça yok", same() == "" and kinds.loadloadout == 1 and not kinds.equipjutsu and not kinds.kgbag, same())
+		clear() kinds, cooldown = {}, true
+		task.spawn(function() load:Press() end)
+		task.spawn(function() load:Press() end) -- (pressed again meanwhile: ignored)
+		local it = seg:Item("3")
+		check("yüklenirken ilerleme, Load yok", tostring(it.Note):find("Loading ", 1, true) ~= nil and tonumber(it.Progress) ~= nil and it.Button == false, tostring(it.Note))
+		mock.advance(6)
+		check("cooldown: kayıttaki her şey takıldı", same() == "", same())
+		check("bitince ilerleme kalktı", seg:Item("3").Progress == false and not tostring(seg:Item("3").Note):find("Loading", 1, true), tostring(seg:Item("3").Note))
+		check("altta bloodline satırı", seg:Item("3").Foot == "ldblood", tostring(seg:Item("3").Foot))
+		local told
+		for _, n in ipairs(L.notifications) do if tostring(n.Content):find("on cooldown (00:38)", 1, true) then told = true end end
+		check("bildirimde oyunun yazdığı süre var", told == true)
+		check("cooldown: loadloadout bir kere, parçalar birer kere", kinds.loadloadout == 1 and kinds.equipkg == 1 and kinds.equipmode == 1 and kinds.equipweapon == 1 and kinds.equipjutsu == 2 and kinds.kgbag == 3,
+			(function() local o = {} for k, v in pairs(kinds) do o[#o + 1] = k .. "=" .. v end return table.concat(o, " ") end)())
+		-- a style that isn't yours is never sent (the same call would buy it)
+		clear() kinds = {}
+		save.fightingstyle.Value = "ldpaid"
+		task.spawn(function() load:Press() end)
+		mock.advance(6)
+		check("sahip olunmayan style satın alınmıyor", not kinds.selectmartialstyle and keys.r.Value == "ldmove")
+		mock.onFire[ev] = before
+		for i = #made, 1, -1 do made[i]:Destroy() end
+		for _, f in ipairs(undo) do f() end
+		mock.advance(math.ceil((mock.now - start) / 2 - 1e-6) * 2 - (mock.now - start))
 	end)
 
 	test("Inf Spin: Settings kartında durum, Dashboard modülü", function()

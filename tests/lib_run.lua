@@ -80,6 +80,160 @@ test("ColorChoice: noktalar ve seçici aynı rengi tutuyor", function()
 	check("seçiciden beyaz → nokta White", choice.Swatches.Value == "White", tostring(choice.Swatches.Value))
 end)
 
+test("Toggle Slider: değer etiketi uzun değerde kesilmiyor", function()
+	local toggle = Page:Card({ Title = "Inline" }):Toggle({ Title = "Unlock zoom", Flag = "t_inl", Default = true,
+		Slider = { Flag = "t_inlv", Min = 128, Max = 10000, Default = 10000, Suffix = " studs" } })
+	local knob = find(game, function(d) return d.Name == "Value" and d.Text == "10000 studs" end)
+	check("etiket var", knob ~= nil)
+	check("kesme kapalı", knob and knob.TextTruncate == Enum.TextTruncate.None)
+	check("yazı genişliğe sığıyor", knob and knob.Size.X.Offset >= #knob.Text * 6)
+	toggle.Slider:Set(4160)
+	check("4160 studs", knob and knob.Text == "4160 studs", knob and knob.Text)
+end)
+
+test("ChoiceList: seçim, buton, SetItem", function()
+	local picked, pressed = {}, {}
+	local list = Page:Card({ Title = "Saves" }):ChoiceList({ Items = { { Key = "Now", Note = "live", Color = "success" }, { Key = "1", Note = "4 different", Button = "Load" }, { Key = "2", Note = "empty", Dim = true } },
+		Callback = function(k) picked[#picked + 1] = k end, OnButton = function(k) pressed[#pressed + 1] = k end })
+	local holder = list.Row
+	check("ilk satır seçili", list:Get() == "Now")
+	holder["1"].Activated:Fire()
+	check("tıklayınca seçiliyor", list:Get() == "1" and table.concat(picked, ",") == "1", table.concat(picked, ","))
+	holder["1"].Action.Activated:Fire()
+	check("buton ayrı çalışıyor", table.concat(pressed, ",") == "1" and holder["1"].Action.Visible == true)
+	list:SetItem("1", { Note = "same as now", Button = false })
+	check("SetItem: not ve buton", holder["1"].Note.Text == "same as now" and holder["1"].Action.Visible == false)
+	check("butonsuz satırda buton yok", holder["2"].Action.Visible == false)
+end)
+
+test("SetCards: satırlar, buton, boş kart, gizli kart yer bırakıyor", function()
+	local pressed = {}
+	local sets = Page:Card({ Title = "Sets", Wide = true }):SetCards({ OnButton = function(k) pressed[#pressed + 1] = k end, Items = {
+		{ Key = "1", Title = "Save 1", Note = "4 different", Button = "Load", Lines = { { "R", "Bomb", Color = "success" }, "-", { "1", "Acid" } } },
+		{ Key = "2", Title = "Save 2", Empty = "not shared" }, { Key = "3", Title = "Save 3", Hidden = true } } })
+	local row = sets.Row
+	check("satır yazıları", row["1"].Line1.Value.Text == "Bomb" and row["1"].Line2.Rule.Visible == true and row["1"].Line3.Tag.Text == "1")
+	check("boş kart", row["2"].Empty.Visible == true and row["2"].Empty.Text == "not shared" and row["2"].Action.Visible == false)
+	check("2 kart yarı yarıya", row["1"].Size.X.Scale == 0.5 and row["3"].Visible == false)
+	row["1"].Action.Activated:Fire()
+	check("Load", table.concat(pressed, ",") == "1")
+	sets:SetItem("1", { Lines = { { "R", "Bomb", Dim = true }, "-", { "1", "Acid" } } })
+	check("Dim satır soluk", row["1"].Line1.Value.TextTransparency > 0.5 and row["1"].Line3.Value.TextTransparency == 0)
+	sets:SetItem("1", { HeadTip = "1: Acid\nStyle: basic" })
+	check("ipucu alanı sadece not yazısı", row["1"].Head.Size.X.Scale == 0 and row["1"].Head.Size.X.Offset < 90 and row["2"].Head.Visible == false, row["1"].Head.Size.X.Offset)
+	row["1"].Head.MouseEnter:Fire()
+	check("başlıkta ipucu, satır satır", sets.Card.window.tip.Visible == true and sets.Card.window.tipText.Text:find("Style: basic", 1, true) ~= nil and sets.Card.window.tipText.TextWrapped == true)
+	row["1"].Head.MouseLeave:Fire()
+	check("fare çıkınca ipucu kapanıyor", sets.Card.window.tip.Visible == false, sets.Card.window.tipText.Text)
+	sets:SetItem("1", { Lines = { { "R", "Bomb", Tip = "Fire: Bomb" } } })
+	row["1"].Line1.MouseEnter:Fire()
+	check("satır ipucu", sets.Card.window.tip.Visible == true)
+	row["1"].Line1.MouseLeave:Fire()
+	local quiet = Page:Card({ Wide = true }):SetCards({ LineTips = false, Items = { { Key = "1", Title = "A", Lines = { { "R", "Bomb", Tip = "Fire: Bomb" } } } } })
+	quiet.Row["1"].Line1.MouseEnter:Fire()
+	check("LineTips = false: satırda balon yok", sets.Card.window.tip.Visible == false)
+	sets:SetItem("1", { Lines = { { "R", "Bomb", Dim = true }, "-", { "1", "Acid" } } })
+	local tall = row.Size.Y.Offset
+	sets:SetItem("1", { Lines = { { "R", "Wall" } }, Button = false, Mark = true })
+	check("SetItem: fazla satırlar gizli, buton yok", row["1"].Line1.Value.Text == "Wall" and row["1"].Line3.Visible == false and row["1"].Action.Visible == false)
+	sets:SetItem("3", { Hidden = false })
+	check("üçüncü açılınca üçe bölündü", math.abs(row["1"].Size.X.Scale - 1 / 3) < 1e-6 and row["3"].Visible == true and row.Size.Y.Offset <= tall)
+end)
+
+test("SetCards: Columns alt satıra geçiyor, LineColumns iki sütun, HeadButton başlıkta", function()
+	local items = {}
+	for i = 1, 4 do items[i] = { Key = tostring(i), Title = "S" .. i, Note = "n", Button = "Load", Lines = { { "R", "a" }, { "T", "b" }, { "Y", "c" } } } end
+	items[4] = { Key = "4", Title = "", Empty = "ready", Color = "success" }
+	local row = Page:Card({ Title = "Grid", Wide = true }):SetCards({ Items = items, Columns = 3, LineColumns = 2, HeadButton = true, Soft = true }).Row
+	check("Soft: çerçeve yok", row["1"]:FindFirstChildOfClass("UIStroke").Transparency == 1 and row["1"].Mark.Visible == false)
+	check("dördüncü kart alt satırda, solda", row["4"].Position.X.Scale == 0 and row["4"].Position.Y.Offset > 0 and row["1"].Position.Y.Offset == 0)
+	check("üçüncü satır ikinci sütunda", row["1"].Line3.Position.X.Scale == 0.5 and row["1"].Line3.Position.Y.Offset == row["1"].Line1.Position.Y.Offset)
+	check("buton başlıkta", row["1"].Action.Position.Y.Offset < 10 and row["1"].Action.Position.Y.Scale == 0)
+	local wide = Page:Card({ Title = "Fill", Wide = true }):SetCards({ Items = { { Key = "a" }, { Key = "b" }, { Key = "c" }, { Key = "d" }, { Key = "e" } }, Columns = 3, Fill = true }).Row
+	local prog = Page:Card({ Title = "Prog", Wide = true }):SetCards({ Soft = true, HeadButton = true, Items = { { Key = "1", Lines = { { "R", "a" } }, Foot = "Senko · Dokei", Progress = 0.5 }, { Key = "2", Title = "Save 2", Lines = { { "R", "b" } }, Mark = true, Faded = true } } })
+	local pr = prog.Row
+	check("ilerleme yarısı, köşeyi takip eden şekil kart kadar geniş", pr["1"].Progress.Visible == true and pr["1"].Progress.Size.X.Scale == 0.5 and pr["1"].Progress.Shape.Size.X.Scale == 2 and pr["1"].Progress.Shape.Size.Y.Offset == pr["1"].Size.Y.Offset)
+	check("alt satır, soluk kart, işaret", pr["1"].Foot.Text == "Senko · Dokei" and pr["2"].Foot.Visible == false and pr["2"].Veil.Visible == true and pr["2"].Mark.Visible == true)
+	check("işaret ismin altında, isim kadar", pr["2"].Mark.Size.X.Scale == 0 and pr["2"].Mark.Size.X.Offset > 20 and pr["2"].Mark.Size.X.Offset < 60 and pr["2"].Mark.Size.Y.Offset == 2, pr["2"].Mark.Size.X.Offset)
+	prog:SetItem("1", { Progress = false })
+	check("ilerleme kalkıyor", pr["1"].Progress.Visible == false)
+	check("Fill: son sıradaki 2 kart yarı yarıya", wide.d.Size.X.Scale == 0.5 and wide.e.Position.X.Scale == 0.5 and math.abs(wide.a.Size.X.Scale - 1 / 3) < 1e-6)
+	check("sade kart: sadece yazı", row["4"].HeadRule.Visible == false and row["4"].Empty.Text == "ready")
+end)
+
+test("PlayerPick: baştaki sensin, Change listeyi açıyor, seçince kapanıyor", function()
+	local got
+	local pick = Page:Card({ Title = "Player" }):PlayerPick({ Callback = function(id) got = id end })
+	local row = pick.Row
+	check("kendin + You", pick:Get() == me.UserId and row.You.Visible == true and row.PlayerName.Text == me.DisplayName)
+	check("liste kapalı", pick.List.Row.Visible == false)
+	row.Change.Activated:Fire()
+	check("Change açtı", pick.List.Row.Visible == true and row.Change.Text == "Close")
+	local other = mock.player("Pickme", V3(5, 5, 5), { silent = true })
+	pick:Set(other.UserId)
+	check("başkası: You yok, callback", got == other.UserId and row.You.Visible == false and row.PlayerName.Text == other.DisplayName)
+	pick:SetNote("@x", "warning")
+	check("not", row.Note.Text == "@x")
+	local flat = Page:Card({ Wide = true }):PlayerPick({ Plain = true })
+	flat:SetNote("not on u", nil, "green:", "success")
+	check("Plain: kutusuz, notun başında renkli kelime", flat.Row.BackgroundTransparency == 1 and flat.Row.Lead.Text == "green:" and flat.Row.Lead.Visible == true and flat.Row.You.Visible == false)
+	local big = Page:Card({ Wide = true }):PlayerPick({ Profile = true })
+	check("Profile: @isim, altında çizgi", big.Row.Note.Text == "@" .. me.Name and big.Row:FindFirstChild("Rule") ~= nil and big.Row.You.Visible == false)
+	big:SetStats({ { "Saves", "5 / 5" }, { "On u", "Save 1", "success" } })
+	check("Profile: değerler yan yana", big.Row.Stat1.Text == "5 / 5" and big.Row.Stat2.Text == "Save 1" and big.Row.Stat1.Position.X.Offset < big.Row.Stat2.Position.X.Offset)
+	big:SetStats({ { "Saves", "2 / 5" } })
+	check("Profile: fazlası gizli", big.Row.Stat2.Visible == false and big.Row.Stat1.Text == "2 / 5")
+	big:SetNote("Left the server", "warning")
+	check("Profile: not @isim yerine", big.Row.Note.Text == "Left the server")
+	big:SetNote("")
+	check("Profile: not gidince @isim", big.Row.Note.Text == "@" .. me.Name)
+	local chose
+	big.Callback = nil big:OnChanged(function(id) chose = id end)
+	big.Row.Change.Activated:Fire()
+	local pop = big.Popup
+	check("Profile: Change küçük pencere açıyor", pop ~= nil and pop.Parent ~= nil and big.List == nil and pop.Rows:FindFirstChild(other.Name) ~= nil)
+	check("pencere: en üstte sensin", pop.Rows[me.Name].LayoutOrder == 1 and pop.Rows[me.Name]:FindFirstChild("You") ~= nil)
+	pop.Search.Text = "pickm" mock.advance(0.1)
+	check("pencere: arama süzüyor", pop.Rows[other.Name].Visible == true and pop.Rows[me.Name].Visible == false)
+	local late = mock.player("Latecomer", V3(5, 5, 5)) mock.advance(0.1)
+	check("pencere: yeni giren listede", pop.Rows:FindFirstChild("Latecomer") ~= nil and pop.Rows[me.Name].Visible == false)
+	mock.removePlayer(late) mock.advance(0.1)
+	check("pencere: çıkan listeden gidiyor", pop.Rows:FindFirstChild("Latecomer") == nil)
+	pop.Rows[other.Name].Activated:Fire()
+	check("pencere: seçince kapanıyor", big:Get() == other.UserId and chose == other.UserId and pop.Parent == nil)
+	big.Row.Change.Activated:Fire()
+	local cover, spot = big.Popup, game:GetService("UserInputService"):GetMouseLocation()
+	W:_hideTip()
+	rawget(cover, "__p").AbsoluteSize = Vector2.new(4000, 4000) rawget(cover, "__p").AbsolutePosition = Vector2.new(-100, -100)
+	W:_tip("under it")
+	check("pencere: alttaki kartın balonu çıkmıyor", W.tip.Visible == false, tostring(spot.X))
+	rawget(cover, "__p").AbsoluteSize = Vector2.new(1, 1) rawget(cover, "__p").AbsolutePosition = Vector2.new(-900, -900)
+	W:_tip("beside it")
+	check("pencere dışında balon çalışıyor", W.tip.Visible == true)
+	W:_hideTip() big.Row.Change.Activated:Fire()
+	big.Row.Change.Activated:Fire() local again = big.Popup big.Row.Change.Activated:Fire()
+	check("pencere: tekrar basınca kapanıyor", again ~= pop and again.Parent == nil)
+	other:Destroy()
+end)
+
+test("Dropdown Wide / SetMark · Table Tint / CellColor / SetColumnTitle · başlık butonları üst üste binmiyor", function()
+	local card = Page:Card({ Title = "Wide" })
+	local dd = card:Dropdown({ Title = "1", Wide = true, Items = { "A", "B" }, Default = "A" })
+	check("kutu satırı dolduruyor", dd.Row.Select.Size.X.Scale == 1 and dd.Row.Select:FindFirstChildOfClass("UISizeConstraint") == nil)
+	dd:SetMark("success") dd:SetMark()
+	local seen = {}
+	local tbl = card:Table({ Columns = { "Key", "Now", "Save" }, Items = { { "R", "a", "b", Tint = "success" }, { "T", "c", "c" } }, Sortable = false,
+		CellColor = function(row, column) seen[#seen + 1] = row[1] .. column return row.Tint and column == 3 and "success" or nil end })
+	check("CellColor her hücreye", #seen >= 6, #seen)
+	tbl:SetColumnTitle(3, "Save 4")
+	local title = find(tbl.Row, function(d) return d:IsA("TextLabel") and d.Text == "Save 4" end)
+	check("sütun adı değişti", title ~= nil)
+	local a, b = card:HeaderButton({ Title = "Refresh" }), card:HeaderButton({ Title = "Codes" })
+	card:HeaderSwitch({ Title = "Show in game" })
+	local list = card._headItems
+	check("aralarında 6 px", #list == 3 and list[2].right == list[1].right + list[1].width() + 6 and list[3].right == list[2].right + list[2].width() + 6)
+end)
+
 test("ThemeGallery: Show'dan fazlası katlı, Show N more / Show less", function()
 	local card = Page:Card({ Title = "Gallery", Icon = "palette" })
 	local g = card:ThemeGallery({ Flag = "t_gallery", Default = "Ash", Show = 4 })
@@ -136,6 +290,36 @@ test("ServerList: satırlar, kendi sunucun, Join", function()
 	local join = frame and find(frame, function(d) return d.ClassName == "TextButton" and d.Text == "Join" end)
 	if join then join.Activated:Fire() end
 	check("Join → OnJoin(sunucu)", joined and joined.server and joined.current == false, joined and tostring(joined.current))
+end)
+
+test("ServerList Order: sıralama ve hop tek seçimde", function()
+	local card = Page:Card({ Title = "Servers order", Icon = "server" })
+	local hopped, saved
+	local list = card:ServerList({
+		Fetch = function() return {
+			{ id = "bbbbbbbb-1", playing = 11, maxPlayers = 20, ping = 30 },
+			{ id = "aaaaaaaa-2", playing = 3, maxPlayers = 20, ping = 120 },
+		} end,
+		Current = function() return { id = "cccccccc-0", playing = 5, maxPlayers = 20, ping = 60 } end,
+		OnHop = function(order) hopped = order end,
+		Order = { Flag = "srv_order", Default = "Random", Callback = function(v) saved = v end },
+	})
+	list.Refresh()
+	mock.advance(1.5)
+	local function button(text) return find(card.frame, function(d) return d.ClassName == "TextButton" and (d.Text == text or find(d, function(c) return c.ClassName == "TextLabel" and c.Text == text end) ~= nil) end) end
+	local function first()
+		local best
+		for _, d in ipairs(list.Frame:GetDescendants()) do if d.Name == "Server" and d.LayoutOrder == 11 then best = d end end
+		return best and find(best, function(c) return c.ClassName == "TextLabel" and c.Text:sub(1, 1) == "#" end).Text
+	end
+	check("Emptiest sıralama butonu yok, Hop ne yapacağını yazıyor", button("Hop to a random one") ~= nil)
+	check("Random: gelen sıra", first() == "#bbbbbb", first())
+	list.Order:Set("Emptiest")
+	mock.advance(0.1)
+	check("Emptiest: liste sıralandı, buton değişti", first() == "#aaaaaa" and button("Hop to the emptiest") ~= nil and saved == "Emptiest", first())
+	list.Order:Set("Lowest ping")
+	mock.advance(0.1)
+	check("Lowest ping", first() == "#bbbbbb" and button("Hop to the lowest ping") ~= nil)
 end)
 
 test("SkyPreview ve LocationList çiziliyor", function()
@@ -788,6 +972,22 @@ test("Transparency bütün pencereye uygulanıyor (en fazla %25)", function()
 	check("slider en fazla 15", (W:GetFlag("__ui_transparency") or 0) == 15, tostring(W:GetFlag("__ui_transparency")))
 	W:SetFlag("__ui_transparency", 0)
 	mock.advance(0.1)
+end)
+
+test("Slider: iki adım arasındaki varsayılan", function()
+	local got
+	local s = Page:Card({ Title = "Between steps" }):Slider({ Title = "Between", Flag = "between_steps", Min = 0, Max = 15, Default = 2.5, Suffix = "%", Callback = function(v) got = v end })
+	local box
+	for _, d in ipairs(s.Row:GetDescendants()) do if d.Name == "Value" and d.ClassName == "TextBox" then box = d end end
+	check("2.5 ile başlıyor, 2.5 yazıyor", s.Value == 2.5 and box.Text == "2.5 %", tostring(s.Value) .. " " .. box.Text)
+	s:Set(3)
+	check("oynatınca tam sayı", s.Value == 3 and got == 3)
+	s:Set(2.5)
+	check("bir daha 2.5 olmuyor", s.Value == 3 or s.Value == 2, s.Value)
+	s:_load(2.5)
+	check("sıfırlayınca varsayılan geri", s.Value == 2.5 and got == 2.5, s.Value)
+	s:_load(4.5)
+	check("başka ara değer yuvarlanıyor", s.Value % 1 == 0, s.Value)
 end)
 
 test("Yazı genişliği seçili fonta göre ölçülüyor", function()
