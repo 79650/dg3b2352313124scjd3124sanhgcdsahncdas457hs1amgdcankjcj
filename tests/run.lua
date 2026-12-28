@@ -241,7 +241,7 @@ if SCENARIO == "map" then
 				"Anti freefall", "Anti mode fly",
 				"Anti wall walk", "Global skill speed", "Hair", "Body", "Beard", "Parts", "Put on", "Take off",
 				"Reset" },
-			Loadout = { "Kenjutsu", "Style", "Nothin changed", "Buy style", "Codes", "Refresh",
+			Loadout = { "Kenjutsu", "Style", "Buy style", "Codes", "Refresh",
 				"Show in game", "Saves" },
 			Server = { "Staff alert", "Group ID", "Min rank", "Action", "Auto rejoin on kick",
 				"Re-execute after teleport", "This server" },
@@ -1483,18 +1483,15 @@ if SCENARIO == "map" then
 			if e.Kind == "Button" and title == "Changer" then apply = e end
 		end
 		CHANGER = lists
-		check("Changer: 4 + 4 + 1 + 1 liste, tek Apply", lists.Element4 and lists.Bloodline4 and lists.Kenjutsu and lists.Style and apply ~= nil)
+		check("Changer: 4 + 4 + 1 + 1 liste, Apply yok", lists.Element4 and lists.Bloodline4 and lists.Kenjutsu and lists.Style and not tostring(apply and apply.Title):find("hange"))
 		local items = table.concat(lists.Element3.Items or {}, ",")
 		check("Element listesinde gerçek isimler", items:find("Fire Release", 1, true) ~= nil and items:find("fire,", 1, true) == nil, items)
 		local before = statz.main.element3.Value
 		local oldBlood = statz.main.kg2 and statz.main.kg2.Value
 		lists.Element3:Set("Lightning Release")
-		check("Apply'a kadar yazılmıyor, slot yeşil", statz.main.element3.Value == before and lists.Element3.Mark == "success" and apply.Title == "Apply 1 change", apply.Title)
-		lists.Bloodline2:Set(lists.Bloodline2.Value == "sengoku" and "Senko Bloodline" or "sengoku")
-		check("başka sekmedeki değişiklik de sayılıyor", apply.Title == "Apply 2 changes" or statz.main.kg2 == nil, apply.Title)
-		apply:Press()
-		check("seçilen gerçek isim kod adıyla yazıldı", statz.main.element3.Value == "lightning", tostring(statz.main.element3.Value))
-		check("işaret kalktı", lists.Element3.Mark == nil, tostring(lists.Element3.Mark))
+		check("seçince hemen kod adıyla yazıldı", statz.main.element3.Value == "lightning" and lists.Element3.Mark == nil, tostring(statz.main.element3.Value))
+		check("başka slota dokunmadı", statz.main.kg2 == nil or statz.main.kg2.Value == oldBlood)
+		statz.main.element3.Value = before
 		if statz.main.kg2 then statz.main.kg2.Value = oldBlood end
 		local bl = table.concat(lists.Bloodline1.Items or {}, ",")
 		check("REALNAME'i olmayan kod adıyla kalıyor", bl:find("sengoku", 1, true) ~= nil and bl:find("Senko Bloodline", 1, true) ~= nil, bl)
